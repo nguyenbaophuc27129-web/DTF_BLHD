@@ -94,9 +94,27 @@ Nếu bạn muốn tôi train:
 
 ---
 
-**File hiện có**: `violence_template.csv` (80 mẫu để test)
+## Các file hiện có
 
-**Bạn có thể**:
-- Sửa thêm vào file này
-- Tạo file mới
-- Gửi data thật của bạn
+| File | Số dòng | Ghi chú |
+|---|---|---|
+| `violence_template.csv` | 85 | mẫu thực địa để test |
+| `manual_examples.csv` | 64 | **giọng Zalo học đường viết tay — giá trị nhất, NÊN viết thêm đến 100–200 dòng** |
+| `training/` | — | kết quả chạy `backend/scripts/prepare_dataset.py` (combined + train/val/test 80/10/10) |
+
+## Nạp thêm nguồn ngoài
+
+**UIT-ViHSD** (~31k dòng, LREC 2022): tải `train.csv` về
+`data/external/vihsd/train.csv` — `prepare_dataset.py` sẽ tự nhận và ánh xạ
+heuristic (clean→0; hateful/offensive có tín hiệu nặng→3; còn lại→2, chi tiết
+trong `docs/MODEL_CARD.md` mục 5).
+
+## Quy trình huấn luyện
+
+```bash
+cd backend
+python generate_training_data.py        # synthetic ~2000 dòng
+python scripts/prepare_dataset.py       # gộp + split → ../data/training/
+# upload ../data/training/combined_dataset.csv lên Drive
+# chạy backend/notebooks/finetune_phobert_colab.ipynb trên Colab (T4)
+```
