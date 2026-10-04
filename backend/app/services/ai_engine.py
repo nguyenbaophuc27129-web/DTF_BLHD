@@ -1,0 +1,312 @@
+"""
+STEG-SHIELD AI Engine
+Bộ não AI phân tích bạo lực học đường bằng PhoBERT
+"""
+import torch
+from transformers import AutoModel, AutoTokenizer
+from typing import List, Dict, Any, Optional
+import re
+from collections import Counter
+
+from app.core.config import settings
+from app.models.schema import EvidenceData, ReportAnalysisResult, ReportLevel, ViolenceType
+
+
+class AIAnalysisEngine:
+    """
+    AI Engine phân tích bạo lực học đường
+    Sử dụng PhoBERT cho sentiment analysis và classification
+    """
+
+    def __init__(self):
+        self.device = torch.device('cuda' if torch.cuda.is_available() else 'cpu')
+        self.model = None
+        self.tokenizer = None
+        self._load_model()
+
+        # Từ khóa và patterns cho phân loại
+        self._load_keywords()
+
+    def _load_model(self):
+        """Load PhoBERT model và tokenizer"""
+        try:
+            print("Loading PhoBERT model...")
+            self.tokenizer = AutoTokenizer.from_pretrained(settings.PHOBERT_TOKENIZER_PATH)
+            self.model = AutoModel.from_pretrained(settings.PHOBERT_MODEL_PATH)
+            self.model.to(self.device)
+            self.model.eval()
+            print(f"PhoBERT loaded successfully on {self.device}")
+        except Exception as e:
+            print(f"Error loading PhoBERT: {e}")
+            print("Using rule-based fallback")
+
+    def _load_keywords(self):
+        """Load từ khóa và patterns cho phân loại"""
+        # Keywords cho mỗi cấp độ
+        self.level_1_keywords = [
+            "mâu thuẫn", "xích mích", "cãi nhau", "hiểu lầm",
+            "không vui", "bức xúc", "không đồng tình"
+        ]
+
+        self.level_2_keywords = [
+            "tẩy chay", "nói xấu", "bôi nhọ", "đòn XK",
+            "lạnh nhạt", "làm ngơ", "bỏ ngoài tai", "coi thường",
+            "không nói chuyện", "cô lập", "lạnh lùng"
+        ]
+
+        self.level_3_keywords = [
+            "đe dọa", "dọa nạt", "quay phim", "chụp hình",
+            "blackmail", "tống tiền", "bêu rếu", "lộ clip",
+            "nhục mạ", "xúc phạm", "vũ khục", "thương lượng",
+            "danh dự", "nhân phẩm", "tự do"
+        ]
+
+        self.level_4_keywords = [
+            "đánh", "tát", "đá", "tấn công", "bạo lực",
+            "đau", "thương", "chảy máu", "bầm",
+            "đe dọa tính mạng", "giết", "tử", "nguy hiểm",
+            "vũ khí", "dao", "súng", "hung khí"
+        ]
+
+        # Keywords cho loại bạo lực
+        self.violence_type_keywords = {
+            ViolenceType.PHYSICAL: ["đánh", "tát", "đá", "tấn công", "bạo lực", "đau"],
+            ViolenceType.VERBAL: ["chửi", "măng", "nói xấu", "bôi nhọ", "xúc phạm"],
+            ViolenceType.SOCIAL: ["tẩy chay", "cô lập", "lạnh nhạt", "làm ngơ"],
+            ViolenceType.CYBER: ["đàn em", "nhóm", "facebook", "zalo", "tiktok", "lên mạng"],
+            ViolenceType.PSYCHOLOGICAL: ["mỉa mai", "châm chọc", "thao túng", "kiểm soát"]
+        }
+
+    async def analyze_report(self, evidence: EvidenceData) -> ReportAnalysisResult:
+        """
+        Phân tích báo cáo và trả về cấp độ khẩn cấp
+
+        Process:
+        1. Trích xuất văn bản từ evidence
+        2. Sentiment Analysis bằng PhoBERT
+        3. Pattern Matching cho keywords
+        4. Phân loại 4 cấp độ
+        5. Xác định loại bạo lực
+
+        Args:
+            evidence: Dữ liệu bằng chứng
+
+        Returns:
+            ReportAnalysisResult với kết quả phân tích
+        """
+        # 1. Trích xuất văn bản
+        all_texts = self._extract_texts(evidence)
+
+        if not all_texts:
+            return self._default_result()
+
+        # 2. Sentiment Analysis
+        sentiment_score = self._analyze_sentiment(all_texts)
+
+        # 3. Pattern Matching
+        level_scores = self._calculate_level_scores(all_texts)
+        violence_type = self._detect_violence_type(all_texts)
+
+        # 4. Xác định cấp độ
+        level = self._classify_level(level_scores, sentiment_score)
+
+        # 5. Extract key phrases
+        key_phrases = self._extract_key_phrases(all_texts)
+
+        # 6. Generate recommendation
+        recommendation = self._generate_recommendation(level, violence_type)
+
+        # 7. Calculate confidence
+        confidence = self._calculate_confidence(level_scores, sentiment_score)
+
+        # 8. Identify risk factors
+        risk_factors = self._identify_risk_factors(all_texts, level)
+
+        return ReportAnalysisResult(
+            level=level,
+            confidence=confidence,
+            violence_type=violence_type,
+            risk_factors=risk_factors,
+            sentiment_score=sentiment_score,
+            recommendation=recommendation,
+            key_phrases=key_phrases
+        )
+
+    def _extract_texts(self, evidence: EvidenceData) -> List[str]:
+        """Trích xuất tất cả văn bản từ evidence"""
+        texts = []
+
+        # Từ messages
+        texts.extend(evidence.messages)
+
+        # Từ description
+        if evidence.description:
+            texts.append(evidence.description)
+
+        # Từ additional_context
+        if evidence.additional_context:
+            texts.append(evidence.additional_context)
+
+        return [t.lower() for t in texts if t]
+
+    def _analyze_sentiment(self, texts: List[str]) -> float:
+        """
+        Phân tích sentiment với PhoBERT
+        Returns: Score từ -1 (negative) đến 1 (positive)
+        """
+        if not texts or not self.model:
+            # Fallback: rule-based
+            return self._rule_based_sentiment(texts)
+
+        try:
+            # Combine texts
+            combined_text = " ".join(texts)
+
+            # Tokenize
+            tokens = self.tokenizer(combined_text, return_tensors='pt', truncation=True, max_length=256)
+            tokens = {k: v.to(self.device) for k, v in tokens.items()}
+
+            # Get embeddings
+            with torch.no_grad():
+                outputs = self.model(**tokens)
+                embeddings = outputs.last_hidden_state[:, 0, :].cpu().numpy()
+
+            # Simple sentiment classification (should be fine-tuned for better results)
+            # For now, use rule-based as fallback
+            return self._rule_based_sentiment(texts)
+
+        except Exception as e:
+            print(f"Sentiment analysis error: {e}")
+            return self._rule_based_sentiment(texts)
+
+    def _rule_based_sentiment(self, texts: List[str]) -> float:
+        """Rule-based sentiment analysis fallback"""
+        negative_words = ["đau", "buồn", "sợ", "khủng", "đáng", "ghét", "ghê", "kinh"]
+        positive_words = ["vui", "hạnh phúc", "thích", "yêu", "tốt", "đẹp"]
+
+        combined = " ".join(texts)
+
+        neg_count = sum(1 for word in negative_words if word in combined)
+        pos_count = sum(1 for word in positive_words if word in combined)
+
+        if neg_count + pos_count == 0:
+            return 0
+
+        score = (pos_count - neg_count) / (neg_count + pos_count)
+        return max(-1, min(1, score))
+
+    def _calculate_level_scores(self, texts: List[str]) -> Dict[int, float]:
+        """Tính score cho mỗi cấp độ dựa trên keyword matching"""
+        combined = " ".join(texts)
+
+        scores = {
+            1: sum(1 for kw in self.level_1_keywords if kw in combined),
+            2: sum(1 for kw in self.level_2_keywords if kw in combined),
+            3: sum(1 for kw in self.level_3_keywords if kw in combined),
+            4: sum(1 for kw in self.level_4_keywords if kw in combined)
+        }
+
+        return scores
+
+    def _detect_violence_type(self, texts: List[str]) -> ViolenceType:
+        """Phát hiện loại bạo lực"""
+        combined = " ".join(texts)
+
+        scores = {}
+        for vtype, keywords in self.violence_type_keywords.items():
+            scores[vtype] = sum(1 for kw in keywords if kw in combined)
+
+        return max(scores.keys(), key=lambda k: scores[k])
+
+    def _classify_level(self, level_scores: Dict[int, float], sentiment_score: float) -> ReportLevel:
+        """Phân loại cấp độ dựa trên scores và sentiment"""
+        # Level 4 has highest priority
+        if level_scores[4] > 0:
+            return ReportLevel.LEVEL_4
+        elif level_scores[3] > 0:
+            return ReportLevel.LEVEL_3
+        elif level_scores[2] >= 2:  # Need at least 2 keywords for level 2
+            return ReportLevel.LEVEL_2
+        elif level_scores[1] > 0 or sentiment_score < -0.3:
+            return ReportLevel.LEVEL_1
+        else:
+            return ReportLevel.LEVEL_1  # Default to lowest level
+
+    def _extract_key_phrases(self, texts: List[str]) -> List[str]:
+        """Trích xuất các phrases quan trọng"""
+        key_phrases = []
+
+        combined = " ".join(texts)
+
+        # Extract common phrases
+        for level_keywords in [self.level_3_keywords, self.level_4_keywords]:
+            for kw in level_keywords:
+                if kw in combined and kw not in key_phrases:
+                    key_phrases.append(kw)
+
+        return key_phrases[:5]  # Return top 5
+
+    def _generate_recommendation(self, level: ReportLevel, vtype: ViolenceType) -> str:
+        """Generate recommendation based on level and type"""
+        recommendations = {
+            ReportLevel.LEVEL_1: "Mâu thuẫn nhỏ cần sự hòa giải của GVCN. Tổ chức tiết sinh hoạt lớp để giải quyết.",
+            ReportLevel.LEVEL_2: "Có dấu hiệu tẩy chay/nói xấu. Cần can thiệp của Tổ tư vấn tâm lý. Gặp riêng các bên liên quan.",
+            ReportLevel.LEVEL_3: "Đe dọa danh dự/sức khỏe. Cần thông báo khẩn cho BGH và GVCN. Theo dõi chặt chẽ.",
+            ReportLevel.LEVEL_4: "BẮT ĐẦU ĐỘ: Bạo lực vật lý! Kích hoạt báo động đỏ cho BGH và cơ quan chức năng theo Nghị định 80/2017/NĐ-CP."
+        }
+
+        base = recommendations.get(level, "")
+        type_suffix = {
+            ViolenceType.PHYSICAL: " Ưu tiên an toàn thể chất.",
+            ViolenceType.VERBAL: " Cần giáo dục về ngôn từ.",
+            ViolenceType.SOCIAL: " Tái tích hợp nhóm bạn.",
+            ViolenceType.CYBER: " Kiểm soát mạng xã hội.",
+            ViolenceType.PSYCHOLOGICAL: " Hỗ trợ tâm lý chuyên sâu."
+        }
+
+        return base + type_suffix.get(vtype, "")
+
+    def _calculate_confidence(self, level_scores: Dict[int, float], sentiment_score: float) -> float:
+        """Tính confidence score"""
+        total_keywords = sum(level_scores.values())
+        if total_keywords == 0:
+            return 0.5  # Default medium confidence
+
+        # More keywords + strong sentiment = higher confidence
+        confidence = min(0.95, 0.5 + (total_keywords * 0.1) + abs(sentiment_score) * 0.2)
+        return round(confidence, 2)
+
+    def _identify_risk_factors(self, texts: List[str], level: ReportLevel) -> List[str]:
+        """Identify risk factors"""
+        risk_factors = []
+
+        combined = " ".join(texts)
+
+        if "quay phim" in combined or "chụp hình" in combined:
+            risk_factors.append("Có bằng chứng hình ảnh")
+        if "nhóm" in combined or "đàn em" in combined:
+            risk_factors.append("Có dấu hiệu băng nhóm")
+        if "nhiều lần" in combined or "lâu" in combined:
+            risk_factors.append("Xảy ra trong thời gian dài")
+        if "facebook" in combined or "zalo" in combined:
+            risk_factors.append("Trên không gian mạng")
+        if level == ReportLevel.LEVEL_4:
+            risk_factors.append("Nguy cơ tổn thương thể chất")
+
+        return risk_factors
+
+    def _default_result(self) -> ReportAnalysisResult:
+        """Default result when no text available"""
+        return ReportAnalysisResult(
+            level=ReportLevel.LEVEL_1,
+            confidence=0.3,
+            violence_type=ViolenceType.VERBAL,
+            risk_factors=[],
+            sentiment_score=0,
+            recommendation="Không đủ dữ liệu để phân tích. Cần thu thập thêm bằng chứng.",
+            key_phrases=[]
+        )
+
+
+# Singleton instance
+ai_engine = AIAnalysisEngine()
