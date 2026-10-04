@@ -43,6 +43,27 @@ export interface ReportDetailResponse {
   created_at: string
 }
 
+export interface AnalysisResult {
+  level: string
+  confidence: number
+  violence_type: string
+  risk_factors: string[]
+  sentiment_score: number
+  recommendation: string
+  key_phrases: string[]
+  outcome?: { escalated: boolean; dispatched_to: string[] }
+}
+
+export interface DecodedEvidence {
+  v?: number
+  messages?: string[]
+  images?: string[]
+  audios?: string[]
+  description?: string
+  submitted_at?: string
+  pre_triage?: { level: number | null; confidence: number; keywords: string[] }
+}
+
 class APIClient {
   private baseURL: string
 
@@ -131,6 +152,25 @@ class APIClient {
       `/api/v1/reports/${reportId}`,
       token
     )
+  }
+
+  async analyzeReportServer(
+    token: string,
+    reportId: string,
+    evidence: { messages: string[]; description?: string | null }
+  ): Promise<AnalysisResult> {
+    return this.authedRequest<AnalysisResult>(
+      `/api/v1/reports/${reportId}/analyze`,
+      token,
+      { method: 'POST', body: JSON.stringify(evidence) }
+    )
+  }
+
+  async updateReportStatus(token: string, reportId: string, status: string) {
+    return this.authedRequest(`/api/v1/reports/${reportId}/status`, token, {
+      method: 'PATCH',
+      body: JSON.stringify({ status }),
+    })
   }
 
   // ===== AI =====

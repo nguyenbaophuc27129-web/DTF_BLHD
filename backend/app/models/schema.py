@@ -174,6 +174,8 @@ class ReportAnalysisResult(BaseModel):
     sentiment_score: float  # -1 đến 1
     recommendation: str
     key_phrases: List[str] = []
+    # Điền khi phân tích qua /reports/{id}/analyze: có tái điều phối không
+    outcome: Optional[Dict[str, Any]] = None
 
 
 class Report(BaseModel):

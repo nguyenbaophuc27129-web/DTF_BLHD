@@ -335,6 +335,35 @@ async def submit_report(
     )
 
 
+class _StatusUpdate(BaseModel):
+    status: str
+
+
+@app.patch("/api/v1/reports/{report_id}/status")
+async def update_report_status(
+    report_id: str,
+    body: _StatusUpdate,
+    user: dict = Depends(get_current_user),
+):
+    """Cập nhật trạng thái xử lý (resolved / false_alarm / pending...)."""
+    allowed = {"pending", "analyzing", "dispatched", "resolved", "false_alarm"}
+    if body.status not in allowed:
+        raise HTTPException(400, f"Trạng thái phải thuộc: {', '.join(sorted(allowed))}")
+    report = db_service.get_report(report_id)
+    if not report:
+        raise HTTPException(404, "Không tìm thấy báo cáo")
+    if report["school_id"] != user["school_id"] and user["role"] != "admin":
+        raise HTTPException(403, "Không đủ quyền truy cập")
+
+    db_service.update_report(report_id, {
+        "status": body.status,
+        "updated_at": datetime.utcnow().isoformat(),
+    })
+    db_service.audit(action="update_status", user_id=user["id"],
+                     report_id=report_id, detail={"status": body.status})
+    return {"ok": True, "status": body.status}
+
+
 @app.get("/api/v1/reports/{report_id}")
 async def get_report(report_id: str, user: dict = Depends(get_current_user)):
     """
@@ -387,6 +416,65 @@ async def list_reports(
         }
         for r in reports
     ]
+
+
+@app.post("/api/v1/reports/{report_id}/analyze", response_model=ReportAnalysisResult)
+async def analyze_and_save(
+    report_id: str,
+    evidence_data: dict,
+    background_tasks: BackgroundTasks,
+    user: dict = Depends(get_current_user),
+):
+    """
+    Giáo viên đã decode client-side → gửi text qua đây để PhoBERT/rule-based
+    tinh chỉnh cấp độ. Server phân tích rồi CHỈ LƯU kết quả (không plaintext).
+
+    Nếu cấp độ mới CAO HƠN cấp độ cũ → tái điều phối ngay (email/thông báo BGH).
+    """
+    report = db_service.get_report(report_id)
+    if not report:
+        raise HTTPException(404, "Không tìm thấy báo cáo")
+    if report["school_id"] != user["school_id"] and user["role"] != "admin":
+        raise HTTPException(403, "Không đủ quyền truy cập")
+
+    from app.models.schema import EvidenceData
+    evidence = EvidenceData(**evidence_data)
+    analysis = await ai_engine.analyze_report(evidence)
+
+    old_level = int(report.get("level") or report.get("pre_level") or 1)
+    new_level = int(analysis.level)
+    escalated = new_level > old_level
+    final_level = max(old_level, new_level)  # không bao giờ giáng cấp tự động
+
+    db_service.update_report(report_id, {
+        "analysis": analysis.model_dump(mode="json"),
+        "level": final_level,
+        "status": "dispatched",
+        "updated_at": datetime.utcnow().isoformat(),
+    })
+    db_service.audit(
+        action="analyze",
+        user_id=user["id"],
+        report_id=report_id,
+        detail={"old_level": old_level, "new_level": new_level,
+                "escalated": escalated, "engine": "rule_based_or_phobert"},
+    )
+
+    # Tái điều phối khi AI nâng cấp mức độ (VD: pre-triage 1 → AI 3)
+    dispatch_info = None
+    if escalated:
+        dispatch_info = dispatch_report(
+            report_id=report_id,
+            school_id=report["school_id"],
+            level=new_level,
+            background_tasks=background_tasks,
+        )
+
+    analysis.outcome = {
+        "escalated": escalated,
+        "dispatched_to": (dispatch_info or {}).get("target_roles", []),
+    }
+    return analysis
 
 
 # ===== NOTIFICATION ENDPOINTS =====
