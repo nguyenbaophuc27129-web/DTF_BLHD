@@ -9,12 +9,10 @@
 import { useState, useEffect } from 'react'
 import { useRouter } from 'next/navigation'
 import HiddenPortal from '@/components/HiddenPortal'
-import PanicButton from '@/components/PanicButton'
 import { Home, Users, Calendar, BookOpen, Phone, Mail, Facebook, Youtube } from 'lucide-react'
 
 export default function HomePage() {
   const router = useRouter()
-  const [showPanicMode, setShowPanicMode] = useState(false)
   const [currentTime, setCurrentTime] = useState(new Date())
   const [currentSlide, setCurrentSlide] = useState(0)
 
@@ -34,15 +32,6 @@ export default function HomePage() {
 
   const handleActivatePortal = () => {
     router.push('/secure-portal')
-  }
-
-  const handlePanicMode = () => {
-    setShowPanicMode(true)
-    setTimeout(() => setShowPanicMode(false), 5000)
-  }
-
-  if (showPanicMode) {
-    return <PanicView onExit={() => setShowPanicMode(false)} />
   }
 
   const slides = [
@@ -67,9 +56,6 @@ export default function HomePage() {
     <div className="min-h-screen bg-gray-50">
       {/* Easter Egg Portal - Hidden Entry */}
       <HiddenPortal onActivate={handleActivatePortal} />
-
-      {/* Panic Button - Hidden Shortcut */}
-      <PanicButton onActivate={handlePanicMode} />
 
       {/* Top Bar */}
       <div className="bg-blue-950 text-white py-2">
@@ -437,96 +423,5 @@ function QuickLink({ icon, text }: { icon: string; text: string }) {
       <span className="text-xl">{icon}</span>
       <span className="text-gray-700 group-hover:text-purple-600">{text}</span>
     </a>
-  )
-}
-
-// Panic View
-function PanicView({ onExit }: { onExit: () => void }) {
-  const [activeTab, setActiveTab] = useState('study')
-
-  return (
-    <div className="min-h-screen bg-gray-50">
-      {/* Header */}
-      <header className="bg-white shadow-md">
-        <div className="container mx-auto px-4 py-4">
-          <div className="flex items-center justify-between">
-            <div className="flex items-center gap-4">
-              <div className="w-12 h-12 bg-blue-600 rounded-full flex items-center justify-center">
-                <span className="text-white text-lg font-bold">D</span>
-              </div>
-              <div>
-                <h1 className="text-lg font-bold text-gray-800">THPT Dương Văn Thì</h1>
-                <p className="text-sm text-gray-600">Học trực tuyến</p>
-              </div>
-            </div>
-            <button onClick={onExit} className="text-gray-600 hover:text-gray-800">
-              ✕
-            </button>
-          </div>
-        </div>
-      </header>
-
-      {/* Content */}
-      <div className="container mx-auto px-4 py-8">
-        <div className="max-w-4xl mx-auto">
-          {/* Tabs */}
-          <div className="flex gap-2 mb-6">
-            <button
-              onClick={() => setActiveTab('study')}
-              className={`px-6 py-3 rounded-lg font-semibold transition ${
-                activeTab === 'study' ? 'bg-blue-600 text-white' : 'bg-white text-gray-600'
-              }`}
-            >
-              📚 Học tập
-            </button>
-            <button
-              onClick={() => setActiveTab('assignments')}
-              className={`px-6 py-3 rounded-lg font-semibold transition ${
-                activeTab === 'assignments' ? 'bg-blue-600 text-white' : 'bg-white text-gray-600'
-              }`}
-            >
-              📝 Bài tập
-            </button>
-            <button
-              onClick={() => setActiveTab('schedule')}
-              className={`px-6 py-3 rounded-lg font-semibold transition ${
-                activeTab === 'schedule' ? 'bg-blue-600 text-white' : 'bg-white text-gray-600'
-              }`}
-            >
-              📅 Thời khóa biểu
-            </button>
-          </div>
-
-          {/* Tab Content */}
-          <div className="bg-white rounded-lg shadow-md p-8">
-            {activeTab === 'study' && (
-              <div className="space-y-4">
-                <h2 className="text-xl font-bold mb-4">Nội dung học tập hôm nay</h2>
-                <div className="p-4 bg-blue-50 rounded-lg">
-                  <h3 className="font-semibold">Toán - Đại số 11</h3>
-                  <p className="text-sm text-gray-600 mt-2">Bài tập về nhà: Chương 4, bài 1-5</p>
-                </div>
-                <div className="p-4 bg-green-50 rounded-lg">
-                  <h3 className="font-semibold">Văn - Ngữ văn 11</h3>
-                  <p className="text-sm text-gray-600 mt-2">Đọc thêm tác phẩm: Chí Phèo</p>
-                </div>
-              </div>
-            )}
-            {activeTab === 'assignments' && (
-              <div className="space-y-4">
-                <h2 className="text-xl font-bold mb-4">Bài tập cần nộp</h2>
-                <p className="text-gray-600">Chưa có bài tập mới</p>
-              </div>
-            )}
-            {activeTab === 'schedule' && (
-              <div className="space-y-4">
-                <h2 className="text-xl font-bold mb-4">Thời khóa biểu</h2>
-                <p className="text-gray-600">Đang tải...</p>
-              </div>
-            )}
-          </div>
-        </div>
-      </div>
-    </div>
   )
 }
