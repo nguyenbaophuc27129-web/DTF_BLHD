@@ -64,6 +64,14 @@ export interface DecodedEvidence {
   pre_triage?: { level: number | null; confidence: number; keywords: string[] }
 }
 
+export interface ReportStats {
+  total: number
+  by_level: Record<string, number>
+  by_status: Record<string, number>
+  escalated_count: number
+  trend: { date: string; count: number }[]
+}
+
 class APIClient {
   private baseURL: string
 
@@ -145,6 +153,10 @@ class APIClient {
 
   async getReports(token: string): Promise<ReportListItem[]> {
     return this.authedRequest<ReportListItem[]>('/api/v1/reports', token)
+  }
+
+  async getReportStats(token: string): Promise<ReportStats> {
+    return this.authedRequest<ReportStats>('/api/v1/reports/stats', token)
   }
 
   async getReport(token: string, reportId: string): Promise<ReportDetailResponse> {

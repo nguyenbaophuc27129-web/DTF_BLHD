@@ -11,7 +11,7 @@ import base64
 import binascii
 import hashlib
 import uuid
-from datetime import datetime
+from datetime import datetime, timedelta
 from typing import Optional
 
 import uvicorn
@@ -367,6 +367,46 @@ async def update_report_status(
     db_service.audit(action="update_status", user_id=user["id"],
                      report_id=report_id, detail={"status": body.status})
     return {"ok": True, "status": body.status}
+
+
+@app.get("/api/v1/reports/stats")
+async def report_stats(user: dict = Depends(get_current_user)):
+    """
+    Thống kê cho dashboard: số lượng theo cấp/trạng thái + xu hướng 14 ngày.
+    Tính từ reports của trường hiện tại (không lộ nội dung — chỉ metadata).
+    """
+    reports = db_service.list_reports(user["school_id"], limit=1000)
+
+    by_level = {str(i): 0 for i in range(1, 5)}
+    by_status: dict[str, int] = {}
+    for r in reports:
+        by_level[str(r.get("level") or 1)] = by_level.get(str(r.get("level") or 1), 0)
+        by_level[str(r.get("level") or 1)] += 1
+        s = r.get("status") or "pending"
+        by_status[s] = by_status.get(s, 0) + 1
+
+    today = datetime.utcnow().date()
+    trend = []
+    for i in range(13, -1, -1):
+        day = today - timedelta(days=i)
+        iso = day.isoformat()
+        trend.append({
+            "date": iso,
+            "count": sum(1 for r in reports if (r.get("created_at") or "")[:10] == iso),
+        })
+
+    escalated = sum(
+        1 for r in reports
+        if r.get("pre_level") is not None and (r.get("level") or 0) > r["pre_level"]
+    )
+
+    return {
+        "total": len(reports),
+        "by_level": by_level,
+        "by_status": by_status,
+        "escalated_count": escalated,
+        "trend": trend,
+    }
 
 
 @app.get("/api/v1/reports/{report_id}")

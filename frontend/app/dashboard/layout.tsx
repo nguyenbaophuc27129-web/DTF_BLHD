@@ -105,6 +105,14 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
               >
                 Báo cáo
               </Link>
+              <Link
+                href="/dashboard/stats"
+                className={`px-3 py-1.5 rounded-lg ${
+                  pathname.startsWith('/dashboard/stats') ? 'bg-slate-800 text-white' : 'text-slate-300 hover:bg-slate-800'
+                }`}
+              >
+                Thống kê
+              </Link>
             </nav>
           </div>
 
