@@ -4,22 +4,30 @@
  * Luồng: SecretGate (mã bảo mật trường) → form bằng chứng →
  *   mã hóa AES-256-GCM trên máy → nhúng LSB vào ảnh cover → submit
  * Server chỉ nhận ảnh PNG "bình thường" — không đọc được nội dung.
+ * Mất mạng → payload (đã mã hóa) vào hàng đợi IndexedDB, có mạng tự gửi.
  */
 'use client'
 
-import { useState, useMemo } from 'react'
+import { useState, useEffect, useCallback, useMemo } from 'react'
 import { useRouter } from 'next/navigation'
 import { motion, AnimatePresence } from 'framer-motion'
-import { Shield, ArrowLeft, CheckCircle, AlertCircle } from 'lucide-react'
+import { Shield, ArrowLeft, CheckCircle, AlertCircle, WifiOff, Clock } from 'lucide-react'
 import EvidenceUploader, { ReportPayload } from '@/components/EvidenceUploader'
 import SecretGate, { GateSuccess } from '@/components/SecretGate'
 import { api } from '@/lib/api'
 import { encryptJson } from '@/lib/crypto'
 import { embedPayloadIntoCover, sha256OfDataUrl } from '@/lib/stego'
+import {
+  countQueued, dequeueSubmission, enqueueSubmission, listQueued,
+} from '@/lib/offlineQueue'
 
-type Step = 'gate' | 'upload' | 'processing' | 'success' | 'error'
+type Step = 'gate' | 'upload' | 'processing' | 'success' | 'queued' | 'error'
 
 const COVERS = ['/covers/cover-baitap.png', '/covers/cover-tkb.png', '/covers/cover-ghichu.png']
+
+// Lỗi vĩnh viễn (mã sai, trường không có, hash lệch, quá dung lượng) —
+// giữ trong hàng đợi chỉ làm kẹt, bỏ đi là đúng.
+const PERMANENT_ERRORS = new Set([400, 403, 404, 413])
 
 export default function SecurePortalPage() {
   const router = useRouter()
@@ -40,6 +48,42 @@ export default function SecurePortalPage() {
   const [reportId, setReportId] = useState<string | null>(null)
   const [dispatchedTo, setDispatchedTo] = useState<string[]>([])
   const [error, setError] = useState<string | null>(null)
+  const [queuedCount, setQueuedCount] = useState(0)
+
+  const refreshQueueCount = useCallback(async () => {
+    try {
+      setQueuedCount(await countQueued())
+    } catch {
+      /* IndexedDB không có — bỏ qua */
+    }
+  }, [])
+
+  // Gửi lần lượt các báo cáo đang chờ; dừng ở lỗi mạng (vẫn offline)
+  const flushQueue = useCallback(async () => {
+    const items = await listQueued().catch(() => [])
+    for (const item of items) {
+      if (!item.id) continue
+      try {
+        await api.submitReportZK(item.payload)
+        await dequeueSubmission(item.id)
+      } catch (err: any) {
+        if (err?.status && PERMANENT_ERRORS.has(err.status)) {
+          await dequeueSubmission(item.id)
+        } else {
+          break
+        }
+      }
+    }
+    await refreshQueueCount()
+  }, [refreshQueueCount])
+
+  // Khi mở portal + khi mạng trở lại → thử xả hàng đợi
+  useEffect(() => {
+    refreshQueueCount()
+    flushQueue()
+    window.addEventListener('online', flushQueue)
+    return () => window.removeEventListener('online', flushQueue)
+  }, [flushQueue, refreshQueueCount])
 
   const handleUnlocked = (result: GateSuccess) => {
     setGate(result)
@@ -65,7 +109,7 @@ export default function SecurePortalPage() {
 
       // 3. Hash ảnh stego (chống thay đổi) + submit
       const imageSha256 = await sha256OfDataUrl(stegoDataUrl)
-      const result = await api.submitReportZK({
+      const zkPayload = {
         school_slug: slug,
         stego_image: stegoDataUrl,
         image_sha256: imageSha256,
@@ -76,11 +120,26 @@ export default function SecurePortalPage() {
           capacity_bytes: capacityBytes,
           payload_bytes: payloadBytes,
         },
-      })
+      }
 
-      setReportId(result.id)
-      setDispatchedTo(result.dispatched_to)
-      setStep('success')
+      try {
+        const result = await api.submitReportZK(zkPayload)
+        setReportId(result.id)
+        setDispatchedTo(result.dispatched_to)
+        setStep('success')
+      } catch (err: any) {
+        const offline =
+          (typeof navigator !== 'undefined' && !navigator.onLine) ||
+          /kết nối|mạng|network/i.test(err?.message || '')
+        if (offline) {
+          // Mất mạng: dữ liệu ĐÃ MÃ HÓA trong ảnh — lưu lại gửi sau
+          await enqueueSubmission(zkPayload)
+          await refreshQueueCount()
+          setStep('queued')
+          return
+        }
+        throw err
+      }
     } catch (err: any) {
       setError(err.message || 'Đã có lỗi xảy ra')
       setStep('error')
@@ -92,6 +151,7 @@ export default function SecurePortalPage() {
     upload: `Báo cáo cho ${schoolName || 'trường'}`,
     processing: 'Đang bảo vệ bằng chứng…',
     success: 'Gửi thành công!',
+    queued: 'Đã lưu — chờ có mạng',
     error: 'Đã có lỗi',
   }
 
@@ -161,6 +221,15 @@ export default function SecurePortalPage() {
                   gia đình hoặc 113.
                 </p>
               </div>
+              {queuedCount > 0 && (
+                <div className="bg-blue-500/15 border border-blue-500/60 rounded-lg p-4 mb-6 flex items-center gap-3">
+                  <Clock className="text-blue-300 shrink-0" size={18} />
+                  <p className="text-blue-200 text-sm">
+                    Bạn có <strong>{queuedCount}</strong> báo cáo đang chờ trên máy này —
+                    sẽ tự động gửi khi có kết nối mạng.
+                  </p>
+                </div>
+              )}
               <EvidenceUploader onSubmit={handleSubmit} />
             </motion.div>
           )}
@@ -222,6 +291,39 @@ export default function SecurePortalPage() {
                 <button
                   onClick={() => router.push('/')}
                   className="w-full bg-green-600 text-white py-3 rounded-lg font-semibold hover:bg-green-700 transition"
+                >
+                  Đóng & quay lại trang học tập
+                </button>
+              </div>
+            </motion.div>
+          )}
+
+          {step === 'queued' && (
+            <motion.div
+              key="queued"
+              initial={{ opacity: 0, scale: 0.9 }}
+              animate={{ opacity: 1, scale: 1 }}
+              exit={{ opacity: 0, scale: 0.9 }}
+              className="max-w-md mx-auto"
+            >
+              <div className="bg-blue-900/30 backdrop-blur-sm rounded-lg p-8 text-center border border-blue-700">
+                <div className="w-20 h-20 mx-auto mb-6 bg-blue-600 rounded-full flex items-center justify-center">
+                  <WifiOff className="text-white" size={40} />
+                </div>
+                <h2 className="text-2xl font-bold text-white mb-2">
+                  Mất kết nối — không sao cả
+                </h2>
+                <p className="text-blue-200 mb-4">
+                  Báo cáo của bạn đã được <strong>mã hóa và lưu an toàn ngay trên máy này</strong>.
+                  Khi có mạng lại, hệ thống sẽ tự động gửi đi — bạn không cần làm gì thêm.
+                </p>
+                <p className="text-xs text-blue-300/80 mb-6">
+                  Lưu ý: giữ mở trình duyệt này (hoặc mở lại portal bằng đúng mã bảo mật)
+                  để báo cáo được gửi tự động.
+                </p>
+                <button
+                  onClick={() => router.push('/')}
+                  className="w-full bg-slate-600 text-white py-3 rounded-lg font-semibold hover:bg-slate-700 transition"
                 >
                   Đóng & quay lại trang học tập
                 </button>
