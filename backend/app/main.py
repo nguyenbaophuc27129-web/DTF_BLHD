@@ -32,6 +32,7 @@ from app.services.auth_service import (
     create_access_token, get_current_user, verify_password,
 )
 from app.services.dispatcher import dispatch_report
+from app.services.ratelimit import challenge_limiter, client_ip, submit_limiter
 from app.services.steganography import steganography_service
 
 # Initialize FastAPI
@@ -176,6 +177,8 @@ async def verify_challenge(slug: str, body: _ChallengeRequest, request: Request)
     if not school or not school.get("is_active"):
         raise HTTPException(404, "Không tìm thấy trường")
 
+    challenge_limiter.check(client_ip(request))
+
     ok = verify_password(body.challenge.lower().strip(), school["secret_challenge_hash"])
     db_service.audit(
         action="verify_challenge",
@@ -275,6 +278,8 @@ async def submit_report(
     school = db_service.get_school_by_slug(req.school_slug)
     if not school or not school.get("is_active"):
         raise HTTPException(404, "Không tìm thấy trường")
+
+    submit_limiter.check(client_ip(request))
 
     # 1. Xác minh mã bảo mật không lộ mã (bcrypt(challenge))
     if not verify_password(req.challenge.lower(), school["secret_challenge_hash"]):

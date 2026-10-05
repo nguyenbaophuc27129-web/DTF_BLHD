@@ -150,6 +150,17 @@ def fake_db(monkeypatch):
     return db
 
 
+@pytest.fixture(autouse=True)
+def _reset_rate_limiters():
+    """Limiter là state toàn cục — reset mỗi test để không nhiễm chéo."""
+    from app.services.ratelimit import challenge_limiter, submit_limiter
+    submit_limiter.reset()
+    challenge_limiter.reset()
+    yield
+    submit_limiter.reset()
+    challenge_limiter.reset()
+
+
 @pytest.fixture()
 def client(fake_db):
     from app.main import app
