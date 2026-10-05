@@ -39,6 +39,12 @@ class Settings(BaseSettings):
     PHOBERT_MODEL_PATH: str = "vinai/phobert-base"
     PHOBERT_TOKENIZER_PATH: str = "vinai/phobert-base"
 
+    # PhoBERT fine-tune trên HuggingFace Hub (Serverless Inference API).
+    # Bỏ trống → chạy rule-based. Ví dụ: "ten-tai-khoan/phobert-stegshield"
+    HF_MODEL_ID: Optional[str] = None
+    HF_TOKEN: Optional[str] = None
+    HF_TIMEOUT_SECONDS: int = 8
+
     # Frontend URL (CORS)
     FRONTEND_URL: str = "http://localhost:3001"
 

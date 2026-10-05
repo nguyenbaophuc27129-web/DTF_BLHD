@@ -1,10 +1,16 @@
 """
 STEG-SHIELD AI Engine
 Bộ não AI phân tích bạo lực học đường bằng PhoBERT
+
+Hai chế độ:
+  - Rule-based (mặc định, luôn sẵn): từ khóa + sentiment đơn giản.
+  - PhoBERT fine-tune qua HF Serverless Inference API (khi đặt HF_MODEL_ID):
+    thử 1 lần, timeout ngắn; bất kỳ lỗi nào → tự fallback rule-based, không crash.
 """
+import httpx
 import torch
 from transformers import AutoModel, AutoTokenizer
-from typing import List, Dict, Any, Optional
+from typing import List, Dict, Any, Optional, Tuple
 import re
 from collections import Counter
 
@@ -77,6 +83,56 @@ class AIAnalysisEngine:
             ViolenceType.PSYCHOLOGICAL: ["mỉa mai", "châm chọc", "thao túng", "kiểm soát"]
         }
 
+    # Nhãn model fine-tune (notebook Colab) → cấp độ. Chấp nhận cả LABEL_n
+    # (nếu config id2label không được giữ) và tên nhãn có dấu/không dấu.
+    HF_LABEL_TO_LEVEL = {
+        "label_0": 0, "label_1": 1, "label_2": 2, "label_3": 3, "label_4": 4,
+        "0": 0, "1": 1, "2": 2, "3": 3, "4": 4,
+        "binh thuong": 0, "binh_thuong": 0, "normal": 0,
+        "mau thuan nho": 1, "mau_thuan_nho": 1, "minor conflict": 1,
+        "tay chay/noi xau": 2, "tay_chay/noi_xau": 2, "tay chay": 2, "ostracize": 2,
+        "de doa danh du": 3, "de_doa_danh_du": 3, "threat": 3,
+        "bao luc vat ly": 4, "bao_luc_vat_ly": 4, "physical violence": 4,
+    }
+
+    def _hf_classify(self, combined_text: str) -> Optional[Tuple[int, float]]:
+        """
+        Gọi HF Serverless Inference API (model fine-tune đã push private).
+        Trả về (cấp độ 0-4, confidence) hoặc None nếu chưa cấu hình / lỗi /
+        quá hạn — caller tự dùng kết quả rule-based.
+        """
+        if not settings.HF_MODEL_ID:
+            return None
+        url = f"https://api-inference.huggingface.co/models/{settings.HF_MODEL_ID}"
+        headers = {"Content-Type": "application/json"}
+        if settings.HF_TOKEN:
+            headers["Authorization"] = f"Bearer {settings.HF_TOKEN}"
+        try:
+            resp = httpx.post(
+                url,
+                headers=headers,
+                json={"inputs": combined_text[:1000]},
+                timeout=settings.HF_TIMEOUT_SECONDS,
+            )
+            if resp.status_code != 200:
+                print(f"[ai_engine] HF API {resp.status_code} — fallback rule-based")
+                return None
+            scores = resp.json()
+            # pipeline text-classification: [[{label, score}, ...]]
+            if scores and isinstance(scores[0], list):
+                scores = scores[0]
+            if not scores:
+                return None
+            best = max(scores, key=lambda s: s.get("score", 0))
+            level = self.HF_LABEL_TO_LEVEL.get(str(best.get("label", "")).lower())
+            if level is None:
+                print(f"[ai_engine] Nhãn lạ từ HF: {best.get('label')}")
+                return None
+            return level, float(best.get("score", 0.5))
+        except Exception as e:
+            print(f"[ai_engine] HF API lỗi ({e}) — fallback rule-based")
+            return None
+
     async def analyze_report(self, evidence: EvidenceData) -> ReportAnalysisResult:
         """
         Phân tích báo cáo và trả về cấp độ khẩn cấp
@@ -118,6 +174,16 @@ class AIAnalysisEngine:
 
         # 7. Calculate confidence
         confidence = self._calculate_confidence(level_scores, sentiment_score)
+
+        # 7b. PhoBERT fine-tune (nếu đặt HF_MODEL_ID) — chỉ bao giờ NÂNG cấp
+        # so với rule-based, không hạ cấp (thiên về an toàn cho học sinh).
+        hf_result = self._hf_classify(" ".join(all_texts))
+        if hf_result is not None:
+            hf_level, hf_conf = hf_result
+            if hf_level > int(level.value):
+                level = ReportLevel(str(hf_level))
+                confidence = max(confidence, hf_conf)
+                recommendation = self._generate_recommendation(level, violence_type)
 
         # 8. Identify risk factors
         risk_factors = self._identify_risk_factors(all_texts, level)
