@@ -37,6 +37,7 @@ class FakeDB:
         self.notifications = []
         self.dispatches = []
         self.audits = []
+        self.feedback = []
         self.uploads = {}
 
     # schools
@@ -104,6 +105,18 @@ class FakeDB:
     def audit(self, action, user_id=None, report_id=None, detail=None, ip=None):
         self.audits.append({"action": action, "user_id": user_id,
                             "report_id": report_id, "detail": detail})
+
+    # feedback
+    def create_feedback(self, report_id, user_id, is_correct,
+                        suggested_level=None, comment=None, sample_text=None):
+        row = {
+            "id": f"fb{len(self.feedback)}", "report_id": report_id,
+            "user_id": user_id, "is_correct": is_correct,
+            "suggested_level": suggested_level, "comment": comment,
+            "sample_text": sample_text,
+        }
+        self.feedback.append(row)
+        return row
 
     # storage
     def upload_evidence_png(self, storage_path, png_bytes):

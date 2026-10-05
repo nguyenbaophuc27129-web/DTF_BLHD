@@ -128,6 +128,9 @@ create table if not exists feedback (
   is_correct      boolean not null,          -- AI đánh giá đúng không?
   suggested_level integer check (suggested_level between 1 and 4),
   comment         text,
+  -- văn bản GIÁO VIÊN chủ động đóng góp để retrain (không phải plaintext
+  -- học sinh — chỉ điền khi giáo viên đồng ý đóng góp dữ liệu)
+  sample_text     text,
   created_at      timestamptz not null default now()
 );
 

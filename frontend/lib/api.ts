@@ -185,6 +185,23 @@ class APIClient {
     })
   }
 
+  async submitFeedback(
+    token: string,
+    reportId: string,
+    body: {
+      is_correct: boolean
+      suggested_level?: number | null
+      comment?: string | null
+      sample_text?: string | null
+      contribute_text?: boolean
+    }
+  ) {
+    return this.authedRequest(`/api/v1/reports/${reportId}/feedback`, token, {
+      method: 'POST',
+      body: JSON.stringify(body),
+    })
+  }
+
   // ===== AI =====
 
   async analyzeReport(evidence: any) {

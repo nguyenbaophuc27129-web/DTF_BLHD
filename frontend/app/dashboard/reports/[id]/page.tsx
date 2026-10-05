@@ -16,7 +16,7 @@ import Link from 'next/link'
 import { motion } from 'framer-motion'
 import {
   ArrowLeft, KeyRound, ShieldCheck, ShieldAlert, ShieldX, Cpu, CheckCircle2,
-  AlertTriangle, Loader2,
+  AlertTriangle, Loader2, ThumbsUp, ThumbsDown,
 } from 'lucide-react'
 import { api, ReportDetailResponse, AnalysisResult, DecodedEvidence } from '@/lib/api'
 import { decryptJson, deriveAesSecret } from '@/lib/crypto'
@@ -62,6 +62,12 @@ export default function ReportDetailPage() {
 
   // Workflow
   const [savingStatus, setSavingStatus] = useState(false)
+
+  // Feedback chấm lại AI (4.1)
+  const [fbSending, setFbSending] = useState(false)
+  const [fbDone, setFbDone] = useState(false)
+  const [fbError, setFbError] = useState<string | null>(null)
+  const [fbLevel, setFbLevel] = useState('')
 
   const decodedForAnalysisRef = useRef<DecodedEvidence | null>(null)
 
@@ -189,6 +195,36 @@ export default function ReportDetailPage() {
       setAnalysisError(err.message)
     } finally {
       setSavingStatus(false)
+    }
+  }
+
+  // 5. Chấm lại AI (vòng lặp retrain)
+  const handleFeedback = async (isCorrect: boolean, contribute: boolean) => {
+    const token = getToken()
+    if (!token) return
+    if (!isCorrect && !fbLevel) {
+      setFbError('Hãy chọn cấp độ đúng của bạn')
+      return
+    }
+    setFbSending(true)
+    setFbError(null)
+    try {
+      await api.submitFeedback(token, reportId, {
+        is_correct: isCorrect,
+        suggested_level: isCorrect ? null : Number(fbLevel),
+        sample_text: contribute
+          ? [
+              decodedForAnalysisRef.current?.description || '',
+              ...(decodedForAnalysisRef.current?.messages || []),
+            ].filter(Boolean).join(' | ')
+          : null,
+        contribute_text: contribute,
+      })
+      setFbDone(true)
+    } catch (err: any) {
+      setFbError(err.message)
+    } finally {
+      setFbSending(false)
     }
   }
 
@@ -419,6 +455,57 @@ export default function ReportDetailPage() {
                       </span>
                     ))}
                   </div>
+                )}
+
+                {/* Chấm lại AI — dữ liệu giúp model càng ngày càng đúng */}
+                {!fbDone ? (
+                  <div className="border-t border-slate-100 pt-3 mt-1">
+                    <p className="text-[11px] font-semibold text-slate-400 uppercase mb-2">
+                      AI đúng chưa? (giúp cải thiện model)
+                    </p>
+                    {fbError && <p className="text-xs text-red-600 mb-2">{fbError}</p>}
+                    <div className="flex flex-wrap items-center gap-2">
+                      <button
+                        onClick={() => handleFeedback(true, true)}
+                        disabled={fbSending}
+                        className="flex items-center gap-1.5 px-3 py-1.5 bg-green-50 text-green-700 border border-green-200 rounded-lg text-xs font-medium hover:bg-green-100 disabled:opacity-40"
+                      >
+                        <ThumbsUp size={13} /> Đúng — đóng góp dữ liệu
+                      </button>
+                      <button
+                        onClick={() => handleFeedback(true, false)}
+                        disabled={fbSending}
+                        className="flex items-center gap-1.5 px-3 py-1.5 bg-slate-50 text-slate-600 border border-slate-200 rounded-lg text-xs font-medium hover:bg-slate-100 disabled:opacity-40"
+                      >
+                        <ThumbsUp size={13} /> Đúng (không đóng góp)
+                      </button>
+                      <span className="text-xs text-slate-400">hoặc</span>
+                      <select
+                        value={fbLevel}
+                        onChange={(e) => setFbLevel(e.target.value)}
+                        className="text-xs border border-slate-200 rounded-lg px-2 py-1.5"
+                      >
+                        <option value="">Cấp đúng là…</option>
+                        {[1, 2, 3, 4].map((l) => (
+                          <option key={l} value={l}>{LEVEL_STYLE[l]?.label ?? `Cấp ${l}`}</option>
+                        ))}
+                      </select>
+                      <button
+                        onClick={() => handleFeedback(false, true)}
+                        disabled={fbSending || !fbLevel}
+                        className="flex items-center gap-1.5 px-3 py-1.5 bg-orange-50 text-orange-700 border border-orange-200 rounded-lg text-xs font-medium hover:bg-orange-100 disabled:opacity-40"
+                      >
+                        <ThumbsDown size={13} /> Sai — gửi sửa lại
+                      </button>
+                    </div>
+                    <p className="text-[10px] text-slate-400 mt-1.5">
+                      "Đóng góp dữ liệu" = gửi kèm nội dung đã giải mã để huấn luyện lại model (chỉ khi bạn đồng ý).
+                    </p>
+                  </div>
+                ) : (
+                  <p className="flex items-center gap-1.5 text-xs text-green-600 border-t border-slate-100 pt-3">
+                    <CheckCircle2 size={14} /> Cảm ơn — đánh giá của bạn đã được ghi nhận để cải thiện model.
+                  </p>
                 )}
               </motion.div>
             )}

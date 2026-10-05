@@ -105,6 +105,14 @@ def main():
     else:
         print(f"[!] Chưa có {p} — NÊN viết thêm 100–200 ví dụ giọng Zalo học đường!")
 
+    # 5. Feedback giáo viên (xuất bằng scripts/export_feedback.py)
+    p = os.path.join(OUT_DIR, "feedback_dataset.csv")
+    if os.path.exists(p):
+        fb = load_csv(p)
+        if len(fb):
+            parts.append(("feedback", fb))
+            print(f"  + feedback giáo viên: {len(fb)} dòng")
+
     if not parts:
         print("Không có nguồn dữ liệu nào. Chạy generate_training_data.py trước.")
         sys.exit(1)

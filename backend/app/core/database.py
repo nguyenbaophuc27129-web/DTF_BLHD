@@ -180,6 +180,40 @@ class DatabaseService:
             "id", notification_id
         ).eq("user_id", user_id).execute()
 
+    # ===================== FEEDBACK (retrain loop) =====================
+
+    def create_feedback(
+        self,
+        report_id: str,
+        user_id: str,
+        is_correct: bool,
+        suggested_level: Optional[int] = None,
+        comment: Optional[str] = None,
+        sample_text: Optional[str] = None,
+    ) -> Dict[str, Any]:
+        res = self.client.table("feedback").insert(
+            {
+                "report_id": report_id,
+                "user_id": user_id,
+                "is_correct": is_correct,
+                "suggested_level": suggested_level,
+                "comment": comment,
+                "sample_text": sample_text,
+            }
+        ).execute()
+        return res.data[0]
+
+    def list_feedback_for_export(self, limit: int = 5000) -> List[Dict[str, Any]]:
+        """Toàn bộ feedback kèm cấp độ AI của báo cáo — cho script xuất CSV."""
+        res = (
+            self.client.table("feedback")
+            .select("is_correct, suggested_level, sample_text, created_at, reports(level)")
+            .order("created_at", desc=False)
+            .limit(limit)
+            .execute()
+        )
+        return res.data or []
+
     # ===================== AUDIT LOGS =====================
 
     def audit(

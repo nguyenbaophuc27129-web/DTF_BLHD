@@ -369,6 +369,56 @@ async def update_report_status(
     return {"ok": True, "status": body.status}
 
 
+class _FeedbackBody(BaseModel):
+    is_correct: bool
+    suggested_level: Optional[int] = None  # bắt buộc khi is_correct=False
+    comment: Optional[str] = None
+    sample_text: Optional[str] = None      # giáo viên chủ động đóng góp cho retrain
+    contribute_text: bool = False          # chỉ lưu sample_text khi_tick đồng ý
+
+
+@app.post("/api/v1/reports/{report_id}/feedback")
+async def submit_feedback(
+    report_id: str,
+    body: _FeedbackBody,
+    user: dict = Depends(get_current_user),
+):
+    """
+    Giáo viên chấm lại AI (đúng/sai + cấp độ của mình) — vòng lặp retrain 4.1.
+    Văn bản chỉ được lưu khi giáo viên chủ động tick đóng góp dữ liệu.
+    """
+    if not body.is_correct and not (1 <= (body.suggested_level or 0) <= 4):
+        raise HTTPException(400, "Khi đánh giá sai phải chọn cấp độ đúng (1-4)")
+
+    report = db_service.get_report(report_id)
+    if not report:
+        raise HTTPException(404, "Không tìm thấy báo cáo")
+    if report["school_id"] != user["school_id"] and user["role"] != "admin":
+        raise HTTPException(403, "Không đủ quyền truy cập")
+
+    sample_text = (body.sample_text or "").strip() if body.contribute_text else None
+    if body.contribute_text and not sample_text:
+        raise HTTPException(400, "Đã chọn đóng góp dữ liệu nhưng thiếu văn bản mẫu")
+
+    created = db_service.create_feedback(
+        report_id=report_id,
+        user_id=user["id"],
+        is_correct=body.is_correct,
+        suggested_level=None if body.is_correct else body.suggested_level,
+        comment=body.comment,
+        sample_text=sample_text,
+    )
+    db_service.audit(
+        action="feedback",
+        user_id=user["id"],
+        report_id=report_id,
+        detail={"is_correct": body.is_correct,
+                "suggested_level": body.suggested_level,
+                "contributed": bool(sample_text)},
+    )
+    return {"ok": True, "id": created["id"]}
+
+
 @app.get("/api/v1/reports/stats")
 async def report_stats(user: dict = Depends(get_current_user)):
     """
