@@ -10,6 +10,7 @@ from typing import Any, Dict, Optional
 
 from fastapi import BackgroundTasks
 
+from app.core.config import settings
 from app.core.database import db_service
 from app.services import notifier
 
@@ -83,9 +84,16 @@ def dispatch_report(
         subject, html = notifier.build_alert_email(report_id, level, tpl["content"])
         background_tasks.add_task(notifier.send_email, emails, subject, html)
 
-    # SMS Cấp 4: mô phỏng (ghi log). Bản thật sẽ nối SMS gateway sau.
-    if level == 4:
-        print(f"🔴 [SMS MÔ PHỎNG → 113] Báo cáo {report_id} Cấp 4 tại trường {school_id}")
+    # SMS thật cho L3/L4 qua eSMS gateway — gửi nền song song với email
+    # (khoảnh khắc 1 của buổi thi: nộp → email + SMS BGH trong 60 giây).
+    # Chưa cấu hình SMS_API_KEY/ALERT_SMS_PHONES → notifier tự ghi log mô phỏng.
+    if level in (3, 4) and background_tasks is not None:
+        phones = [p.strip() for p in (settings.ALERT_SMS_PHONES or "").split(",") if p.strip()]
+        if phones:
+            sms_text = notifier.build_alert_sms(report_id, level)
+            background_tasks.add_task(notifier.send_sms, phones, sms_text)
+        else:
+            print(f"🔴 [SMS MÔ PHỎNG] Báo cáo {report_id} Cấp {level} — chưa cấu hình ALERT_SMS_PHONES")
 
     return {
         "level": level,

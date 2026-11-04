@@ -115,7 +115,10 @@ export default function SecurePortalPage() {
         image_sha256: imageSha256,
         challenge: gate.challenge,
         pre_level: payload.pre_triage.level,
-        evidence_count: payload.messages.filter(Boolean).length + payload.images.length,
+        evidence_count:
+          payload.messages.filter(Boolean).length +
+          payload.images.length +
+          (payload.audios?.length || 0),
         client_meta: {
           capacity_bytes: capacityBytes,
           payload_bytes: payloadBytes,

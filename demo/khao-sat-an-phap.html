@@ -1,0 +1,100 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<title>Khảo sát ẩn danh 3 câu — phiếu in (2 phiếu/tờ A4)</title>
+<!--
+  KHẢO SÁT ÁN PHÁP TOÀN TRƯỜNG — PHIẾU IN A4
+  In file này từ trình duyệt (Ctrl+P, khổ A4, lề Mặc định, tắt Headers/footers).
+  Mỗi tờ A4 chứa 2 phiếu giống hệt nhau, cắt đôi theo đường kẻ → ~150 tờ cho 300 phiếu.
+  Nguyên tắc: KHÔNG tên, KHÔNG lớp — chỉ ghi khối (tùy chọn) để so sánh 10/11/12.
+-->
+<style>
+  @page { size: A4 portrait; margin: 8mm; }
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body { font-family: "Times New Roman", Times, serif; color: #000; }
+  .phieu {
+    height: 138mm;
+    padding: 6mm 8mm;
+    display: flex;
+    flex-direction: column;
+  }
+  .cut {
+    border-top: 1.5px dashed #888;
+    margin: 2mm 4mm;
+  }
+  h1 { font-size: 15pt; text-align: center; text-transform: uppercase; letter-spacing: 0.5px; }
+  .sub { text-align: center; font-size: 10.5pt; font-style: italic; margin-top: 1mm; }
+  .box {
+    border: 1.2px solid #000;
+    border-radius: 2mm;
+    padding: 3mm 4mm;
+    margin-top: 2.5mm;
+    font-size: 10.5pt;
+    line-height: 1.45;
+  }
+  .box p.intro { font-size: 10pt; margin-bottom: 1.5mm; }
+  .q { margin-top: 2.2mm; }
+  .q b { font-weight: bold; }
+  .opts { margin: 1mm 0 0 6mm; }
+  .opts span { margin-right: 8mm; white-space: nowrap; }
+  .kh { font-size: 10pt; margin-top: 1.8mm; }
+  .thanks { text-align: center; font-size: 10pt; font-style: italic; margin-top: auto; padding-top: 2mm; }
+  @media screen {
+    body { background: #eee; }
+    .phieu { background: #fff; margin: 6px auto; max-width: 200mm; box-shadow: 0 1px 4px rgba(0,0,0,.2); }
+  }
+</style>
+</head>
+<body>
+
+<!-- ===== PHIẾU 1 ===== -->
+<div class="phieu">
+  <h1>Khảo sát ẩn danh — 3 câu</h1>
+  <p class="sub">Trường THPT Dương Văn Thì · Tháng 11/2026</p>
+
+  <div class="box">
+    <p class="intro"><b>KHÔNG ghi tên, KHÔNG ghi lớp.</b> Trường đang thử nghiệm một cách gửi thông tin mới và cần nghe ý kiến thật của em. Gấp giấy lại và bỏ vào hộp trên bàn lớp.</p>
+
+    <div class="q"><b>Câu 1.</b> Nếu có nút to <b>"BÁO CÁO BẠO LỰC"</b> hiện rõ trên màn hình giữa lớp, em có dám bấm không?</div>
+    <div class="opts"><span>☐ Có dám</span><span>☐ Không dám</span><span>☐ Không chắc</span></div>
+
+    <div class="q"><b>Câu 2.</b> Nếu bài em nộp trông <b>giống hệt một tấm ảnh bài tập bình thường</b> (không ai nhìn ra), em có sẵn sàng gửi chuyện thật của mình qua đó không?</div>
+    <div class="opts"><span>☐ Có</span><span>☐ Không</span></div>
+
+    <div class="q"><b>Câu 3.</b> Em đã từng <b>chứng kiến hoặc bị bắt nạt mà KHÔNG nói với ai</b> — vì sợ bị phát hiện?</div>
+    <div class="opts"><span>☐ Đã từng</span><span>☐ Chưa từng</span></div>
+
+    <p class="kh">Em đang học khối (tùy chọn): &nbsp; ☐ 10 &nbsp;&nbsp; ☐ 11 &nbsp;&nbsp; ☐ 12</p>
+  </div>
+
+  <p class="thanks">Cảm ơn em — ý kiến của em giúp trường bảo vệ các bạn học sinh tốt hơn.</p>
+</div>
+
+<div class="cut"></div>
+
+<!-- ===== PHIẾU 2 (giống hệt) ===== -->
+<div class="phieu">
+  <h1>Khảo sát ẩn danh — 3 câu</h1>
+  <p class="sub">Trường THPT Dương Văn Thì · Tháng 11/2026</p>
+
+  <div class="box">
+    <p class="intro"><b>KHÔNG ghi tên, KHÔNG ghi lớp.</b> Trường đang thử nghiệm một cách gửi thông tin mới và cần nghe ý kiến thật của em. Gấp giấy lại và bỏ vào hộp trên bàn lớp.</p>
+
+    <div class="q"><b>Câu 1.</b> Nếu có nút to <b>"BÁO CÁO BẠO LỰC"</b> hiện rõ trên màn hình giữa lớp, em có dám bấm không?</div>
+    <div class="opts"><span>☐ Có dám</span><span>☐ Không dám</span><span>☐ Không chắc</span></div>
+
+    <div class="q"><b>Câu 2.</b> Nếu bài em nộp trông <b>giống hệt một tấm ảnh bài tập bình thường</b> (không ai nhìn ra), em có sẵn sàng gửi chuyện thật của mình qua đó không?</div>
+    <div class="opts"><span>☐ Có</span><span>☐ Không</span></div>
+
+    <div class="q"><b>Câu 3.</b> Em đã từng <b>chứng kiến hoặc bị bắt nạt mà KHÔNG nói với ai</b> — vì sợ bị phát hiện?</div>
+    <div class="opts"><span>☐ Đã từng</span><span>☐ Chưa từng</span></div>
+
+    <p class="kh">Em đang học khối (tùy chọn): &nbsp; ☐ 10 &nbsp;&nbsp; ☐ 11 &nbsp;&nbsp; ☐ 12</p>
+  </div>
+
+  <p class="thanks">Cảm ơn em — ý kiến của em giúp trường bảo vệ các bạn học sinh tốt hơn.</p>
+</div>
+
+</body>
+</html>

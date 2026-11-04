@@ -1,0 +1,24 @@
+{
+  "model": "vinai/phobert-base (fine-tuned)",
+  "num_labels": 5,
+  "max_len": 128,
+  "seed": 2026,
+  "dataset_size": 1360,
+  "tap_sizes": {
+    "train": 1088,
+    "validation": 136,
+    "test": 136
+  },
+  "macro_f1": 0.5601,
+  "weighted_f1": 0.656,
+  "accuracy": 0.6838,
+  "recall_per_class": {
+    "binh_thuong": 0.5909,
+    "mau_thuan_nho": 0.0,
+    "tay_chay/noi_xau": 0.8254,
+    "de_doa_danh_du": 0.9,
+    "bao_luc_vat_ly": 0.6
+  },
+  "saved_to": "/content/drive/MyDrive/STEG-SHIELD/phobert-stegshield/final",
+  "note": "Test chấm MỘT LẦN duy nhất — model được chọn bằng validation (cell 4)"
+}

@@ -1,0 +1,149 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Form báo cáo bạo lực học đường — Trường THPT Dương Văn Thì</title>
+<!--
+  DEMO A/B — ĐIỆN THOẠI A
+  Mô phỏng "form báo cáo bạo lực thông thường" (không ẩn danh được):
+  mở file này trực tiếp trên điện thoại A (không cần server).
+  Nhìn từ 2m: banner đỏ + 5 ô danh tính lộ ngay → đối lập với điện thoại B
+  (web trường của STEG-SHIELD: giữ logo 3s → portal ẩn → nộp "ảnh bài tập").
+  Lưu ý trình bày khi demo: đây là form MÔ PHỎNG điển hình, không nhắm vào
+  form thật của bất kỳ trường nào.
+-->
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body {
+    font-family: Arial, Helvetica, sans-serif;
+    background: #f0f0f0;
+    color: #222;
+    padding-bottom: 40px;
+  }
+  .banner {
+    background: #c0392b;
+    color: #fff;
+    text-align: center;
+    padding: 22px 16px;
+  }
+  .banner h1 { font-size: 26px; letter-spacing: 1px; line-height: 1.3; }
+  .banner p { margin-top: 8px; font-size: 14px; }
+  .notice {
+    background: #fff3cd;
+    border-bottom: 2px solid #e0a800;
+    padding: 12px 16px;
+    font-size: 13.5px;
+  }
+  .notice b { color: #8a6d00; }
+  .wrap { max-width: 640px; margin: 0 auto; padding: 16px; }
+  .card {
+    background: #fff;
+    border: 1px solid #ccc;
+    border-radius: 8px;
+    padding: 20px 16px;
+  }
+  .card h2 { font-size: 18px; margin-bottom: 4px; color: #c0392b; }
+  .card .sub { font-size: 13px; color: #666; margin-bottom: 18px; }
+  label { display: block; font-weight: bold; font-size: 14px; margin: 14px 0 5px; }
+  label .req { color: #c0392b; }
+  input, select, textarea {
+    width: 100%;
+    padding: 12px;
+    font-size: 15px;
+    border: 1.5px solid #999;
+    border-radius: 6px;
+    background: #fff;
+  }
+  textarea { min-height: 110px; resize: vertical; }
+  .row { display: flex; gap: 10px; }
+  .row > div { flex: 1; }
+  .submit {
+    display: block;
+    width: 100%;
+    margin-top: 22px;
+    background: #c0392b;
+    color: #fff;
+    border: none;
+    border-radius: 6px;
+    padding: 16px;
+    font-size: 18px;
+    font-weight: bold;
+    letter-spacing: 0.5px;
+  }
+  .hotline {
+    margin-top: 14px;
+    text-align: center;
+    font-size: 13px;
+    color: #555;
+  }
+  .demo-note {
+    max-width: 640px;
+    margin: 18px auto 0;
+    text-align: center;
+    font-size: 11px;
+    color: #999;
+  }
+</style>
+</head>
+<body>
+
+<div class="banner">
+  <h1>BÁO CÁO BẠO LỰC<br>HỌC ĐƯỜNG</h1>
+  <p>PHÒNG CÔNG TÁC HỌC SINH — BAN GIÁM HIỆU</p>
+</div>
+
+<div class="notice">
+  <b>Lưu ý:</b> Mọi báo cáo sẽ được chuyển trực tiếp đến Ban Giám hiệu, lưu hồ sơ
+  và <b>gọi gặp người báo cáo để xác minh</b> khi cần thiết.
+</div>
+
+<div class="wrap">
+  <div class="card">
+    <h2>Phiếu báo cáo sự việc</h2>
+    <p class="sub">Vui lòng điền ĐẦY ĐỦ thông tin — phiếu thiếu thông tin sẽ không được tiếp nhận.</p>
+
+    <form onsubmit="alert('ĐÃ GỬI BÁO CÁO — Ban Giám hiệu sẽ mời em lên làm việc để xác minh.'); return false;">
+      <label>Họ và tên người báo cáo <span class="req">*</span></label>
+      <input type="text" placeholder="Nguyễn Văn A" required>
+
+      <div class="row">
+        <div>
+          <label>Lớp <span class="req">*</span></label>
+          <input type="text" placeholder="12A1" required>
+        </div>
+        <div>
+          <label>Mã học sinh <span class="req">*</span></label>
+          <input type="text" placeholder="HS-2026-0456" required>
+        </div>
+      </div>
+
+      <label>Số điện thoại cá nhân <span class="req">*</span></label>
+      <input type="tel" placeholder="09xx xxx xxx" required>
+
+      <label>Họ tên em bị bắt nạt <span class="req">*</span></label>
+      <input type="text" placeholder="Họ và tên nạn nhân" required>
+
+      <label>Họ tên người bắt nạt <span class="req">*</span></label>
+      <input type="text" placeholder="Họ và tên (có thể nhiều người)" required>
+
+      <label>Sự việc xảy ra khi nào, ở đâu? <span class="req">*</span></label>
+      <input type="text" placeholder="Ví dụ: 12h30 hôm qua, sau nhà xe" required>
+
+      <label>Mô tả chi tiết sự việc <span class="req">*</span></label>
+      <textarea placeholder="Kể lại chi tiết những gì xảy ra…" required></textarea>
+
+      <button class="submit" type="submit">GỬI BÁO CÁO NGAY</button>
+    </form>
+
+    <p class="hotline">Hoặc báo trực tiếp cho GVCN / Tổng phụ trách đội — phòng Công tác học sinh, tầng 1</p>
+  </div>
+
+  <p class="demo-note">
+    [MÔ PHỎNG CHO DEMO SO SÁNH A/B — STEG-SHIELD] Trang này mô tả dạng form báo cáo
+    thông thường yêu cầu danh tính; dùng để so sánh với portal ẩn của STEG-SHIELD.
+  </p>
+</div>
+
+</body>
+</html>

@@ -1,16 +1,27 @@
 """
 STEG-SHIELD Notifier
-Gửi email cảnh báo qua SMTP (Brevo free 300 mail/ngày, hoặc Gmail app-password).
-Email được gửi bằng FastAPI BackgroundTask để không chặn response.
+Gửi email cảnh báo qua SMTP (Brevo free 300 mail/ngày, hoặc Gmail app-password)
+và SMS thật qua eSMS.vn REST API cho cấp 3/4.
+Cả hai được gửi bằng FastAPI BackgroundTask để không chặn response.
 
-SMS Cấp 4: mô phỏng (ghi notification + log) — đủ cho demo thí điểm.
+Biến môi trường SMS:
+  SMS_API_KEY, SMS_API_SECRET — tài khoản esms.vn (nạp trước 300–500k)
+  SMS_BRANDNAME  — tên brandname đã đăng ký với eSMS
+  SMS_SANDBOX=1  — chế độ test của eSMS: KHÔNG tốn phí, KHÔNG gửi thật
+  ALERT_SMS_PHONES — SĐT BGH nhận cảnh báo, phân cách bằng dấu phẩy
+Chưa cấu hình → SMS chỉ ghi log (mô phỏng), hệ thống không crash.
 """
+import re
 import smtplib
 from email.mime.multipart import MIMEMultipart
 from email.mime.text import MIMEText
 from typing import List, Tuple
 
+import httpx
+
 from app.core.config import settings
+
+ESMS_SEND_URL = "https://rest.esms.vn/MainService.svc/json/SendMultipleMessage_V4_post_json/"
 
 # Nội dung email theo cấp độ (chỉ L3/L4 mới gửi email)
 ALERT_EMAILS = {
@@ -82,3 +93,71 @@ def build_alert_email(report_id: str, level: int, content: str) -> Tuple[str, st
     </div>
     """
     return subject, html
+
+
+# ===== SMS (eSMS.vn) =====
+
+def normalize_phone(phone: str) -> str:
+    """Chuẩn hóa SĐT về định dạng 84xxx… (yêu cầu của eSMS)."""
+    p = re.sub(r"[^\d+]", "", (phone or "").strip())
+    if p.startswith("+84"):
+        p = p[3:]
+    elif p.startswith("84"):
+        p = p[2:]
+    elif p.startswith("0"):
+        p = p[1:]
+    return "84" + p
+
+
+def build_alert_sms(report_id: str, level: int) -> str:
+    """
+    Nội dung SMS cảnh báo L3/L4 — viết KHÔNG DẤU (IsUnicode=0: 160 ký tự/tin,
+    rẻ hơn tin Unicode ~2 lần) và KHÔNG bao giờ chứa nội dung bằng chứng
+    (zero-knowledge: chỉ có mã báo cáo + yêu cầu mở dashboard).
+    """
+    rid = str(report_id)[:8].upper()
+    if int(level) >= 4:
+        return (
+            f"CANH BAO DO STEG-SHIELD: bao luc vat ly (cap 4). "
+            f"Bao cao #{rid} vua duoc gui. Mo dashboard de giai ma & xac minh NGAY (ND 80/2017)."
+        )
+    return (
+        f"CANH BAO STEG-SHIELD: de doa danh du/suc khoe (cap 3). "
+        f"Bao cao #{rid} vua duoc gui. Xac minh trong 24h theo SLA truong."
+    )
+
+
+def send_sms(phones: List[str], content: str) -> bool:
+    """
+    Gửi SMS cảnh báo tới danh sách SĐT BGH qua eSMS.vn (SmsType 2 — CSKH).
+    Chưa cấu hình SMS_API_KEY/SMS_API_SECRET → chỉ ghi log (mô phỏng), không raise.
+    Trả True nếu eSMS xác nhận nhận gửi (CodeResult=100).
+    """
+    normalized = [normalize_phone(p) for p in phones if p and p.strip()]
+    if not normalized:
+        return False
+    if not (settings.SMS_API_KEY and settings.SMS_API_SECRET):
+        print(f"[notifier] SMS chưa cấu hình — MÔ PHỎNG gửi tới {normalized}: {content[:60]}…")
+        return False
+    try:
+        payload: dict = {
+            "ApiKey": settings.SMS_API_KEY,
+            "SecretKey": settings.SMS_API_SECRET,
+            "Content": content,
+            "Phone": ",".join(normalized),
+            "SmsType": "2",        # tin chăm sóc khách hàng
+            "IsUnicode": "0",      # tin không dấu — 160 ký tự/tin
+        }
+        if settings.SMS_BRANDNAME:
+            payload["Brandname"] = settings.SMS_BRANDNAME
+        if settings.SMS_SANDBOX:
+            payload["Sandbox"] = "1"  # chế độ test của eSMS — không tốn phí
+        resp = httpx.post(ESMS_SEND_URL, json=payload, timeout=20)
+        data = resp.json()
+        ok = str(data.get("CodeResult")) == "100"
+        detail = data.get("ErrorMessage") or data.get("CodeResult")
+        print(f"[notifier] SMS eSMS {'ĐÃ GỬI' if ok else 'LỖI'} ({detail}) → {normalized}")
+        return ok
+    except Exception as e:
+        print(f"[notifier] Gửi SMS thất bại ({normalized}): {e}")
+        return False

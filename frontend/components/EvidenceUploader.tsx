@@ -7,10 +7,13 @@
  */
 'use client'
 
-import { useState, useCallback, useMemo, useEffect } from 'react'
+import { useState, useCallback, useMemo, useEffect, useRef } from 'react'
 import { useDropzone } from 'react-dropzone'
 import { motion, AnimatePresence } from 'framer-motion'
-import { Upload, X, Image as ImageIcon, Send, Lock, Gauge, Cpu } from 'lucide-react'
+import {
+  Upload, X, Image as ImageIcon, Send, Lock, Gauge, Cpu,
+  Mic, Square, Volume2, Trash2, HeartHandshake, AlertCircle,
+} from 'lucide-react'
 import { compressImage } from '@/lib/stego'
 import { preTriage } from '@/lib/preTriage'
 
@@ -23,7 +26,8 @@ export interface ReportPayload {
   v: 1
   messages: string[]
   images: string[] // data URL JPEG ≤720px
-  audios: string[]
+  audios: string[] // data URL audio (WebM/MP4 ≤20s)
+  contact?: string // Tùy chọn liên hệ tự nguyện
   description: string
   submitted_at: string
   pre_triage: {
@@ -48,8 +52,102 @@ const LEVEL_META: Record<number, { label: string; color: string }> = {
 export default function EvidenceUploader({ onSubmit, isSubmitting = false }: EvidenceUploaderProps) {
   const [messages, setMessages] = useState<string[]>([''])
   const [images, setImages] = useState<string[]>([])
+  const [audios, setAudios] = useState<string[]>([])
+  const [contact, setContact] = useState('')
   const [description, setDescription] = useState('')
   const [compressing, setCompressing] = useState(false)
+  const [isRecording, setIsRecording] = useState(false)
+  const [recordingSeconds, setRecordingSeconds] = useState(0)
+  const [recordError, setRecordError] = useState<string | null>(null)
+
+  const mediaRecorderRef = useRef<MediaRecorder | null>(null)
+  const streamRef = useRef<MediaStream | null>(null)
+  const timerRef = useRef<NodeJS.Timeout | null>(null)
+
+  // Dọn dẹp stream microphone khi component unmount
+  useEffect(() => {
+    return () => {
+      if (timerRef.current) clearInterval(timerRef.current)
+      if (streamRef.current) {
+        streamRef.current.getTracks().forEach((t) => t.stop())
+      }
+    }
+  }, [])
+
+  const stopRecording = useCallback(() => {
+    if (timerRef.current) {
+      clearInterval(timerRef.current)
+      timerRef.current = null
+    }
+    if (mediaRecorderRef.current && mediaRecorderRef.current.state !== 'inactive') {
+      try {
+        mediaRecorderRef.current.stop()
+      } catch {
+        /* ignore */
+      }
+    }
+    if (streamRef.current) {
+      streamRef.current.getTracks().forEach((t) => t.stop())
+      streamRef.current = null
+    }
+    setIsRecording(false)
+  }, [])
+
+  const startRecording = useCallback(async () => {
+    setRecordError(null)
+    setRecordingSeconds(0)
+    try {
+      if (typeof window === 'undefined' || !navigator.mediaDevices?.getUserMedia) {
+        throw new Error('Trình duyệt chưa hỗ trợ ghi âm trực tiếp')
+      }
+      const stream = await navigator.mediaDevices.getUserMedia({ audio: true })
+      streamRef.current = stream
+
+      let options: MediaRecorderOptions = { audioBitsPerSecond: 16000 }
+      if (typeof MediaRecorder !== 'undefined' && typeof MediaRecorder.isTypeSupported === 'function') {
+        if (MediaRecorder.isTypeSupported('audio/webm;codecs=opus')) {
+          options.mimeType = 'audio/webm;codecs=opus'
+        } else if (MediaRecorder.isTypeSupported('audio/mp4')) {
+          options.mimeType = 'audio/mp4'
+        }
+      }
+
+      const recorder = new MediaRecorder(stream, options)
+      mediaRecorderRef.current = recorder
+      const chunks: Blob[] = []
+
+      recorder.ondataavailable = (e) => {
+        if (e.data && e.data.size > 0) chunks.push(e.data)
+      }
+
+      recorder.onstop = () => {
+        const mime = recorder.mimeType || 'audio/webm'
+        const blob = new Blob(chunks, { type: mime })
+        const reader = new FileReader()
+        reader.onloadend = () => {
+          if (typeof reader.result === 'string') {
+            setAudios([reader.result])
+          }
+        }
+        reader.readAsDataURL(blob)
+      }
+
+      recorder.start(500)
+      setIsRecording(true)
+
+      let sec = 0
+      timerRef.current = setInterval(() => {
+        sec += 1
+        setRecordingSeconds(sec)
+        if (sec >= 20) {
+          stopRecording()
+        }
+      }, 1000)
+    } catch (err: any) {
+      setRecordError(err.message || 'Không thể truy cập microphone')
+      setIsRecording(false)
+    }
+  }, [stopRecording])
 
   const cleanMessages = useMemo(() => messages.filter((m) => m.trim()), [messages])
 
@@ -65,7 +163,8 @@ export default function EvidenceUploader({ onSubmit, isSubmitting = false }: Evi
       v: 1,
       messages: cleanMessages,
       images,
-      audios: [],
+      audios,
+      contact: contact.trim() || undefined,
       description,
       submitted_at: new Date().toISOString(),
       pre_triage: {
@@ -74,7 +173,7 @@ export default function EvidenceUploader({ onSubmit, isSubmitting = false }: Evi
         keywords: triage.matchedKeywords,
       },
     }),
-    [cleanMessages, images, description, triage]
+    [cleanMessages, images, audios, contact, description, triage]
   )
 
   const estimatedBytes = useMemo(
@@ -83,7 +182,9 @@ export default function EvidenceUploader({ onSubmit, isSubmitting = false }: Evi
   )
   const usage = Math.min(100, Math.round((estimatedBytes / COVER_CAPACITY_BYTES) * 100))
   const overCapacity = estimatedBytes > COVER_CAPACITY_BYTES
-  const canSubmit = (cleanMessages.length > 0 || images.length > 0) && !overCapacity
+  const canSubmit =
+    (cleanMessages.length > 0 || images.length > 0 || audios.length > 0 || description.trim().length > 0) &&
+    !overCapacity
 
   // Nén ảnh ngay khi chọn: ≤720px, JPEG 0.7
   const onDrop = useCallback(async (acceptedFiles: File[]) => {
@@ -217,6 +318,93 @@ export default function EvidenceUploader({ onSubmit, isSubmitting = false }: Evi
             </motion.div>
           )}
         </AnimatePresence>
+      </div>
+
+      {/* Voice Evidence (P1-2 — Ghi âm bằng chứng) */}
+      <div className="bg-white rounded-lg shadow-md p-6">
+        <h3 className="font-semibold text-gray-800 mb-2 flex items-center gap-2">
+          <Volume2 size={18} className="text-blue-600" />
+          Ghi âm lời kể / bằng chứng âm thanh (Tối đa 20 giây)
+        </h3>
+        <p className="text-xs text-gray-500 mb-4">
+          Âm thanh được nén chuẩn giọng nói (16kbps) và mã hóa AES-256 nhúng thẳng vào ảnh cover cùng các bằng chứng khác.
+        </p>
+
+        {recordError && (
+          <div className="mb-3 p-3 bg-red-50 border border-red-200 text-red-700 text-xs rounded-lg flex items-center gap-2">
+            <AlertCircle size={15} />
+            {recordError}
+          </div>
+        )}
+
+        {audios.length === 0 ? (
+          <div>
+            {!isRecording ? (
+              <button
+                type="button"
+                onClick={startRecording}
+                className="flex items-center gap-2 px-4 py-2.5 bg-red-50 hover:bg-red-100 text-red-700 border border-red-200 rounded-lg text-sm font-medium transition"
+              >
+                <Mic size={18} className="text-red-600" />
+                Bắt đầu ghi âm lời nói
+              </button>
+            ) : (
+              <div className="flex items-center gap-3">
+                <button
+                  type="button"
+                  onClick={stopRecording}
+                  className="flex items-center gap-2 px-4 py-2.5 bg-red-600 hover:bg-red-700 text-white rounded-lg text-sm font-medium animate-pulse transition shadow-sm"
+                >
+                  <Square size={18} />
+                  Dừng ghi âm ({recordingSeconds}s / 20s)
+                </button>
+                <span className="text-xs text-red-600 font-mono">
+                  Microphone đang bật... Tự dừng khi hết 20 giây
+                </span>
+              </div>
+            )}
+          </div>
+        ) : (
+          <div className="space-y-2 p-3 bg-slate-50 border border-slate-200 rounded-lg">
+            <div className="flex items-center justify-between">
+              <span className="text-xs font-semibold text-slate-600 flex items-center gap-1.5">
+                <span className="w-2 h-2 rounded-full bg-green-500" />
+                Đã ghi 1 đoạn âm thanh ({recordingSeconds || 20}s)
+              </span>
+              <button
+                type="button"
+                onClick={() => setAudios([])}
+                className="text-xs text-red-600 hover:underline flex items-center gap-1"
+              >
+                <Trash2 size={13} />
+                Xóa bản ghi âm
+              </button>
+            </div>
+            <audio controls src={audios[0]} className="w-full h-9 mt-1" />
+          </div>
+        )}
+      </div>
+
+      {/* Optional Contact (P1-1 — Ô liên hệ tự nguyện) */}
+      <div className="bg-white rounded-lg shadow-md p-6">
+        <div className="flex items-start gap-3 mb-3">
+          <HeartHandshake className="text-blue-600 mt-0.5 shrink-0" size={20} />
+          <div>
+            <h3 className="font-semibold text-gray-800">
+              Nếu bạn MUỐN được liên hệ hỗ trợ — điền cách liên lạc (Không bắt buộc)
+            </h3>
+            <p className="text-xs text-gray-500 mt-0.5">
+              Để trống nếu muốn ẩn danh 100%. Nếu điền, thông tin này cũng được mã hóa client-side trước khi rời máy, chỉ Ban giám hiệu giải mã mới thấy.
+            </p>
+          </div>
+        </div>
+        <input
+          type="text"
+          value={contact}
+          onChange={(e) => setContact(e.target.value)}
+          placeholder="Ví dụ: Em muốn nhờ cô Mai (GVCN 10A1) hỗ trợ, hoặc Zalo: 0912... (được mã hóa)"
+          className="w-full p-3 border border-gray-300 rounded-lg text-sm focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+        />
       </div>
 
       {/* Capacity meter */}

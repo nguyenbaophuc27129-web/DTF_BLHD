@@ -44,6 +44,12 @@ class FakeDB:
     def get_school_by_slug(self, slug):
         return self.schools.get(slug)
 
+    def get_school_name(self, school_id):
+        for s in self.schools.values():
+            if s["id"] == school_id:
+                return s["name"]
+        return None
+
     # users
     def get_user(self, uid):
         return next((u for u in self.users.values() if u["id"] == uid), None)
@@ -65,6 +71,14 @@ class FakeDB:
 
     def get_report(self, rid):
         return self.reports.get(rid)
+
+    def get_report_by_sha256(self, sha256_hex):
+        hex_norm = (sha256_hex or "").lower()
+        return next(
+            (r for r in self.reports.values()
+             if (r.get("image_sha256") or "").lower() == hex_norm),
+            None,
+        )
 
     def list_reports(self, school_id, status=None, level=None, limit=100):
         out = [r for r in self.reports.values() if r["school_id"] == school_id]
@@ -165,13 +179,18 @@ def fake_db(monkeypatch):
 
 @pytest.fixture(autouse=True)
 def _reset_rate_limiters():
-    """Limiter là state toàn cục — reset mỗi test để không nhiễm chéo."""
-    from app.services.ratelimit import challenge_limiter, submit_limiter
+    """Limiter và trust_manager là state toàn cục — reset mỗi test để không nhiễm chéo."""
+    from app.services.ratelimit import challenge_limiter, submit_limiter, verify_limiter
+    from app.services.trust import trust_manager
     submit_limiter.reset()
     challenge_limiter.reset()
+    verify_limiter.reset()
+    trust_manager.reset()
     yield
     submit_limiter.reset()
     challenge_limiter.reset()
+    verify_limiter.reset()
+    trust_manager.reset()
 
 
 @pytest.fixture()

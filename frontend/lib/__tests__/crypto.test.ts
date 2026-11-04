@@ -62,10 +62,28 @@ describe('AES-256-GCM encrypt/decrypt', () => {
       messages: ['Mày chết với tao', 'Hẹn cổng trường 4h30 😈'],
       description: 'Bị đánh ở sau nhà thể chất',
       images: ['data:image/jpeg;base64,/9j/4AAQ'],
+      audios: ['data:audio/webm;base64,GkXfo59ChoEBQveBAULygQ8='],
+      contact: 'Em muốn nhờ cô Mai GVCN hỗ trợ, SĐT 0912345678',
     }
     const encrypted = await encryptJson(key, evidence)
     const decrypted = await decryptJson<typeof evidence>(key, encrypted)
     expect(decrypted).toEqual(evidence)
+  })
+
+  it('gói tin có trường contact và audio giữ nguyên tính bảo mật client-side', async () => {
+    const { key } = await deriveAesSecret('matkhau-thpt-dvt', 'c2FsdDIwMjYxMTA0')
+    const payload = {
+      contact: 'Liên hệ qua Zalo mẹ: 0988776655',
+      audios: ['data:audio/webm;base64,voice-data-16kbps'],
+    }
+    const encrypted = await encryptJson(key, payload)
+    // Không chứa chuỗi nhạy cảm dạng plaintext trong ciphertext
+    const textDecoder = new TextDecoder()
+    const rawCiphertext = textDecoder.decode(encrypted)
+    expect(rawCiphertext.includes('0988776655')).toBe(false)
+    expect(rawCiphertext.includes('Zalo')).toBe(false)
+    const decrypted = await decryptJson<typeof payload>(key, encrypted)
+    expect(decrypted.contact).toBe('Liên hệ qua Zalo mẹ: 0988776655')
   })
 
   it('sai khóa → giải mã phải fail', async () => {

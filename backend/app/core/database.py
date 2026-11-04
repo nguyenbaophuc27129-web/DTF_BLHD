@@ -46,6 +46,16 @@ class DatabaseService:
         )
         return res.data[0] if res.data else None
 
+    def get_school_name(self, school_id: str) -> Optional[str]:
+        res = (
+            self.client.table("schools")
+            .select("name")
+            .eq("id", school_id)
+            .limit(1)
+            .execute()
+        )
+        return res.data[0]["name"] if res.data else None
+
     # ===================== USERS =====================
 
     def get_user(self, user_id: str) -> Optional[Dict[str, Any]]:
@@ -92,6 +102,18 @@ class DatabaseService:
             self.client.table("reports")
             .select("*")
             .eq("id", report_id)
+            .limit(1)
+            .execute()
+        )
+        return res.data[0] if res.data else None
+
+    def get_report_by_sha256(self, sha256_hex: str) -> Optional[Dict[str, Any]]:
+        """Tra báo cáo theo SHA-256 của ảnh — cho trang /verify công khai
+        (chứng minh tồn tại mà không lộ nội dung: server vốn không có plaintext)."""
+        res = (
+            self.client.table("reports")
+            .select("*")
+            .eq("image_sha256", sha256_hex.lower())
             .limit(1)
             .execute()
         )

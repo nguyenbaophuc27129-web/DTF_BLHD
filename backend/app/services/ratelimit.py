@@ -46,6 +46,10 @@ submit_limiter = RateLimiter(max_requests=10, window_seconds=60)
 # Xác minh mã bảo mật: 5 lần / phút / IP — chặn dò mã theo kiểu brute-force
 challenge_limiter = RateLimiter(max_requests=5, window_seconds=60)
 
+# Trang /verify công khai (tra SHA-256): 20 lần / phút / IP — giới hạn lịch sự,
+# không nhằm chống dò (không gian 2^256 không dò nổi) mà chống spam.
+verify_limiter = RateLimiter(max_requests=20, window_seconds=60)
+
 
 def client_ip(request: Request) -> str:
     """IP thật của client (sau proxy cần đọc X-Forwarded-For — Railway tự set)."""

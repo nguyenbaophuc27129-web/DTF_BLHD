@@ -55,6 +55,13 @@ class Settings(BaseSettings):
     SMTP_PASSWORD: Optional[str] = None
     SMTP_FROM: Optional[str] = None
 
+    # SMS Gateway (eSMS.vn) — cảnh báo SMS thật cho cấp 3/4
+    SMS_API_KEY: Optional[str] = None
+    SMS_API_SECRET: Optional[str] = None
+    SMS_BRANDNAME: Optional[str] = None       # brandname đã đăng ký với eSMS
+    SMS_SANDBOX: bool = False                 # True = chế độ test eSMS (không tốn phí)
+    ALERT_SMS_PHONES: Optional[str] = None    # SĐT BGH nhận cảnh báo, phân cách dấu phẩy
+
     # Zero-Knowledge client crypto (phải khớp frontend/lib/crypto.ts)
     KDF_ITERATIONS: int = 150_000  # PBKDF2-SHA256
     MAX_STEGO_IMAGE_BYTES: int = 3 * 1024 * 1024  # giới hạn ảnh stego nhận vào

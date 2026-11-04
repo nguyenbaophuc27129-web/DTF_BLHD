@@ -32,8 +32,11 @@ from app.services.auth_service import (
     create_access_token, get_current_user, verify_password,
 )
 from app.services.dispatcher import dispatch_report
-from app.services.ratelimit import challenge_limiter, client_ip, submit_limiter
+from app.services.ratelimit import (
+    challenge_limiter, client_ip, submit_limiter, verify_limiter,
+)
 from app.services.steganography import steganography_service
+from app.services.trust import compute_device_fingerprint, trust_manager
 
 # Initialize FastAPI
 app = FastAPI(
@@ -315,12 +318,17 @@ async def submit_report(
         },
     })
 
-    # 4. Điều phối theo pre-triage (email L3/L4 chạy nền)
+    # 4. Kiểm tra Trust-Score & Shadow-ban chống spam ẩn danh (D6 / TẦNG 3)
+    user_agent = request.headers.get("user-agent", "unknown")
+    device_fp = compute_device_fingerprint(client_ip(request), user_agent)
+    trust_score, is_shadow_banned = trust_manager.check_and_record(device_fp)
+
+    # Điều phối theo pre-triage (nếu bị shadow-ban: không gửi email/SMS ra ngoài, cô lập tàng hình)
     dispatch_info = dispatch_report(
         report_id=report_id,
         school_id=school["id"],
         level=pre_level,
-        background_tasks=background_tasks,
+        background_tasks=None if is_shadow_banned else background_tasks,
     )
 
     db_service.audit(
@@ -350,8 +358,15 @@ async def update_report_status(
     body: _StatusUpdate,
     user: dict = Depends(get_current_user),
 ):
-    """Cập nhật trạng thái xử lý (resolved / false_alarm / pending...)."""
-    allowed = {"pending", "analyzing", "dispatched", "resolved", "false_alarm"}
+    """
+    Cập nhật trạng thái xử lý.
+
+    "monitoring" = chế độ CHỈ GHI NHẬN – THEO DÕI (QUY_TRINH mục 4.1):
+    trường không có bất kỳ hành động lộ ra, hệ thống đếm mẫu hình lặp
+    (số báo cáo cùng cấp độ trong 30 ngày) → đủ ngưỡng tự nhắc cân nhắc
+    biện pháp độ lộ 0–1. Đây là "nạn nhân định tốc độ" — B3 quy trình 5 bước.
+    """
+    allowed = {"pending", "analyzing", "dispatched", "monitoring", "resolved", "false_alarm"}
     if body.status not in allowed:
         raise HTTPException(400, f"Trạng thái phải thuộc: {', '.join(sorted(allowed))}")
     report = db_service.get_report(report_id)
@@ -366,7 +381,26 @@ async def update_report_status(
     })
     db_service.audit(action="update_status", user_id=user["id"],
                      report_id=report_id, detail={"status": body.status})
-    return {"ok": True, "status": body.status}
+
+    # Đếm mẫu hình lặp: cùng cấp độ, cùng trường, trong 30 ngày gần nhất.
+    # Chỉ dùng metadata (cấp độ + thời gian) — không đụng nội dung, không truy ngược ai gửi.
+    pattern_count = None
+    if body.status == "monitoring":
+        cutoff = (datetime.utcnow() - timedelta(days=30)).isoformat()
+        reports = db_service.list_reports(user["school_id"], limit=1000)
+        level_now = int(report.get("level") or report.get("pre_level") or 1)
+        pattern_count = sum(
+            1 for r in reports
+            if int(r.get("level") or r.get("pre_level") or 1) == level_now
+            and (r.get("created_at") or "") >= cutoff
+        )
+
+    return {
+        "ok": True,
+        "status": body.status,
+        "pattern_count": pattern_count,
+        "pattern_repeat": pattern_count is not None and pattern_count >= 3,
+    }
 
 
 class _FeedbackBody(BaseModel):
@@ -456,6 +490,54 @@ async def report_stats(user: dict = Depends(get_current_user)):
         "by_status": by_status,
         "escalated_count": escalated,
         "trend": trend,
+    }
+
+
+@app.get("/api/v1/verify/{sha256_hex}")
+async def verify_report_public(sha256_hex: str, request: Request):
+    """
+    Trang công khai /verify — "chứng minh tồn tại mà không lộ nội dung".
+
+    Ai cũng có thể dán mã SHA-256 của 1 báo cáo (in trên biên nhận) để xác nhận:
+      - báo cáo ĐÃ NỘP vào hệ thống lúc nào
+      - ảnh còn nguyên vẹn trong kho riêng tư (hash khớp)
+    Máy chủ TRẢ VỀ chỉ metadata: không có nội dung (vốn không có plaintext),
+    không có danh tính ai gửi, không có đường dẫn ảnh.
+    """
+    hex_norm = sha256_hex.lower().strip()
+    if len(hex_norm) != 64 or any(c not in "0123456789abcdef" for c in hex_norm):
+        raise HTTPException(400, "Mã tra cứu phải là SHA-256 hex dài 64 ký tự")
+
+    verify_limiter.check(client_ip(request))
+
+    report = db_service.get_report_by_sha256(hex_norm)
+    if not report:
+        db_service.audit(action="verify_public_miss",
+                         detail={"sha256": hex_norm[:16] + "…"},
+                         ip=client_ip(request))
+        return {
+            "exists": False,
+            "message": "Không tìm thấy báo cáo với mã này. "
+                       "Kiểm tra lại mã trên biên nhận của bạn.",
+        }
+
+    school_name = (
+        db_service.get_school_name(report["school_id"])
+        if report.get("school_id") else None
+    )
+
+    db_service.audit(action="verify_public_hit",
+                     report_id=report["id"],
+                     detail={"sha256": hex_norm[:16] + "…"},
+                     ip=client_ip(request))
+    return {
+        "exists": True,
+        "submitted_at": report.get("created_at"),
+        "level": report.get("level"),
+        "school_name": school_name,
+        "message": "Báo cáo ĐÃ có trong hệ thống và được bảo vệ toàn vẹn bằng mã này. "
+                   "Nội dung không hiển thị được vì máy chủ không lưu nội dung "
+                   "(zero-knowledge) — chỉ người có mã bảo mật trường mới giải mã được.",
     }
 
 
@@ -606,28 +688,28 @@ async def add_security_headers(request, call_next):
 @app.on_event("startup")
 async def startup_event():
     """Initialize services on startup"""
-    db_status = "OK" if (settings.SUPABASE_URL and settings.SUPABASE_KEY) else "CHƯA CẤU HÌNH"
-    secret_ok = "OK" if "YOUR_SECRET_KEY" not in settings.SECRET_KEY else "⚠️ placeholder — ĐỔI TRONG .ENV!"
-    smtp_status = "OK" if settings.SMTP_HOST else "chưa cấu hình (chỉ in-app)"
-    print(f"""
-    ╔═══════════════════════════════════════════════════════════╗
-    ║                                                           ║
-    ║           🛡️  STEG-SHIELD 2.0 API Started 🛡️            ║
-    ║     Zero-Knowledge: mã hóa + giấu tin phía học sinh       ║
-    ║                                                           ║
-    ║     Version: {settings.APP_VERSION}                                     ║
-    ║     Database (Supabase): {db_status}                  ║
-    ║     SECRET_KEY: {secret_ok}                    ║
-    ║     Email (SMTP): {smtp_status}                 ║
-    ║                                                           ║
-    ╚═══════════════════════════════════════════════════════════╝
-    """)
+    import sys
+    try:
+        sys.stdout.reconfigure(encoding='utf-8', errors='replace')
+    except Exception:
+        pass
+    db_status = "OK" if (settings.SUPABASE_URL and settings.SUPABASE_KEY) else "CHUA CAU HINH"
+    secret_ok = "OK" if "YOUR_SECRET_KEY" not in settings.SECRET_KEY else "CANH BAO placeholder"
+    smtp_status = "OK" if settings.SMTP_HOST else "chua cau hinh (chi in-app)"
+    print("=" * 60)
+    print("  [STEG-SHIELD 2.0 API Started]")
+    print("  Zero-Knowledge: ma hoa + giau tin phia hoc sinh")
+    print(f"  Version: {settings.APP_VERSION}")
+    print(f"  Database (Supabase): {db_status}")
+    print(f"  SECRET_KEY: {secret_ok}")
+    print(f"  Email (SMTP): {smtp_status}")
+    print("=" * 60)
 
 
 @app.on_event("shutdown")
 async def shutdown_event():
     """Cleanup on shutdown"""
-    print("🛡️ STEG-SHIELD API Shutting down...")
+    print("[STEG-SHIELD API Shutting down...]")
 
 
 # ===== RUN =====

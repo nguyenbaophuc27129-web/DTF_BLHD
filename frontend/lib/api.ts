@@ -59,6 +59,7 @@ export interface DecodedEvidence {
   messages?: string[]
   images?: string[]
   audios?: string[]
+  contact?: string
   description?: string
   submitted_at?: string
   pre_triage?: { level: number | null; confidence: number; keywords: string[] }
@@ -70,6 +71,14 @@ export interface ReportStats {
   by_status: Record<string, number>
   escalated_count: number
   trend: { date: string; count: number }[]
+}
+
+export interface VerifyResponse {
+  exists: boolean
+  submitted_at?: string
+  level?: number | null
+  school_name?: string | null
+  message: string
 }
 
 class APIClient {
@@ -132,6 +141,12 @@ class APIClient {
       method: 'POST',
       body: JSON.stringify({ challenge }),
     })
+  }
+
+  // ===== PUBLIC VERIFY (zero-knowledge existence proof — không cần token) =====
+
+  async verifyByHash(sha256Hex: string): Promise<VerifyResponse> {
+    return this.request<VerifyResponse>(`/api/v1/verify/${sha256Hex.trim().toLowerCase()}`)
   }
 
   // ===== REPORTS (Zero-Knowledge submit — học sinh, không cần token) =====

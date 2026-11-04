@@ -16,12 +16,15 @@ import Link from 'next/link'
 import { motion } from 'framer-motion'
 import {
   ArrowLeft, KeyRound, ShieldCheck, ShieldAlert, ShieldX, Cpu, CheckCircle2,
-  AlertTriangle, Loader2, ThumbsUp, ThumbsDown,
+  AlertTriangle, Loader2, ThumbsUp, ThumbsDown, Eye, HeartHandshake, Volume2, Lightbulb,
 } from 'lucide-react'
 import { api, ReportDetailResponse, AnalysisResult, DecodedEvidence } from '@/lib/api'
 import { decryptJson, deriveAesSecret } from '@/lib/crypto'
 import { extractPayloadFromStego } from '@/lib/stego'
+import { splitByPhrases } from '@/lib/highlight'
+import { slaState, SLA_TONE_STYLE } from '@/lib/sla'
 import { getToken, ensureSchoolKey } from '@/lib/session'
+import { STATUS_NEUTRAL } from '@/lib/labels'
 
 const SLUG = process.env.NEXT_PUBLIC_PILOT_SLUG || 'dvt-pilot'
 
@@ -37,6 +40,48 @@ const VIOLENCE_LABEL: Record<string, string> = {
 }
 
 type DecodeState = 'idle' | 'wrongCode' | 'noStego' | 'decryptFail' | 'ok'
+
+const getInterventionScript = (level: number, violenceType?: string) => {
+  switch (level) {
+    case 4:
+      return {
+        title: 'Kịch bản can thiệp khẩn cấp (Độ lộ 1–2 / Bảo vệ tuyệt đối nạn nhân)',
+        steps: [
+          'Trích xuất camera hành lang / khu vực liên quan dưới danh nghĩa "Kiểm tra nề nếp toàn trường định kỳ" để tình cờ ghi nhận sự việc, tuyệt đối không triệu tập học sinh ngay tại lớp.',
+          'Ban giám hiệu phối hợp Giáo viên chủ nhiệm gặp riêng từng học sinh trong phòng tư vấn kín, không đối chất trực tiếp khi đối tượng bạo lực đang kích động.',
+          'Kích hoạt quy trình an toàn nạn nhân theo Nghị định 80/2017/NĐ-CP; thông báo phụ huynh hai bên với biên bản sự vụ khách quan.',
+          'Nếu có dấu hiệu hung khí, thương tích hoặc tống tiền: Thông báo ngay Công an khu vực theo đường dây nóng khẩn cấp.'
+        ]
+      }
+    case 3:
+      return {
+        title: 'Kịch bản can thiệp bảo vệ danh dự & tâm lý (Độ lộ 1)',
+        steps: [
+          'Chuyên viên tâm lý trường mời riêng học sinh bị nhắm đến dưới lý do "Khảo sát định hướng học tập / tâm lý đầu năm" để lắng nghe và ổn định tinh thần.',
+          'Lập biên bản ghi nhận hành vi đe dọa / bêu xấu trên không gian mạng, yêu cầu học sinh vi phạm gỡ bỏ nội dung dưới sự giám sát của GVCN và Phụ huynh.',
+          'Bảo mật tuyệt đối danh tính học sinh đã cung cấp bằng chứng để ngăn chặn nguy cơ bị trả thù thứ cấp.'
+        ]
+      }
+    case 2:
+      return {
+        title: 'Kịch bản can thiệp bạo lực trắng & tẩy chay đám đông (Độ lộ 0)',
+        steps: [
+          'GVCN tổ chức sinh hoạt chuyên đề lớp về "Văn hóa ứng xử & tình bạn học đường", không chỉ trích cá nhân mà định hướng lại dư luận lớp.',
+          'Giao bài tập nhóm hoặc hoạt động ngoại khóa có sự phân chia lại nhóm bạn để phá vỡ cấu trúc cô lập.',
+          'Tăng cường quan sát tự nhiên qua đội ngũ cán sự lớp và camera học đường.'
+        ]
+      }
+    default:
+      return {
+        title: 'Kịch bản ghi nhận thầm lặng & theo dõi mầm mống (Độ lộ 0)',
+        steps: [
+          'Ghi nhận sự việc vào hệ thống giám sát thầm lặng, tiếp tục gom nhặt dữ liệu tín hiệu yếu.',
+          'GVCN theo dõi biểu hiện tương tác giữa các học sinh trong các tiết học.',
+          'Nếu xuất hiện thêm 2 báo cáo tương tự trong 30 ngày, hệ thống sẽ tự động kích hoạt Cảnh báo Vàng can thiệp sớm.'
+        ]
+      }
+  }
+}
 
 export default function ReportDetailPage() {
   const params = useParams<{ id: string }>()
@@ -62,6 +107,8 @@ export default function ReportDetailPage() {
 
   // Workflow
   const [savingStatus, setSavingStatus] = useState(false)
+  // 4.1 — chế độ "Chỉ ghi nhận – theo dõi" + đếm mẫu hình lặp (30 ngày)
+  const [patternCount, setPatternCount] = useState<number | null>(null)
 
   // Feedback chấm lại AI (4.1)
   const [fbSending, setFbSending] = useState(false)
@@ -96,6 +143,27 @@ export default function ReportDetailPage() {
         else setError(err.message)
       })
   }, [reportId, router])
+
+  // 3. Phân tích AI — đặt TRƯỚC runDecode để giải mã xong tự chạy phân tích
+  const handleAnalyze = useCallback(async () => {
+    const token = getToken()
+    const ev = decodedForAnalysisRef.current
+    if (!token || !ev) return
+    setAnalyzing(true)
+    setAnalysisError(null)
+    try {
+      const result = await api.analyzeReportServer(token, reportId, {
+        messages: ev.messages ?? [],
+        description: ev.description ?? null,
+      })
+      setAnalysis(result)
+      setReport((prev) => prev ? { ...prev, level: Number(result.level), analysis: result } : prev)
+    } catch (err: any) {
+      setAnalysisError(err.message)
+    } finally {
+      setAnalyzing(false)
+    }
+  }, [reportId])
 
   // 2. Decode flow — chạy khi có report + có/không cần nhập mã
   const runDecode = useCallback(async () => {
@@ -140,6 +208,9 @@ export default function ReportDetailPage() {
         setEvidence(decoded)
         decodedForAnalysisRef.current = decoded
         setDecodeState('ok')
+        // Tự chạy phân tích AI ngay sau khi giải mã lần đầu
+        // (demo <60s: mở báo cáo là thấy từ khóa đỏ, không phải bấm thêm nút)
+        if (!report.analysis) void handleAnalyze()
       } catch {
         setDecodeState('decryptFail')
         setDecodeMsg(
@@ -150,7 +221,7 @@ export default function ReportDetailPage() {
       setDecodeState('decryptFail')
       setDecodeMsg(err.message || 'Lỗi không xác định khi giải mã')
     }
-  }, [report, askSecret])
+  }, [report, askSecret, handleAnalyze])
 
   useEffect(() => {
     if (report) runDecode()
@@ -162,35 +233,17 @@ export default function ReportDetailPage() {
     if (codeInput.trim() && resolver) resolver(codeInput.trim())
   }
 
-  // 3. Phân tích AI
-  const handleAnalyze = async () => {
-    const token = getToken()
-    const ev = decodedForAnalysisRef.current
-    if (!token || !ev) return
-    setAnalyzing(true)
-    setAnalysisError(null)
-    try {
-      const result = await api.analyzeReportServer(token, reportId, {
-        messages: ev.messages ?? [],
-        description: ev.description ?? null,
-      })
-      setAnalysis(result)
-      setReport((prev) => prev ? { ...prev, level: Number(result.level), analysis: result } : prev)
-    } catch (err: any) {
-      setAnalysisError(err.message)
-    } finally {
-      setAnalyzing(false)
-    }
-  }
-
-  // 4. Workflow
+  // 4. Workflow — B3 quy trình 5 bước: nạn nhân định tốc độ (hành động / chỉ ghi nhận)
   const handleStatus = async (status: string) => {
     const token = getToken()
     if (!token) return
     setSavingStatus(true)
     try {
-      await api.updateReportStatus(token, reportId, status)
+      const res = await api.updateReportStatus(token, reportId, status)
       setReport((prev) => (prev ? { ...prev, status } : prev))
+      if (status === 'monitoring' && typeof res?.pattern_count === 'number') {
+        setPatternCount(res.pattern_count)
+      }
     } catch (err: any) {
       setAnalysisError(err.message)
     } finally {
@@ -258,6 +311,15 @@ export default function ReportDetailPage() {
         <span className="text-xs text-slate-400">
           {new Date(report.created_at).toLocaleString('vi-VN')}
         </span>
+        {report.status !== 'resolved' && report.status !== 'false_alarm' && (
+          <span
+            className={`ml-auto text-xs font-semibold border rounded-full px-3 py-1 ${
+              SLA_TONE_STYLE[slaState(report.level, report.created_at).tone]
+            }`}
+          >
+            SLA: {slaState(report.level, report.created_at).label}
+          </span>
+        )}
       </div>
 
       {/* Nhập mã bảo mật nếu chưa có */}
@@ -321,10 +383,17 @@ export default function ReportDetailPage() {
             </div>
           </div>
 
-          {/* Workflow */}
+          {/* Workflow — quy trình 5 bước B3/B4 (nạn nhân định tốc độ + thang độ lộ) */}
           <div className="bg-white border border-slate-200 rounded-xl p-4 space-y-2">
-            <p className="text-xs font-semibold text-slate-400 uppercase">Xử lý</p>
+            <p className="text-xs font-semibold text-slate-400 uppercase">Quyết định xử lý — nạn nhân định tốc độ</p>
             <div className="flex flex-wrap gap-2">
+              <button
+                onClick={() => handleStatus('monitoring')}
+                disabled={savingStatus || report.status === 'monitoring'}
+                className="flex items-center gap-1.5 px-3 py-2 bg-blue-50 text-blue-700 border border-blue-200 rounded-lg text-sm font-medium hover:bg-blue-100 disabled:opacity-40"
+              >
+                <Eye size={15} /> Chỉ ghi nhận – theo dõi
+              </button>
               <button
                 onClick={() => handleStatus('resolved')}
                 disabled={savingStatus || report.status === 'resolved'}
@@ -340,7 +409,25 @@ export default function ReportDetailPage() {
                 <ShieldX size={15} /> Báo cáo nhầm
               </button>
             </div>
-            <p className="text-xs text-slate-400">Trạng thái hiện tại: {report.status}</p>
+            <p className="text-xs text-slate-400">
+              Nhãn hiển thị: {STATUS_NEUTRAL[report.status] ?? report.status}
+              <span className="text-slate-300"> — nhãn trung tính, người ngoài nhìn màn hình không đọc ra nội dung vụ</span>
+            </p>
+            {report.status === 'monitoring' && (
+              <div className="text-xs bg-blue-50 border border-blue-200 text-blue-700 rounded-lg px-3 py-2 space-y-1">
+                <p className="font-semibold">Chế độ CHỈ GHI NHẬN — chưa có bất kỳ hành động nào lộ ra ngoài.</p>
+                <p>
+                  Hệ thống đếm mẫu hình lặp theo cấp độ trong 30 ngày.
+                  {patternCount !== null && (
+                    <> Hiện có <b>{patternCount}</b> trường hợp cùng cấp trong 30 ngày
+                      {patternCount >= 3
+                        ? ' — mẫu hình LẶP LẠI: đủ điều kiện cân nhắc biện pháp độ lộ 0–1 (quan sát tự nhiên, chuyên đề chung cả lớp).'
+                        : ' — chưa đủ ngưỡng mẫu hình lặp, tiếp tục ghi nhận thầm lặng.'}
+                    </>
+                  )}
+                </p>
+              </div>
+            )}
           </div>
         </div>
 
@@ -364,18 +451,66 @@ export default function ReportDetailPage() {
               </div>
             ) : (
               <div className="space-y-4">
+                {analyzing && (
+                  <p className="flex items-center gap-2 text-xs text-slate-500">
+                    <Loader2 size={13} className="animate-spin" /> AI đang phân tích nội dung…
+                  </p>
+                )}
+
+                {/* Học sinh tự nguyện yêu cầu liên hệ (P1-1) */}
+                {evidence?.contact && (
+                  <div className="bg-blue-50 border border-blue-200 rounded-lg p-3.5 flex items-start gap-3">
+                    <HeartHandshake className="text-blue-600 shrink-0 mt-0.5" size={18} />
+                    <div className="min-w-0 flex-1">
+                      <p className="text-[11px] font-bold text-blue-900 uppercase tracking-wide">
+                        Học sinh tự nguyện yêu cầu / đồng ý liên hệ hỗ trợ
+                      </p>
+                      <p className="text-sm font-semibold text-blue-800 mt-1 break-words">
+                        {evidence.contact}
+                      </p>
+                      <p className="text-[11px] text-blue-600 mt-0.5">
+                        Thông tin được mã hóa ngay trên máy học sinh, chỉ Ban giám hiệu giải mã mới đọc được.
+                      </p>
+                    </div>
+                  </div>
+                )}
+
+                {(analysis?.key_phrases?.length ?? 0) > 0 && (
+                  <p className="text-[11px] text-red-600">
+                    <span className="inline-block w-2.5 h-2.5 bg-red-500 rounded-sm align-middle mr-1.5" />
+                    Đỏ = cụm từ AI (PhoBERT + XAI) nhận diện là tín hiệu rủi ro trong lời kể
+                  </p>
+                )}
                 {evidence?.description && (
                   <div className="bg-slate-50 rounded-lg p-3">
                     <p className="text-[11px] font-semibold text-slate-400 uppercase mb-1">Mô tả</p>
-                    <p className="text-sm text-slate-800 whitespace-pre-wrap">{evidence.description}</p>
+                    <p className="text-sm text-slate-800 whitespace-pre-wrap">
+                      {highlightText(evidence.description, analysis?.key_phrases ?? [])}
+                    </p>
                   </div>
                 )}
                 {evidence?.messages?.filter(Boolean).map((m, i) => (
                   <div key={i} className="bg-blue-50 rounded-lg p-3">
                     <p className="text-[11px] font-semibold text-blue-400 uppercase mb-1">Tin nhắn {i + 1}</p>
-                    <p className="text-sm text-slate-800 whitespace-pre-wrap">{m}</p>
+                    <p className="text-sm text-slate-800 whitespace-pre-wrap">
+                      {highlightText(m, analysis?.key_phrases ?? [])}
+                    </p>
                   </div>
                 ))}
+
+                {/* Bằng chứng ghi âm (P1-2) */}
+                {evidence?.audios && evidence.audios.length > 0 && (
+                  <div className="bg-slate-50 border border-slate-200 rounded-lg p-3">
+                    <p className="text-[11px] font-semibold text-slate-500 uppercase mb-2 flex items-center gap-1.5">
+                      <Volume2 size={14} className="text-blue-600" />
+                      Bằng chứng ghi âm giọng nói ({evidence.audios.length})
+                    </p>
+                    {evidence.audios.map((src, i) => (
+                      <audio key={i} controls src={src} className="w-full h-9 mb-1" />
+                    ))}
+                  </div>
+                )}
+
                 {evidence?.images && evidence.images.length > 0 && (
                   <div>
                     <p className="text-[11px] font-semibold text-slate-400 uppercase mb-2">
@@ -457,6 +592,27 @@ export default function ReportDetailPage() {
                   </div>
                 )}
 
+                {/* Kịch bản Can thiệp Trắng (AI Intervention Scripts — TẦNG 4) */}
+                <div className="mt-4 p-4 bg-emerald-50/80 border border-emerald-200 rounded-lg">
+                  <div className="flex items-center gap-2 text-emerald-900 font-bold text-xs mb-1.5 uppercase tracking-wide">
+                    <Lightbulb size={16} className="text-emerald-600 shrink-0" />
+                    {getInterventionScript(Number(analysis.level || level), analysis.violence_type).title}
+                  </div>
+                  <p className="text-[11px] text-emerald-800 mb-2.5">
+                    Khuyến nghị can thiệp thông minh nhằm xử lý dứt điểm sự việc mà <b>KHÔNG làm lộ danh tính người báo cáo</b>:
+                  </p>
+                  <ul className="space-y-1.5 text-xs text-slate-700">
+                    {getInterventionScript(Number(analysis.level || level), analysis.violence_type).steps.map((step, idx) => (
+                      <li key={idx} className="flex items-start gap-2">
+                        <span className="w-4 h-4 rounded-full bg-emerald-200 text-emerald-800 font-bold flex items-center justify-center shrink-0 text-[10px] mt-0.5">
+                          {idx + 1}
+                        </span>
+                        <span className="leading-relaxed">{step}</span>
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+
                 {/* Chấm lại AI — dữ liệu giúp model càng ngày càng đúng */}
                 {!fbDone ? (
                   <div className="border-t border-slate-100 pt-3 mt-1">
@@ -516,20 +672,39 @@ export default function ReportDetailPage() {
   )
 }
 
-function Banner({ tone, icon, text }: { tone: 'ok' | 'warn'; icon: React.ReactNode; text: string }) {
+function Banner({ tone, icon, text }: { tone: 'ok' | 'warn' | 'info'; icon: React.ReactNode; text: string }) {
+  const palette =
+    tone === 'ok'
+      ? 'bg-green-50 border-green-200 text-green-700'
+      : tone === 'info'
+        ? 'bg-blue-50 border-blue-200 text-blue-700'
+        : 'bg-amber-50 border-amber-200 text-amber-700'
   return (
     <motion.div
       initial={{ opacity: 0, y: -6 }}
       animate={{ opacity: 1, y: 0 }}
-      className={`flex items-start gap-2.5 rounded-xl px-4 py-3 text-sm border ${
-        tone === 'ok'
-          ? 'bg-green-50 border-green-200 text-green-700'
-          : 'bg-amber-50 border-amber-200 text-amber-700'
-      }`}
+      className={`flex items-start gap-2.5 rounded-xl px-4 py-3 text-sm border ${palette}`}
     >
       <span className="mt-0.5">{icon}</span>
       <span>{text}</span>
     </motion.div>
+  )
+}
+
+/**
+ * XAI tô đỏ (P0-2): bôi các cụm từ key_phrases mà AI nhận diện là tín hiệu rủi ro
+ * ngay trong câu mô tả/tin nhắn đã giải mã — "AI nhìn thấy gì trong lời kể".
+ * Logic tách cụm nằm ở lib/highlight.ts (có vitest) — hàm này chỉ render <mark>.
+ */
+function highlightText(text: string, phrases: string[]): React.ReactNode[] {
+  return splitByPhrases(text, phrases).map((seg, i) =>
+    seg.hit ? (
+      <mark key={i} className="bg-red-200/70 text-red-800 font-semibold rounded-sm px-0.5">
+        {seg.text}
+      </mark>
+    ) : (
+      <span key={i}>{seg.text}</span>
+    )
   )
 }
 
