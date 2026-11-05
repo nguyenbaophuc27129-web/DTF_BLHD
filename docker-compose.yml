@@ -1,31 +1,70 @@
 version: '3.8'
 
 services:
+  # ============================================================================
+  # 1. DATABASE: PostgreSQL 16
+  # ============================================================================
+  postgres:
+    image: postgres:16-alpine
+    container_name: stegshield-postgres
+    restart: always
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgrespassword2026
+      POSTGRES_DB: stegshield
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+      - ./schema.sql:/docker-entrypoint-initdb.d/init.sql
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+
+  # ============================================================================
+  # 2. BACKEND API: FastAPI + PhoBERT AI Engine + SQLAlchemy
+  # ============================================================================
   backend:
-    build: ./backend
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    container_name: stegshield-backend
+    restart: always
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      - HOST=0.0.0.0
+      - PORT=8000
+      - DATABASE_URL=postgresql://postgres:postgrespassword2026@postgres:5432/stegshield
+      - SECRET_KEY=STEG_SHIELD_PRODUCTION_JWT_SECRET_KEY_DATA4LIFE_2026
+      - ALGORITHM=HS256
+      - ACCESS_TOKEN_EXPIRE_MINUTES=1440
+      - FRONTEND_URL=http://localhost:3001
+      - PHOBERT_MODEL_PATH=vinai/phobert-base
     ports:
       - "8000:8000"
-    environment:
-      - DEBUG=true
-      - SUPABASE_URL=${SUPABASE_URL}
-      - SUPABASE_KEY=${SUPABASE_KEY}
-      - SUPABASE_DB_URL=${SUPABASE_DB_URL}
-      - SECRET_KEY=${SECRET_KEY}
-      - ENCRYPTION_KEY=${ENCRYPTION_KEY}
     volumes:
-      - ./backend:/app
-    command: uvicorn app.main:app --host 0.0.0.0 --port 8000 --reload
+      - ./backend/storage:/app/storage
 
+  # ============================================================================
+  # 3. FRONTEND: Next.js 14 (App Router) + Zustand + TailwindCSS
+  # ============================================================================
   frontend:
-    build: ./frontend
-    ports:
-      - "3000:3000"
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+    container_name: stegshield-frontend
+    restart: always
+    depends_on:
+      - backend
     environment:
       - NEXT_PUBLIC_API_URL=http://localhost:8000
-    volumes:
-      - ./frontend:/app
-      - /app/node_modules
-    command: npm run dev
+      - PORT=3001
+    ports:
+      - "3001:3001"
 
 volumes:
-  node_modules:
+  postgres_data:

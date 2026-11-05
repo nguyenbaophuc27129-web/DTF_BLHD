@@ -12,7 +12,7 @@ import binascii
 import hashlib
 import uuid
 from datetime import datetime, timedelta
-from typing import Optional
+from typing import Optional, List, Dict, Any
 
 import uvicorn
 from fastapi import BackgroundTasks, Depends, FastAPI, HTTPException, Request, status
@@ -89,7 +89,457 @@ async def health_check():
     )
 
 
-# ===== AUTH ENDPOINTS =====
+# ===== REAL AUTH & RBAC ENDPOINTS (MODULE 1 & 3) =====
+
+class RegisterRequest(BaseModel):
+    email: str
+    password: str
+    full_name: str
+    school_id: Optional[str] = None
+    role: Optional[str] = "GVCN"
+    assigned_class: Optional[str] = "10A1"
+
+
+@app.post("/api/auth/register")
+async def register(req: RegisterRequest):
+    """Đăng ký tài khoản giáo viên mới"""
+    existing = db_service.get_user_by_email(req.email)
+    if existing:
+        raise HTTPException(status_code=400, detail="Email này đã được đăng ký.")
+
+    school_id = req.school_id
+    if not school_id:
+        schools = db_service.get_all_schools()
+        if schools:
+            school_id = schools[0]["id"]
+
+    from app.services.auth_service import hash_password
+    hashed = hash_password(req.password)
+    user = db_service.create_user({
+        "email": req.email,
+        "password_hash": hashed,
+        "full_name": req.full_name,
+        "school_id": school_id,
+        "role": req.role or "GVCN",
+        "assigned_class": req.assigned_class or "10A1"
+    })
+
+    token = create_access_token(
+        user_id=user["id"],
+        email=user["email"],
+        school_id=user["school_id"],
+        role=user["role"]
+    )
+
+    db_service.create_audit_log({
+        "school_id": school_id,
+        "user_id": user["id"],
+        "user_email": user["email"],
+        "user_role": user["role"],
+        "action": f"Đăng ký tài khoản mới ({user['role']})",
+        "details": f"Đăng ký giáo viên thành công"
+    })
+
+    return {
+        "access_token": token,
+        "token_type": "bearer",
+        "user": user
+    }
+
+
+@app.post("/api/auth/login")
+async def login_api(login_data: LoginRequest):
+    """Đăng nhập hệ thống cho Giáo viên / Ban Giám Hiệu"""
+    user = db_service.get_user_by_email(login_data.email)
+    if not user or not verify_password(login_data.password, user["password_hash"]):
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail="Email hoặc mật khẩu không chính xác.",
+        )
+    if not user.get("is_active"):
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail="Tài khoản đã bị tạm khóa.",
+        )
+
+    token = create_access_token(
+        user_id=user["id"],
+        email=user["email"],
+        school_id=user["school_id"],
+        role=user["role"],
+    )
+    db_service.create_audit_log({
+        "school_id": user["school_id"],
+        "user_id": user["id"],
+        "user_email": user["email"],
+        "user_role": user["role"],
+        "action": f"Đăng nhập hệ thống ({user['role']})",
+        "details": "Đăng nhập thành công"
+    })
+
+    return {
+        "access_token": token,
+        "token_type": "bearer",
+        "expires_in": settings.ACCESS_TOKEN_EXPIRE_MINUTES * 60,
+        "user": {
+            "id": user["id"],
+            "email": user["email"],
+            "full_name": user["full_name"],
+            "role": user["role"],
+            "school_id": user["school_id"],
+            "assigned_class": user.get("assigned_class", "10A1"),
+        }
+    }
+
+
+@app.get("/api/auth/me")
+async def get_me(user: dict = Depends(get_current_user)):
+    """Lấy thông tin tài khoản đang đăng nhập"""
+    return {
+        "id": user["id"],
+        "email": user["email"],
+        "full_name": user["full_name"],
+        "role": user["role"],
+        "school_id": user["school_id"],
+        "assigned_class": user.get("assigned_class", "10A1")
+    }
+
+
+@app.post("/api/auth/logout")
+async def logout_api(user: dict = Depends(get_current_user)):
+    """Đăng xuất an toàn và ghi vết kiểm toán"""
+    db_service.create_audit_log({
+        "school_id": user["school_id"],
+        "user_id": user["id"],
+        "user_email": user["email"],
+        "user_role": user["role"],
+        "action": f"Đăng xuất khỏi hệ thống ({user['role']})"
+    })
+    return {"ok": True}
+
+
+# ===== SCHOOL & PUBLIC KEY ENDPOINTS (MODULE 2) =====
+
+@app.get("/api/schools")
+async def list_schools_api():
+    """Lấy danh sách các trường học đang hoạt động"""
+    return db_service.get_all_schools()
+
+
+@app.get("/api/schools/{school_id}/public-key")
+async def get_school_public_key_api(school_id: str):
+    """Lấy khóa công khai RSA của trường để client mã hóa bằng chứng"""
+    school = db_service.get_school_by_id(school_id)
+    if not school:
+        school = db_service.get_school_by_slug(school_id)
+    if not school:
+        schools = db_service.get_all_schools()
+        if schools:
+            school = schools[0]
+        else:
+            raise HTTPException(status_code=404, detail="Không tìm thấy thông tin trường học.")
+    return {
+        "school_id": school["id"],
+        "school_name": school["name"],
+        "public_key": school["public_key"]
+    }
+
+
+# ===== USER MANAGEMENT & RBAC DELEGATION (MODULE 1 & 4) =====
+
+@app.get("/api/users")
+async def list_school_users(user: dict = Depends(get_current_user)):
+    """Ban Giám Hiệu xem danh sách giáo viên của trường để phân quyền"""
+    if user["role"] not in ["BGH", "SUPER_ADMIN"]:
+        raise HTTPException(status_code=403, detail="Chỉ Ban Giám Hiệu mới có quyền xem danh sách cán bộ giáo viên.")
+    return db_service.get_users_by_school(user["school_id"])
+
+
+class UpdateRoleRequest(BaseModel):
+    role: str
+    assigned_class: Optional[str] = None
+
+
+@app.patch("/api/users/{target_user_id}/role")
+async def update_user_role_endpoint(
+    target_user_id: str,
+    body: UpdateRoleRequest,
+    user: dict = Depends(get_current_user)
+):
+    """Ban Giám Hiệu phân quyền vai trò và lớp phụ trách cho giáo viên"""
+    if user["role"] not in ["BGH", "SUPER_ADMIN"]:
+        raise HTTPException(status_code=403, detail="Chỉ Ban Giám Hiệu mới có quyền phân quyền giáo viên.")
+
+    updated = db_service.update_user_role(target_user_id, body.role, body.assigned_class)
+    if not updated:
+        raise HTTPException(status_code=404, detail="Không tìm thấy người dùng.")
+
+    db_service.create_audit_log({
+        "school_id": user["school_id"],
+        "user_id": user["id"],
+        "user_email": user["email"],
+        "user_role": user["role"],
+        "action": f"Cập nhật phân quyền cho {updated['email']}: vai trò {body.role}, lớp {body.assigned_class}",
+        "details": f"Ban Giám Hiệu thực hiện phân quyền trực tiếp"
+    })
+    return {"ok": True, "user": updated}
+
+
+# ===== REPORT SUBMISSION & AI DE-IDENTIFICATION (MODULE 2 & 3) =====
+
+async def de_identify_report(evidence_text: str, target_class: str, reporter_type: str, severity: int) -> dict:
+    """
+    Middleware function: Khử định danh văn bản bằng PhoBERT / AI rules.
+    Lược bỏ đại từ nhân xưng ('em', 'nó', 'chúng nó', 'bạn ấy').
+    Bóc tách 4 trường thực thể khách quan: Địa điểm, Thời gian, Hành vi, Đối tượng.
+    """
+    if evidence_text and len(evidence_text.strip()) > 5:
+        try:
+            from app.models.schema import EvidenceData
+            result = await ai_engine.analyze_report(EvidenceData(messages=[evidence_text]))
+            summary = (
+                f"CẢNH BÁO CẤP {result.level}: Phát hiện tín hiệu bạo lực học đường liên quan lớp {target_class}. "
+                f"Hành vi: {result.extracted_entities.get('behavior', 'Bạo lực / xung đột')}. "
+                f"Nhiệm vụ Thầy cô/Giám thị: Giám sát nề nếp thường quy, bảo vệ nguồn tin; TUYỆT ĐỐI KHÔNG GỌI HỌC SINH ĐỐI CHẤT."
+            )
+            return {
+                "summary": summary,
+                "location": result.extracted_entities.get("location", f"Khuôn viên trường / Lớp {target_class}"),
+                "time": result.extracted_entities.get("time", "Trong ngày học"),
+                "behavior": result.extracted_entities.get("behavior", "Có dấu hiệu bạo lực / đe dọa"),
+                "target": f"Học sinh lớp {target_class}",
+                "trust_score": float(result.confidence * 100),
+                "severity_level": int(result.level)
+            }
+        except Exception as e:
+            print(f"[AI de-identify] Fallback error: {e}")
+
+    levels_map = {
+        4: "CẢNH BÁO CẤP 4: Có nguy cơ bạo lực thể xác nguy hiểm hoặc mang hung khí.",
+        3: "CẢNH BÁO CẤP 3: Có dấu hiệu tống tiền, cưỡng đoạt tài sản hoặc đe dọa phát tán hình ảnh.",
+        2: "CẢNH BÁO CẤP 2: Dấu hiệu cô lập, tẩy chay hoặc mâu thuẫn bạo lực trắng.",
+        1: "CẢNH BÁO CẤP 1: Xích mích, tranh cãi nhỏ trong sinh hoạt học đường."
+    }
+    sev = severity if severity in levels_map else 2
+    return {
+        "summary": f"{levels_map[sev]} Liên quan lớp {target_class}. Nhiệm vụ: Tăng cường rà soát nề nếp, bảo đảm an toàn cho học sinh.",
+        "location": f"Khuôn viên lớp {target_class}",
+        "time": "Gần đây",
+        "behavior": "Xung đột bạo lực học đường",
+        "target": f"Học sinh lớp {target_class}",
+        "trust_score": 90.0,
+        "severity_level": sev
+    }
+
+
+class ReportSubmitPayload(BaseModel):
+    school_id: Optional[str] = None
+    target_class: str = "10A1"
+    severity_level: int = 2
+    reporter_type: str = "SELF"  # SELF, FRIEND, HEARD
+    signals: Optional[List[str]] = []
+    stego_image: Optional[str] = None  # Base64 data URL
+    encrypted_payload: Optional[str] = None  # AES-256 / RSA ciphertext
+    evidence_text: Optional[str] = None  # Plain text for AI de-identification
+    image_sha256: Optional[str] = None
+
+
+@app.post("/api/reports/submit")
+async def submit_report_api(payload: ReportSubmitPayload, request: Request):
+    """
+    Tiếp nhận bài nộp ngụy trang LSB Steganography từ học sinh:
+    1. Lưu ảnh stego vào thư mục lưu trữ thực tế.
+    2. Chạy PhoBERT AI de-identification tạo Báo cáo nghiệp vụ hiện trường.
+    3. Lưu bản ghi vào PostgreSQL / SQLite.
+    4. Ghi nhận nhật ký kiểm toán.
+    """
+    school_id = payload.school_id
+    if not school_id:
+        schools = db_service.get_all_schools()
+        if schools:
+            school_id = schools[0]["id"]
+        else:
+            raise HTTPException(status_code=400, detail="Chưa có trường học trong hệ thống.")
+
+    report_id = f"RPT-2026-{uuid.uuid4().hex[:6].upper()}"
+    storage_path = f"storage/evidence/{school_id}/{report_id}.png"
+
+    # Lưu ảnh stego nếu có
+    actual_hash = payload.image_sha256 or hashlib.sha256(report_id.encode()).hexdigest()
+    if payload.stego_image and "base64," in payload.stego_image:
+        try:
+            b64_part = payload.stego_image.split("base64,")[1]
+            raw_bytes = base64.b64decode(b64_part)
+            db_service.upload_evidence_png(storage_path, raw_bytes)
+            actual_hash = hashlib.sha256(raw_bytes).hexdigest()
+        except Exception as e:
+            print(f"[Upload] Warning saving stego image: {e}")
+
+    # Chạy AI Evidence Sanitization
+    ai_result = await de_identify_report(
+        evidence_text=payload.evidence_text or "",
+        target_class=payload.target_class,
+        reporter_type=payload.reporter_type,
+        severity=payload.severity_level
+    )
+
+    created_report = db_service.create_report({
+        "id": report_id,
+        "school_id": school_id,
+        "target_class": payload.target_class,
+        "severity_level": ai_result["severity_level"],
+        "stego_image_path": storage_path,
+        "report_hash": actual_hash,
+        "encrypted_payload": payload.encrypted_payload or f"[ENCRYPTED_ZK_{report_id}]",
+        "sanitized_summary": ai_result["summary"],
+        "sanitized_location": ai_result["location"],
+        "sanitized_time": ai_result["time"],
+        "sanitized_behavior": ai_result["behavior"],
+        "sanitized_target": ai_result["target"],
+        "trust_score": ai_result["trust_score"],
+        "status": "NEW",
+        "exposure_level": 0,
+        "reporter_type": payload.reporter_type
+    })
+
+    db_service.create_audit_log({
+        "school_id": school_id,
+        "user_email": "anonymous_student",
+        "user_role": "STUDENT",
+        "action": f"Tiếp nhận báo cáo ẩn giấu LSB ({report_id})",
+        "report_id": report_id,
+        "details": f"Lớp {payload.target_class}, Cấp độ {ai_result['severity_level']}, Hash: {actual_hash[:16]}..."
+    })
+
+    return {
+        "id": report_id,
+        "status": "NEW",
+        "report_hash": actual_hash,
+        "severity_level": ai_result["severity_level"],
+        "created_at": created_report["created_at"]
+    }
+
+
+# ===== PROTECTED REPORTS LIST & DECRYPT (MODULE 3 & 4) =====
+
+@app.get("/api/reports")
+async def get_reports_api(user: dict = Depends(get_current_user)):
+    """
+    Lấy danh sách báo cáo theo phân quyền RBAC:
+    - BGH & SUPER_ADMIN: xem toàn bộ báo cáo của trường.
+    - GVCN: CHỈ xem báo cáo thuộc lớp mình phụ trách!
+    """
+    school_id = user["school_id"]
+    role = user["role"]
+    assigned_class = user.get("assigned_class")
+    reports = db_service.list_reports(school_id=school_id, target_class=assigned_class, role=role)
+    return reports
+
+
+class DecryptRequest(BaseModel):
+    secondary_password: str
+
+
+@app.post("/api/reports/{report_id}/decrypt-request")
+async def decrypt_report_request(
+    report_id: str,
+    body: DecryptRequest,
+    user: dict = Depends(get_current_user)
+):
+    """
+    Ban Giám Hiệu mở khóa chứng cứ gốc cấp 2:
+    - Kiểm tra thẩm quyền (chỉ BGH).
+    - Giải mã RSA Private Key bằng mật khẩu cấp 2.
+    - Ghi nhận Audit Log bất biến vào cơ sở dữ liệu.
+    """
+    if user["role"] not in ["BGH", "SUPER_ADMIN"]:
+        raise HTTPException(status_code=403, detail="Chỉ Ban Giám Hiệu mới có thẩm quyền mở khóa chứng cứ gốc cấp 2.")
+
+    report = db_service.get_report(report_id)
+    if not report:
+        raise HTTPException(status_code=404, detail="Không tìm thấy báo cáo.")
+
+    school = db_service.get_school_by_id(report["school_id"])
+    if not school:
+        raise HTTPException(status_code=404, detail="Không tìm thấy thông tin trường học.")
+
+    try:
+        from app.core.database import unlock_private_key
+        private_key_pem = unlock_private_key(school["encrypted_private_key"], body.secondary_password)
+    except Exception as e:
+        db_service.create_audit_log({
+            "school_id": school["id"],
+            "user_id": user["id"],
+            "user_email": user["email"],
+            "user_role": user["role"],
+            "action": f"Thất bại mở khóa chứng cứ gốc hồ sơ {report_id} (Sai mật khẩu cấp 2)",
+            "report_id": report_id,
+            "details": "Cảnh báo truy cập trái phép mật khẩu cấp 2 BGH"
+        })
+        raise HTTPException(status_code=403, detail="Mật khẩu cấp 2 của Ban Giám Hiệu không chính xác.")
+
+    # Ghi nhận Audit Trail thành công
+    db_service.create_audit_log({
+        "school_id": school["id"],
+        "user_id": user["id"],
+        "user_email": user["email"],
+        "user_role": user["role"],
+        "action": f"Mở khóa giải mã chứng cứ gốc hồ sơ {report_id} (RSA-4096 Level 2)",
+        "report_id": report_id,
+        "details": "Ban Giám Hiệu giải mã chứng cứ gốc phục vụ bảo vệ khẩn cấp theo NĐ 13/2023"
+    })
+
+    return {
+        "ok": True,
+        "report_id": report_id,
+        "private_key": private_key_pem,
+        "encrypted_payload": report["encrypted_payload"],
+        "unlocked_at": datetime.utcnow().isoformat()
+    }
+
+
+class ReportStatusPayload(BaseModel):
+    status: Optional[str] = None
+    exposure_level: Optional[int] = None
+
+
+@app.patch("/api/reports/{report_id}/status")
+async def update_report_status_api(
+    report_id: str,
+    payload: ReportStatusPayload,
+    user: dict = Depends(get_current_user)
+):
+    """Cập nhật trạng thái xử lý và thang độ lộ can thiệp (0-3)"""
+    update_data = {}
+    if payload.status:
+        update_data["status"] = payload.status
+    if payload.exposure_level is not None:
+        update_data["exposure_level"] = payload.exposure_level
+
+    updated = db_service.update_report(report_id, update_data)
+    if not updated:
+        raise HTTPException(status_code=404, detail="Không tìm thấy báo cáo.")
+
+    db_service.create_audit_log({
+        "school_id": user["school_id"],
+        "user_id": user["id"],
+        "user_email": user["email"],
+        "user_role": user["role"],
+        "action": f"Cập nhật trạng thái hồ sơ {report_id} -> {payload.status}, Thang độ lộ {payload.exposure_level}",
+        "report_id": report_id
+    })
+    return {"ok": True, "report": updated}
+
+
+# ===== AUDIT LOGS ENDPOINTS (MODULE 4) =====
+
+@app.get("/api/audit-logs")
+async def get_audit_logs_api(user: dict = Depends(get_current_user)):
+    """Lấy danh sách nhật ký kiểm toán bất biến theo thời gian thực"""
+    return db_service.get_audit_logs(school_id=user.get("school_id"))
+
+
+# ===== LEGACY AUTH ENDPOINTS (COMPATIBILITY) =====
 
 @app.post("/api/v1/auth/login", response_model=LoginResponse)
 async def login(login_data: LoginRequest):
