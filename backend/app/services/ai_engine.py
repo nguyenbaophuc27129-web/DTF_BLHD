@@ -51,27 +51,29 @@ class AIAnalysisEngine:
         # Keywords cho mỗi cấp độ
         self.level_1_keywords = [
             "mâu thuẫn", "xích mích", "cãi nhau", "hiểu lầm",
-            "không vui", "bức xúc", "không đồng tình"
+            "không vui", "bức xúc", "không đồng tình", "vcl", "bực", "chửi thề"
         ]
 
         self.level_2_keywords = [
             "tẩy chay", "nói xấu", "bôi nhọ", "đòn XK",
             "lạnh nhạt", "làm ngơ", "bỏ ngoài tai", "coi thường",
-            "không nói chuyện", "cô lập", "lạnh lùng"
+            "không nói chuyện", "cô lập", "lạnh lùng", "óc chó", "hãm",
+            "kick", "lập nhóm riêng", "xa lánh", "bỏ rơi"
         ]
 
         self.level_3_keywords = [
             "đe dọa", "dọa nạt", "quay phim", "chụp hình",
-            "blackmail", "tống tiền", "bêu rếu", "lộ clip",
-            "nhục mạ", "xúc phạm", "vũ khục", "thương lượng",
-            "danh dự", "nhân phẩm", "tự do"
+            "blackmail", "tống tiền", "bêu rếu", "lộ clip", "tung clip", "clip",
+            "nhục mạ", "xúc phạm", "vũ khục", "thương lượng", "bóc phốt",
+            "danh dự", "nhân phẩm", "tự do", "200k", "tiền bảo kê", "momo",
+            "chuyển tiền", "ảnh nóng", "dọa tung"
         ]
 
         self.level_4_keywords = [
-            "đánh", "tát", "đá", "tấn công", "bạo lực",
-            "đau", "thương", "chảy máu", "bầm",
-            "đe dọa tính mạng", "giết", "tử", "nguy hiểm",
-            "vũ khí", "dao", "súng", "hung khí"
+            "đánh", "tát", "đá", "tấn công", "bạo lực", "tuýp sắt", "gậy sắt",
+            "đau", "thương", "chảy máu", "bầm", "hẹn đánh", "bãi đất trống",
+            "đe dọa tính mạng", "giết", "tử", "nguy hiểm", "chém", "tẩn", "đập",
+            "vũ khí", "dao", "súng", "hung khí", "xử", "đấm vỡ mồm", "cho ăn đòn"
         ]
 
         # Keywords cho loại bạo lực
