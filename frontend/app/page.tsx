@@ -1,269 +1,859 @@
 /**
- * STEG-SHIELD 2.0 — MASTER SHOWCASE & INTERACTIVE DEMO PORTAL
+ * STEG-SHIELD 3.0 — PIXEL-PERFECT K12ONLINE MASTER SHOWCASE
  * Hackathon Finalist Presentation: Data for Life 2026 (Top 30)
  *
- * Tích hợp 3 Chế độ (3-in-1 Two-Faced Concept):
- *   View 1: 🎓 Cổng K12Online Ngụy trang (Dành cho Học sinh)
- *   View 2: 🔒 Form Báo cáo Ẩn (Disguised Assignment + Panic Mode + Ghi âm 20s)
- *   View 3: 🛡️ AI Teacher Dashboard (Quản trị An ninh Cyber-SaaS + School Heatmap + Kịch bản Can thiệp Trắng)
+ * Integrated Capabilities:
+ * - View 1: K12Online Student Dashboard (The Decoy) + A/B Pitch Comparison Modal + Pilot Stats
+ * - View 2: Steg-Shield Secret Report Form (Inside K12Online illusion) + Voice 20s + Panic Mode
+ * - View 3: AI Teacher SOC Dashboard (Dark Mode) + Observe Mode + Exposure Scale 0-3 +
+ *           3-Tier Early Warning System + Real-time SLA Countdown + NĐ 13/2023 Compliance Panel
+ *
+ * FAB switcher bottom-right (Alt+1/2/3) — does not break UI realism.
  */
 'use client'
 
-import { useState, useEffect, useRef, useCallback, useMemo } from 'react'
-import Link from 'next/link'
-import { motion, AnimatePresence } from 'framer-motion'
+import { useState, useEffect, useRef, useCallback } from 'react'
 import {
-  Shield, ShieldAlert, ShieldCheck, Lock, Unlock, Eye, EyeOff,
-  AlertTriangle, Radio, Users, Flame, Volume2, Mic, Square, Trash2,
-  HeartHandshake, Upload, CheckCircle2, ChevronRight, ArrowLeft,
-  RefreshCw, Sparkles, BookOpen, Clock, Calendar, Bell, Search,
-  GraduationCap, FileText, CheckCircle, X, ChevronDown, Laptop,
-  Cpu, Phone, Layers, Play, Pause, AlertCircle, Send, Key,
-  BarChart3, TrendingUp, UserCheck, MessageSquare, ArrowUpRight
+  Home, Calendar, FileText, ClipboardList, Bell, MessageSquare,
+  ChevronRight, Upload, AlertTriangle, Shield, ShieldAlert,
+  Users, Cpu, Sparkles, CheckCircle2, Lock, Mic, Square,
+  Play, Pause, Eye, EyeOff, X, Menu, LogOut, Settings, GraduationCap,
+  BookOpen, Clock, TrendingUp, BarChart3, UserCheck, Zap,
+  AlertCircle, ChevronDown, Send, Radio, Layers, Award,
+  Info, ArrowUpRight, PenLine, Image as ImageIcon, Volume2,
+  ShieldCheck, Scale, RefreshCw, Check
 } from 'lucide-react'
 
-// ==========================================
-// MOCK DATA: PHỤC VỤ TRÌNH DIỄN PITCHING
-// ==========================================
+// ─────────────────────────────────────────────
+// TYPE DEFINITIONS
+// ─────────────────────────────────────────────
+type View = 'student' | 'secret' | 'teacher'
+type IncidentStatus = 'pending' | 'monitoring' | 'dispatched' | 'resolved'
 
-const MOCK_ASSIGNMENTS = [
+interface Incident {
+  id: string
+  class: string
+  level: number
+  levelLabel: string
+  time: string
+  preview: string
+  full: string
+  keywords: string[]
+  initialSlaSecs: number
+  hasVoice: boolean
+  defaultExposure: number
+}
+
+// ─────────────────────────────────────────────
+// MOCK DATA
+// ─────────────────────────────────────────────
+const ASSIGNMENTS = [
   {
-    id: 'math-11',
+    id: 1,
     subject: 'Toán học 11',
-    title: 'Bài tập Chương 3: Cấp số cộng và Cấp số nhân',
+    title: 'Cấp số cộng và Cấp số nhân — Chương 3',
     teacher: 'Thầy Nguyễn Thành Long',
     due: 'Hôm nay, 23:59',
-    status: 'urgent',
+    color: 'blue',
+    urgent: true,
     progress: 0,
-    type: 'Tự luận',
   },
   {
-    id: 'lit-11',
+    id: 2,
     subject: 'Ngữ văn 11',
-    title: 'Phân tích diễn biến tâm trạng nhân vật Chí Phèo',
+    title: 'Phân tích tâm trạng nhân vật Chí Phèo',
     teacher: 'Cô Trần Thị Mai',
     due: 'Ngày mai, 17:00',
-    status: 'pending',
+    color: 'violet',
+    urgent: false,
     progress: 40,
-    type: 'Tiểu luận',
   },
   {
-    id: 'eng-11',
-    subject: 'Tiếng Anh 11',
-    title: 'Unit 4: Global Warming - Reading Comprehension',
-    teacher: 'Thầy David Miller',
-    due: '08/11/2026',
-    status: 'pending',
-    progress: 100,
-    type: 'Trắc nghiệm',
-  },
-]
-
-const MOCK_ANNOUNCEMENTS = [
-  {
-    title: 'Lịch thi giữa kỳ I năm học 2026 - 2027 toàn trường',
-    time: '2 giờ trước',
-    badge: 'Khẩn',
-    isHot: true,
-  },
-  {
-    title: 'Khảo sát sức khỏe học đường & an toàn tâm lý định kỳ',
-    time: 'Hôm qua',
-    badge: 'Mới',
-    isHot: false,
-  },
-  {
-    title: 'Phát động tuần lễ "Học sinh tử tế — Trường học hạnh phúc"',
-    time: '3 ngày trước',
-    badge: 'Hoạt động',
-    isHot: false,
+    id: 3,
+    subject: 'Hóa học 11',
+    title: 'Bài tập Hidrocacbon — Nhóm A',
+    teacher: 'Thầy Phạm Đức Hùng',
+    due: '07/11, 08:00',
+    color: 'emerald',
+    urgent: false,
+    progress: 70,
   },
 ]
 
-const MOCK_HEATMAP = [
-  { class: '10A1', grade: 'Khối 10', risk: 88, status: 'warning', white: 5, severe: 0, bystanders: 5, trend: '+40%', text: 'Tín hiệu cô lập, mỉa mai, bóc phốt tăng vọt trong 7 ngày qua' },
-  { class: '10A2', grade: 'Khối 10', risk: 18, status: 'safe', white: 1, severe: 0, bystanders: 1, trend: '0%', text: 'Bình thường — mâu thuẫn lời nói nhỏ đã hòa giải' },
-  { class: '10A3', grade: 'Khối 10', risk: 5, status: 'safe', white: 0, severe: 0, bystanders: 0, trend: '-10%', text: 'Không phát hiện tín hiệu rủi ro' },
-  { class: '11A4', grade: 'Khối 11', risk: 65, status: 'watch', white: 3, severe: 1, bystanders: 3, trend: '+15%', text: 'Có tin nhắn đe dọa danh dự cần giáo viên theo dõi' },
-  { class: '11B2', grade: 'Khối 11', risk: 12, status: 'safe', white: 1, severe: 0, bystanders: 1, trend: '0%', text: 'Bình thường' },
-  { class: '12A1', grade: 'Khối 12', risk: 24, status: 'safe', white: 2, severe: 0, bystanders: 2, trend: '+5%', text: 'Áp lực ôn thi tốt nghiệp, không có bạo lực' },
-]
-
-const MOCK_INCIDENTS = [
+const INCIDENTS: Incident[] = [
   {
-    id: 'INC-2026-8812',
-    hash: 'a9f4c3...10be',
+    id: 'RPT-2024-041',
     class: '10A1',
-    level: 3,
-    levelLabel: 'Cấp 3 · Đe dọa danh dự',
-    severity: 'high',
-    submittedAt: '12 phút trước',
-    slaRemaining: '23h 48m',
-    isAnonymous: true,
-    hasVoice: true,
-    hasContact: true,
-    preview: 'Nhóm bạn Nam dọa tan học chiều nay chặn cổng sau đánh em vì không cho chép bài...',
-    fullText: 'Nhóm bạn Nam và Tuấn dọa tan học chiều nay lúc 4h30 chặn cổng sau đánh em vì em không cho chép bài kiểm tra Toán. Bọn nó còn nhắn tin dọa tống tiền 200k nếu không sẽ tung tin bêu xấu em lên group kín.',
-    keyPhrases: ['chặn cổng sau đánh em', 'tống tiền 200k', 'tung tin bêu xấu'],
-    violenceType: 'Tống tiền & Đe dọa thể xác',
-    contact: 'Em muốn nhờ cô Mai GVCN 10A1 hỗ trợ kín, SĐT mẹ em: 0912.883.xxx',
-    intervention: {
-      title: 'Kịch bản can thiệp trắng độ lộ 0–1 (Bảo vệ tuyệt đối nạn nhân)',
-      steps: [
-        'Trích xuất camera hành lang và khu vực cổng sau lúc 16h30 dưới danh nghĩa "Kiểm tra trật tự nề nếp toàn trường định kỳ" để tình cờ phát hiện sự việc, tuyệt đối KHÔNG triệu tập học sinh tại lớp.',
-        'Ban giám hiệu phối hợp GVCN mời riêng nhóm học sinh liên quan vào phòng tư vấn kín với lý do kiểm tra chuyên cần.',
-        'Kích hoạt quy trình bảo vệ nạn nhân theo Nghị định 80/2017/NĐ-CP; thông báo phụ huynh hai bên với biên bản sự vụ khách quan.',
-      ],
-    },
-  },
-  {
-    id: 'INC-2026-8790',
-    hash: '7b2e11...44af',
-    class: '10A1',
-    level: 2,
-    levelLabel: 'Cấp 2 · Tẩy chay đám đông',
-    severity: 'medium',
-    submittedAt: '45 phút trước',
-    slaRemaining: '47h 15m',
-    isAnonymous: true,
-    hasVoice: false,
-    hasContact: false,
-    preview: 'Cả nhóm lập group chat riêng kích bạn A ra rồi chửi bới, cô lập không cho ai nói chuyện...',
-    fullText: 'Cả nhóm bạn trong lớp lập một nhóm chat Facebook riêng tên "Anti A", kích bạn A ra khỏi nhóm học tập, sau đó lan truyền tin giả và đe dọa ai chơi với bạn A sẽ bị tẩy chay chung.',
-    keyPhrases: ['lập nhóm chat riêng', 'cô lập', 'tẩy chay chung'],
-    violenceType: 'Bạo lực tâm lý đám đông (Bạo lực trắng)',
-    contact: null,
-    intervention: {
-      title: 'Kịch bản can thiệp bạo lực trắng (Độ lộ 0)',
-      steps: [
-        'GVCN tổ chức sinh hoạt chuyên đề lớp về "Văn hóa ứng xử trên không gian mạng và tình bạn học đường", không chỉ trích cá nhân.',
-        'Tái cơ cấu lại các nhóm học tập và hoạt động ngoại khóa để phá vỡ cấu trúc cô lập.',
-        'Theo dõi thầm lặng chỉ số tương tác trong 14 ngày tới.',
-      ],
-    },
-  },
-  {
-    id: 'INC-2026-8742',
-    hash: '5f91d0...92bc',
-    class: '11A4',
     level: 4,
-    levelLabel: 'Cấp 4 · Bạo lực vật lý',
-    severity: 'critical',
-    submittedAt: '3 giờ trước',
-    slaRemaining: '20h 50m',
-    isAnonymous: true,
+    levelLabel: 'Bạo lực vật lý (Nguy cơ khẩn)',
+    time: '3 giờ trước',
+    preview: 'Hẹn mang tuýp sắt ra bãi đất trống sau trường...',
+    full: 'Em nghe được nhóm bạn lớp 10A1 hẹn nhau mang tuýp sắt ra bãi đất trống sau trường lúc 5h chiều nay để giải quyết mâu thuẫn.',
+    keywords: ['tuýp sắt', 'giải quyết mâu thuẫn', '5h chiều'],
+    initialSlaSecs: 75000, // ~20h50m
     hasVoice: true,
-    hasContact: true,
-    preview: 'Có hẹn mang gậy sắt đánh nhau ở bãi đất trống gần trường lúc 5h chiều...',
-    fullText: 'Em nghe được nhóm lớp 11A4 hẹn nhau mang tuýp sắt ra bãi đất trống sau trường lúc 5h chiều nay giải quyết mâu thuẫn.',
-    keyPhrases: ['mang tuýp sắt', 'đánh nhau lúc 5h chiều', 'giải quyết mâu thuẫn'],
-    violenceType: 'Bạo lực vật lý có hung khí',
-    contact: 'Học sinh lớp 11A4 (Xin giấu tên)',
-    intervention: {
-      title: 'Kịch bản can thiệp khẩn cấp (Phối hợp lực lượng chức năng)',
-      steps: [
-        'Báo cáo ngay cho Hiệu trưởng và Đội bảo vệ trường tuần tra chốt chặn khu vực bãi đất trống từ 16h45.',
-        'Liên hệ ngay Công an khu vực theo đường dây nóng khẩn cấp để ngăn chặn kịp thời.',
-        'Mời phụ huynh học sinh có tên trong danh sách lên trường làm việc trước giờ tan học.',
-      ],
-    },
+    defaultExposure: 0,
+  },
+  {
+    id: 'RPT-2024-040',
+    class: '11A3',
+    level: 3,
+    levelLabel: 'Tống tiền – Đe dọa danh dự',
+    time: '7 giờ trước',
+    preview: 'Yêu cầu chuyển 200k mỗi tuần hoặc tung clip...',
+    full: 'Nhóm bạn cùng lớp đe dọa sẽ tung clip em lên mạng nếu không chuyển 200k mỗi tuần qua ví điện tử.',
+    keywords: ['200k', 'tung clip', 'đe dọa'],
+    initialSlaSecs: 158400, // ~44h
+    hasVoice: false,
+    defaultExposure: 1,
+  },
+  {
+    id: 'RPT-2024-039',
+    class: '10B2',
+    level: 2,
+    levelLabel: 'Bạo lực tinh thần – Cô lập',
+    time: '1 ngày trước',
+    preview: 'Bị cả lớp cô lập, tẩy chay, lập nhóm nói xấu...',
+    full: 'Em bị một nhóm bạn lập nhóm chat riêng để nói xấu, cô lập và tẩy chay trước mặt cả lớp suốt 2 tuần nay.',
+    keywords: ['cô lập', 'tẩy chay', 'nói xấu'],
+    initialSlaSecs: 160000,
+    hasVoice: false,
+    defaultExposure: 1,
   },
 ]
 
-export default function MasterShowcasePage() {
-  // Navigation View State
-  const [activeView, setActiveView] = useState<'decoy' | 'secret' | 'dashboard'>('decoy')
+const HEATMAP = [
+  { class: '10A1', risk: 92, trend: '+14%', status: 'critical', note: 'Phát hiện 3 tín hiệu bạo lực vật lý' },
+  { class: '10A2', risk: 45, trend: '-3%', status: 'medium', note: 'Tranh cãi mạng xã hội nội bộ' },
+  { class: '10B1', risk: 28, trend: '+2%', status: 'low', note: 'Nề nếp ổn định' },
+  { class: '11A3', risk: 71, trend: '+8%', status: 'high', note: 'Có dấu hiệu trấn lột tiền ăn trưa' },
+  { class: '11A4', risk: 33, trend: '-5%', status: 'low', note: 'Không ghi nhận biến động' },
+  { class: '12A1', risk: 15, trend: '-2%', status: 'safe', note: 'Lớp chuyên cần tốt' },
+]
 
-  // Secret Hold Trigger State (View 1 -> View 2)
+// THANG ĐỘ LỘ 0–3 THEO ĐẶC TẢ QUỐC TẾ & VĂN BẢN HƯỚNG DẪN
+const EXPOSURE_LEVELS = [
+  {
+    level: 0,
+    name: 'Mức 0: Vô hình (Invisible)',
+    short: 'Vô hình',
+    color: 'emerald',
+    badgeCls: 'bg-emerald-500/10 text-emerald-400 border-emerald-500/30',
+    dotCls: 'bg-emerald-400',
+    desc: 'Quan sát thụ động qua camera giám sát, đổi ca trực bảo vệ, tuyệt đối KHÔNG tiếp xúc trực tiếp nạn nhân hay người bị tố cáo.',
+    actions: [
+      'Điều động bảo vệ tuần tra mật khu vực bãi đất trống 16h45.',
+      'Rà soát camera hành lang tầng 2 và cổng phụ không phát ra thông báo.',
+      'Ghi nhận vào sổ đen bảo mật, giữ nguyên sinh hoạt học tập bình thường.',
+    ]
+  },
+  {
+    level: 1,
+    name: 'Mức 1: Phủ sương (Smokescreen)',
+    short: 'Phủ sương',
+    color: 'blue',
+    badgeCls: 'bg-blue-500/10 text-blue-400 border-blue-500/30',
+    dotCls: 'bg-blue-400',
+    desc: 'Tổ chức hoạt động chung toàn khối hoặc toàn trường (kiểm tra nề nếp diện rộng, chuyên đề kỹ năng số) để ngụy trang hành động can thiệp.',
+    actions: [
+      'Kiểm tra đột xuất nề nếp toàn bộ khối 10 trong giờ sinh hoạt (tịch thu hung khí/điện thoại ngụy trang).',
+      'Tổ chức chuyên đề an toàn mạng cho 100% học sinh khối 11.',
+      'Phát phiếu khảo sát học đường đại trà lồng ghép câu hỏi gián tiếp.',
+    ]
+  },
+  {
+    level: 2,
+    name: 'Mức 2: Tiếp cận một chiều (One-Way Outreach)',
+    short: 'Tiếp cận 1 chiều',
+    color: 'amber',
+    badgeCls: 'bg-amber-500/10 text-amber-400 border-amber-500/30',
+    dotCls: 'bg-amber-400',
+    desc: 'GVCN hoặc cán bộ tâm lý tiếp cận nạn nhân dưới lý do học tập thông thường (nhờ phụ giáo viên, hỏi thăm bài thi, phân công ban cán sự).',
+    actions: [
+      'GVCN mời học sinh ở lại sau giờ để hỗ trợ nhập điểm bài kiểm tra giữa kỳ.',
+      'Cán bộ tâm lý hẹn gặp theo danh sách ngẫu nhiên 5 học sinh cùng lúc.',
+      'Cung cấp kênh liên lạc an toàn qua ứng dụng mã hóa riêng.',
+    ]
+  },
+  {
+    level: 3,
+    name: 'Mức 3: Can thiệp trực diện (Direct Action)',
+    short: 'Trực diện',
+    color: 'rose',
+    badgeCls: 'bg-rose-500/10 text-rose-400 border-rose-500/30',
+    dotCls: 'bg-rose-400',
+    desc: 'Chỉ áp dụng khi đủ bằng chứng khách quan độc lập hoặc nguy hiểm cận kề, có phê duyệt của Ban Giám Hiệu, cam kết bảo vệ nạn nhân.',
+    actions: [
+      'Kích hoạt biên bản phối hợp với Công an địa phương và phụ huynh hai bên.',
+      'Cách ly các đối tượng vi phạm ra khỏi không gian học tập chung.',
+      'Kế hoạch bảo vệ 24/7 di chuyển từ trường về nhà cho nạn nhân.',
+    ]
+  },
+]
+
+// ─────────────────────────────────────────────
+// HELPER COMPONENTS
+// ─────────────────────────────────────────────
+function Avatar({ name, size = 'md' }: { name: string; size?: 'sm' | 'md' | 'lg' }) {
+  const initials = name.split(' ').slice(-2).map(w => w[0]).join('')
+  const sz = size === 'sm' ? 'w-7 h-7 text-xs' : size === 'lg' ? 'w-10 h-10 text-sm' : 'w-8 h-8 text-xs'
+  return (
+    <div className={`${sz} rounded-full bg-gradient-to-br from-blue-500 to-indigo-600 flex items-center justify-center font-bold text-white shrink-0 shadow-sm`}>
+      {initials}
+    </div>
+  )
+}
+
+function LevelBadge({ level }: { level: number }) {
+  const cfg: Record<number, { label: string; cls: string }> = {
+    4: { label: 'Cấp 4 · Vật lý', cls: 'bg-red-100 text-red-700 border-red-200' },
+    3: { label: 'Cấp 3 · Tống tiền', cls: 'bg-orange-100 text-orange-700 border-orange-200' },
+    2: { label: 'Cấp 2 · Cô lập', cls: 'bg-yellow-100 text-yellow-700 border-yellow-200' },
+    1: { label: 'Cấp 1 · Xung đột', cls: 'bg-blue-100 text-blue-700 border-blue-200' },
+  }
+  const { label, cls } = cfg[level] ?? cfg[1]
+  return (
+    <span className={`inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-semibold border ${cls}`}>
+      {label}
+    </span>
+  )
+}
+
+// ─────────────────────────────────────────────
+// MODAL 1: A/B PITCH COMPARISON (DEMO CHO BGK)
+// ─────────────────────────────────────────────
+function ABComparisonModal({ isOpen, onClose }: { isOpen: boolean; onClose: () => void }) {
+  if (!isOpen) return null
+
+  return (
+    <div className="fixed inset-0 z-[10000] bg-black/70 backdrop-blur-sm flex items-center justify-center p-4">
+      <div className="bg-white rounded-2xl max-w-4xl w-full overflow-hidden shadow-2xl border border-gray-200 animate-in fade-in zoom-in-95 duration-200">
+        {/* Header */}
+        <div className="px-6 py-4 bg-gradient-to-r from-slate-900 via-blue-950 to-slate-900 text-white flex items-center justify-between">
+          <div className="flex items-center gap-3">
+            <div className="w-9 h-9 rounded-xl bg-blue-500/20 border border-blue-400/30 flex items-center justify-center text-blue-400">
+              <Scale size={20} />
+            </div>
+            <div>
+              <h2 className="text-base font-bold">Thử nghiệm Hùng biện A/B: Giải mã điểm mù Mentor</h2>
+              <p className="text-xs text-blue-300">Nhìn từ khoảng cách 1-2m: Giải pháp thông thường vs STEG-SHIELD 3.0</p>
+            </div>
+          </div>
+          <button onClick={onClose} className="p-1 rounded-lg text-slate-400 hover:text-white hover:bg-white/10 transition-colors">
+            <X size={20} />
+          </button>
+        </div>
+
+        {/* Content: 2 Columns */}
+        <div className="p-6 grid grid-cols-1 md:grid-cols-2 gap-6 bg-gray-50">
+          {/* Column A: Traditional / Google Form */}
+          <div className="bg-white rounded-xl border-2 border-red-200 p-5 shadow-sm flex flex-col relative overflow-hidden">
+            <div className="absolute top-0 right-0 bg-red-500 text-white text-[10px] font-bold px-3 py-1 rounded-bl-lg">
+              CÁCH LÀM CŨ (RỦI RO CAO)
+            </div>
+            <div className="flex items-center gap-2 mb-3">
+              <span className="w-3 h-3 rounded-full bg-red-500" />
+              <h3 className="font-extrabold text-red-600 text-sm">Form Báo Cáo Truyền Thống / Google Form</h3>
+            </div>
+            
+            {/* Mockup screen */}
+            <div className="border border-red-100 rounded-lg p-3 bg-red-50/30 text-xs mb-4 flex-1">
+              <div className="bg-red-600 text-white font-bold p-2.5 rounded text-center text-xs tracking-wide shadow-sm">
+                BÁO CÁO BẠO LỰC HỌC ĐƯỜNG
+              </div>
+              <p className="text-[11px] text-red-700 mt-2 font-medium">Họ tên người tố cáo: Nguyễn Văn An</p>
+              <p className="text-[11px] text-red-700 font-medium">Họ tên kẻ bắt nạt: [Nhập tên đối tượng...]</p>
+              <div className="mt-2 p-2 bg-white rounded border border-red-200 text-gray-500 text-[10px]">
+                Nội dung chi tiết vụ bắt nạt...
+              </div>
+              <div className="mt-2 text-center bg-red-600 text-white font-bold py-1.5 rounded text-[11px]">
+                Gửi Báo Cáo Tố Cáo
+              </div>
+            </div>
+
+            {/* Critique Points */}
+            <div className="space-y-2 border-t border-red-100 pt-3">
+              <div className="flex items-start gap-2 text-xs text-red-700">
+                <AlertTriangle size={14} className="shrink-0 mt-0.5" />
+                <span><strong>Bị giật máy là lộ ngay:</strong> Màn hình mang chữ đỏ đập vào mắt người xung quanh.</span>
+              </div>
+              <div className="flex items-start gap-2 text-xs text-red-700">
+                <AlertTriangle size={14} className="shrink-0 mt-0.5" />
+                <span><strong>Admin/IT đọc được:</strong> Dữ liệu thô lưu ở server trường, nguy cơ rò rỉ nội bộ.</span>
+              </div>
+              <div className="flex items-start gap-2 text-xs text-red-700">
+                <AlertTriangle size={14} className="shrink-0 mt-0.5" />
+                <span><strong>Tâm lý sợ hãi:</strong> 92% nạn nhân không dám bấm vào link vì sợ bị chụp màn hình.</span>
+              </div>
+            </div>
+          </div>
+
+          {/* Column B: STEG-SHIELD 3.0 */}
+          <div className="bg-white rounded-xl border-2 border-emerald-300 p-5 shadow-sm flex flex-col relative overflow-hidden">
+            <div className="absolute top-0 right-0 bg-emerald-600 text-white text-[10px] font-bold px-3 py-1 rounded-bl-lg">
+              STEG-SHIELD 3.0 (TÀNG HÌNH)
+            </div>
+            <div className="flex items-center gap-2 mb-3">
+              <span className="w-3 h-3 rounded-full bg-emerald-500" />
+              <h3 className="font-extrabold text-emerald-700 text-sm">Cổng Học Liệu Ngụy Trang K12Online</h3>
+            </div>
+
+            {/* Mockup screen */}
+            <div className="border border-emerald-100 rounded-lg p-3 bg-emerald-50/20 text-xs mb-4 flex-1">
+              <div className="bg-blue-600 text-white font-bold p-2.5 rounded text-center text-xs tracking-wide shadow-sm flex items-center justify-center gap-1.5">
+                <GraduationCap size={14} />
+                K12Online — Nộp bài tập Toán học 11
+              </div>
+              <p className="text-[11px] text-gray-700 mt-2 font-medium">Chủ đề: Cấp số cộng & Cấp số nhân (Chương 3)</p>
+              <div className="mt-2 p-2 bg-white rounded border border-gray-200 text-gray-400 text-[10px]">
+                Đính kèm ảnh lời giải bài tập (được nhúng LSB Steganography ngầm)...
+              </div>
+              <div className="mt-2 flex items-center justify-between gap-2">
+                <div className="text-center bg-blue-600 text-white font-bold py-1.5 px-3 rounded text-[10px] flex-1">
+                  Nộp bài tập Toán
+                </div>
+                <div className="text-center bg-red-600 text-white font-bold py-1.5 px-2 rounded text-[10px]">
+                  Panic Mode &lt;0.1s
+                </div>
+              </div>
+            </div>
+
+            {/* Superiority Points */}
+            <div className="space-y-2 border-t border-emerald-100 pt-3">
+              <div className="flex items-start gap-2 text-xs text-emerald-800">
+                <CheckCircle2 size={14} className="shrink-0 mt-0.5 text-emerald-600" />
+                <span><strong>Ngụy trang hoàn hảo:</strong> Kẻ bắt nạt nhìn vào màn hình chỉ thấy học sinh đang nộp bài Toán.</span>
+              </div>
+              <div className="flex items-start gap-2 text-xs text-emerald-800">
+                <CheckCircle2 size={14} className="shrink-0 mt-0.5 text-emerald-600" />
+                <span><strong>Panic Mode tức thì:</strong> Nhấn Ctrl+Shift+X biến ngay thành bài kiểm tra Toán 11, xoá RAM.</span>
+              </div>
+              <div className="flex items-start gap-2 text-xs text-emerald-800">
+                <CheckCircle2 size={14} className="shrink-0 mt-0.5 text-emerald-600" />
+                <span><strong>Zero-Knowledge tuyệt đối:</strong> IT trường chỉ thấy file ảnh bài tập, không có khóa giải mã.</span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        {/* Footer pitch quote */}
+        <div className="px-6 py-3.5 bg-blue-50 border-t border-blue-100 flex items-center justify-between">
+          <p className="text-xs text-blue-900 font-medium">
+            💡 <em>"Chúng em không làm thêm một cổng web mới. Chúng em biến luồng học tập mỗi ngày thành chiếc khiên bảo vệ."</em>
+          </p>
+          <button onClick={onClose} className="px-4 py-1.5 bg-blue-600 hover:bg-blue-700 text-white rounded-lg text-xs font-bold transition-colors">
+            Đã hiểu & Đóng
+          </button>
+        </div>
+      </div>
+    </div>
+  )
+}
+
+// ─────────────────────────────────────────────
+// MODAL 2: NGHỊ ĐỊNH 13/2023 & VÒNG ĐỜI DỮ LIỆU
+// ─────────────────────────────────────────────
+function DataPolicyModal({ isOpen, onClose }: { isOpen: boolean; onClose: () => void }) {
+  if (!isOpen) return null
+
+  return (
+    <div className="fixed inset-0 z-[10000] bg-black/70 backdrop-blur-sm flex items-center justify-center p-4">
+      <div className="bg-slate-900 text-slate-100 rounded-2xl max-w-3xl w-full overflow-hidden shadow-2xl border border-slate-700 animate-in fade-in zoom-in-95 duration-200">
+        <div className="px-6 py-4 bg-slate-950 border-b border-slate-800 flex items-center justify-between">
+          <div className="flex items-center gap-3">
+            <div className="w-8 h-8 rounded-lg bg-emerald-500/20 text-emerald-400 flex items-center justify-center">
+              <ShieldCheck size={18} />
+            </div>
+            <div>
+              <h2 className="text-sm font-bold text-white">Chính Sách Vòng Đời Dữ Liệu & Tuân Thủ Pháp Lý</h2>
+              <p className="text-[11px] text-slate-400">Nghị định 13/2023/NĐ-CP · Luật Trẻ em 2016 (Điều 43) · NĐ 80/2017/NĐ-CP</p>
+            </div>
+          </div>
+          <button onClick={onClose} className="p-1 text-slate-400 hover:text-white rounded-lg">
+            <X size={18} />
+          </button>
+        </div>
+
+        <div className="p-6 space-y-4 text-xs">
+          {/* 4 Stages */}
+          <div className="grid grid-cols-1 md:grid-cols-4 gap-3">
+            {[
+              {
+                step: 'Giai đoạn 1',
+                title: 'Tối thiểu hóa',
+                desc: 'Client-side Zero-Knowledge: Không thu thập IP, không lưu MAC, không ép buộc danh tính.',
+                badge: 'NĐ 13 Điều 9',
+                color: 'border-blue-500/40 bg-blue-500/10 text-blue-300',
+              },
+              {
+                step: 'Giai đoạn 2',
+                title: 'Mã hóa đầu-cuối',
+                desc: 'AES-256-GCM + Giấu tin LSB vào ảnh. Server trường chỉ nhận PNG mã hóa.',
+                badge: 'Tiêu chuẩn FIPS',
+                color: 'border-indigo-500/40 bg-indigo-500/10 text-indigo-300',
+              },
+              {
+                step: 'Giai đoạn 3',
+                title: 'Quyền nạn nhân',
+                desc: 'Nạn nhân quyết định tốc độ xử lý: Observe Mode (chỉ ghi nhận) hoặc Can thiệp bảo vệ.',
+                badge: 'Luật Trẻ em Đ.43',
+                color: 'border-amber-500/40 bg-amber-500/10 text-amber-300',
+              },
+              {
+                step: 'Giai đoạn 4',
+                title: 'Tự động tiêu hủy',
+                desc: 'Xóa vĩnh viễn dữ liệu nhạy cảm sau 90 ngày kể từ khi kết thúc hồ sơ can thiệp.',
+                badge: 'NĐ 13 Điều 14',
+                color: 'border-emerald-500/40 bg-emerald-500/10 text-emerald-300',
+              },
+            ].map(stage => (
+              <div key={stage.step} className={`p-3.5 rounded-xl border ${stage.color} flex flex-col justify-between`}>
+                <div>
+                  <div className="flex items-center justify-between mb-1.5">
+                    <span className="text-[10px] font-mono text-slate-400 uppercase">{stage.step}</span>
+                    <span className="text-[9px] font-bold px-1.5 py-0.5 rounded bg-white/10">{stage.badge}</span>
+                  </div>
+                  <h4 className="font-bold text-white text-xs mb-1">{stage.title}</h4>
+                  <p className="text-[11px] text-slate-300 leading-relaxed">{stage.desc}</p>
+                </div>
+              </div>
+            ))}
+          </div>
+
+          {/* Legal grounds banner */}
+          <div className="p-4 bg-slate-950 rounded-xl border border-slate-800 space-y-2">
+            <h4 className="font-bold text-slate-200 flex items-center gap-2">
+              <Scale size={14} className="text-emerald-400" />
+              Cơ Sở Pháp Lý Được Áp Dụng Chặt Chẽ
+            </h4>
+            <ul className="list-disc list-inside text-slate-400 space-y-1 text-[11px] leading-relaxed">
+              <li><strong>Nghị định 13/2023/NĐ-CP (Bảo vệ dữ liệu cá nhân):</strong> Tuân thủ nguyên tắc giới hạn mục đích, bảo vệ dữ liệu nhạy cảm của trẻ em.</li>
+              <li><strong>Luật Trẻ em 2016 (Điều 43):</strong> Trẻ em có quyền được giữ bí mật đời sống riêng tư và được bảo vệ an toàn danh tính khi tố cáo bạo lực.</li>
+              <li><strong>Nghị định 80/2017/NĐ-CP (Môi trường giáo dục an toàn):</strong> Quy định quy trình phòng ngừa, can thiệp bạo lực học đường bảo mật và văn minh.</li>
+            </ul>
+          </div>
+        </div>
+
+        <div className="px-6 py-3 bg-slate-950 border-t border-slate-800 flex justify-end">
+          <button onClick={onClose} className="px-4 py-1.5 bg-slate-800 hover:bg-slate-700 text-white rounded-lg text-xs font-semibold">
+            Đóng thông tin
+          </button>
+        </div>
+      </div>
+    </div>
+  )
+}
+
+// ─────────────────────────────────────────────
+// VIEW 1 — K12ONLINE STUDENT DASHBOARD (DECOY)
+// ─────────────────────────────────────────────
+function StudentDashboard({
+  onTriggerSecret,
+  onOpenABModal,
+}: {
+  onTriggerSecret: () => void
+  onOpenABModal: () => void
+}) {
   const [holdProgress, setHoldProgress] = useState(0)
   const [isHolding, setIsHolding] = useState(false)
-  const holdIntervalRef = useRef<NodeJS.Timeout | null>(null)
+  const holdRef = useRef<NodeJS.Timeout | null>(null)
+  const [activeMenu, setActiveMenu] = useState('overview')
+  const [showTooltip, setShowTooltip] = useState(false)
 
-  // Panic Mode State (View 2)
-  const [isPanicActive, setIsPanicActive] = useState(false)
-
-  // Secret Form State (View 2)
-  const [reportText, setReportText] = useState('')
-  const [isRecording, setIsRecording] = useState(false)
-  const [recordSeconds, setRecordSeconds] = useState(0)
-  const [hasVoiceRecorded, setHasVoiceRecorded] = useState(false)
-  const [contactInfo, setContactInfo] = useState('')
-  const [isSubmittingReport, setIsSubmittingReport] = useState(false)
-  const [submitSuccess, setSubmitSuccess] = useState(false)
-  const recordTimerRef = useRef<NodeJS.Timeout | null>(null)
-
-  // Teacher Dashboard State (View 3)
-  const [selectedIncident, setSelectedIncident] = useState<typeof MOCK_INCIDENTS[0] | null>(MOCK_INCIDENTS[0])
-  const [heatmapFilter, setHeatmapFilter] = useState<string | null>(null)
-  const [isPlayingAudio, setIsPlayingAudio] = useState(false)
-
-  // ==========================================
-  // LOGIC: PANIC MODE (Ctrl+Shift+X or 3-Finger Hold)
-  // ==========================================
-  const triggerPanic = useCallback(() => {
-    setIsPanicActive((prev) => !prev)
-  }, [])
-
-  useEffect(() => {
-    const handleKeyDown = (e: KeyboardEvent) => {
-      const isPanicKey = e.ctrlKey && e.shiftKey && e.key.toLowerCase() === 'x'
-      if (isPanicKey || e.key === 'F1') {
-        e.preventDefault()
-        triggerPanic()
-      }
-      // Demo shortcuts: Alt+1, Alt+2, Alt+3 to switch views
-      if (e.altKey && e.key === '1') setActiveView('decoy')
-      if (e.altKey && e.key === '2') setActiveView('secret')
-      if (e.altKey && e.key === '3') setActiveView('dashboard')
-    }
-    window.addEventListener('keydown', handleKeyDown)
-    return () => window.removeEventListener('keydown', handleKeyDown)
-  }, [triggerPanic])
-
-  // ==========================================
-  // LOGIC: 3-SECOND HOLD TRIGGER (VIEW 1)
-  // ==========================================
-  const startHold = () => {
+  const startHold = useCallback(() => {
     setIsHolding(true)
     let p = 0
-    holdIntervalRef.current = setInterval(() => {
-      p += 100 / 30 // 30 ticks = 3000ms
+    holdRef.current = setInterval(() => {
+      p += 100 / 30
       setHoldProgress(p)
       if (p >= 100) {
-        if (holdIntervalRef.current) clearInterval(holdIntervalRef.current)
+        if (holdRef.current) clearInterval(holdRef.current)
         setIsHolding(false)
         setHoldProgress(0)
-        setActiveView('secret')
+        onTriggerSecret()
       }
     }, 100)
-  }
+  }, [onTriggerSecret])
 
-  const cancelHold = () => {
+  const cancelHold = useCallback(() => {
+    if (holdRef.current) clearInterval(holdRef.current)
     setIsHolding(false)
     setHoldProgress(0)
-    if (holdIntervalRef.current) {
-      clearInterval(holdIntervalRef.current)
-      holdIntervalRef.current = null
-    }
+  }, [])
+
+  const menuItems = [
+    { id: 'overview', icon: Home, label: 'Tổng quan' },
+    { id: 'schedule', icon: Calendar, label: 'Lịch học' },
+    { id: 'quiz', icon: ClipboardList, label: 'Bài kiểm tra' },
+    { id: 'homework', icon: FileText, label: 'Bài tập về nhà' },
+    { id: 'library', icon: BookOpen, label: 'Học liệu số' },
+    { id: 'results', icon: Award, label: 'Kết quả học tập' },
+  ]
+
+  const subjectColor: Record<string, string> = {
+    blue: 'bg-blue-500',
+    violet: 'bg-violet-500',
+    emerald: 'bg-emerald-500',
   }
 
-  // ==========================================
-  // LOGIC: VOICE RECORDING (VIEW 2)
-  // ==========================================
-  const toggleRecording = () => {
+  const subjectBorder: Record<string, string> = {
+    blue: 'border-l-blue-500',
+    violet: 'border-l-violet-500',
+    emerald: 'border-l-emerald-500',
+  }
+
+  return (
+    <div className="flex flex-col h-screen bg-gray-50">
+      {/* ── TOP HEADER ── */}
+      <header className="h-16 bg-white border-b border-gray-200 flex items-center px-4 shrink-0 z-20 shadow-sm">
+        <div className="flex items-center gap-3 w-64 shrink-0">
+          {/* K12Online Logo */}
+          <div className="flex items-center gap-2">
+            <div className="w-8 h-8 rounded-lg bg-gradient-to-br from-blue-600 to-blue-700 flex items-center justify-center shadow-sm">
+              <GraduationCap size={16} className="text-white" />
+            </div>
+            <div>
+              <div className="text-sm font-extrabold text-blue-700 tracking-wide leading-none">K12Online</div>
+              <div className="text-[10px] text-gray-400 leading-none mt-0.5">Cổng Học Liệu Thông Minh</div>
+            </div>
+          </div>
+        </div>
+
+        {/* Search bar */}
+        <div className="flex-1 max-w-md mx-auto">
+          <div className="relative">
+            <div className="absolute inset-y-0 left-3 flex items-center pointer-events-none">
+              <svg className="w-4 h-4 text-gray-400" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
+              </svg>
+            </div>
+            <input
+              type="text"
+              placeholder="Tìm kiếm bài học, bài tập..."
+              className="w-full pl-9 pr-4 py-2 text-sm bg-gray-100 border-0 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 focus:bg-white placeholder:text-gray-400"
+            />
+          </div>
+        </div>
+
+        {/* Right actions */}
+        <div className="flex items-center gap-1 ml-4">
+          <button className="relative w-9 h-9 flex items-center justify-center rounded-full hover:bg-gray-100 text-gray-500">
+            <Bell size={18} />
+            <span className="absolute top-1.5 right-1.5 w-2 h-2 bg-red-500 rounded-full border border-white"></span>
+          </button>
+          <button className="w-9 h-9 flex items-center justify-center rounded-full hover:bg-gray-100 text-gray-500">
+            <MessageSquare size={18} />
+          </button>
+          <div className="w-px h-6 bg-gray-200 mx-1" />
+          <div className="flex items-center gap-2 cursor-pointer hover:bg-gray-50 rounded-lg px-2 py-1">
+            <Avatar name="Nguyễn Văn An" size="sm" />
+            <div className="text-right">
+              <div className="text-xs font-semibold text-gray-800 leading-tight">Nguyễn Văn An</div>
+              <div className="text-[10px] text-gray-400 leading-tight">THPT Dương Văn Thì</div>
+            </div>
+            <ChevronDown size={14} className="text-gray-400" />
+          </div>
+        </div>
+      </header>
+
+      <div className="flex flex-1 overflow-hidden">
+        {/* ── LEFT SIDEBAR ── */}
+        <aside className="w-64 bg-white border-r border-gray-200 flex flex-col shrink-0 overflow-y-auto">
+          {/* School badge */}
+          <div className="px-4 py-3 border-b border-gray-100">
+            <div className="flex items-center gap-2 p-2.5 rounded-lg bg-blue-50">
+              <div className="w-8 h-8 rounded-md bg-blue-600 flex items-center justify-center shrink-0">
+                <span className="text-white text-xs font-bold">DVT</span>
+              </div>
+              <div>
+                <div className="text-xs font-semibold text-gray-800 leading-tight">THPT Dương Văn Thì</div>
+                <div className="text-[10px] text-blue-600 leading-tight">Lớp 11A1 · Năm học 2025-2026</div>
+              </div>
+            </div>
+          </div>
+
+          {/* Menu */}
+          <nav className="flex-1 px-3 py-3 space-y-0.5">
+            <p className="px-2 py-1.5 text-[10px] font-semibold text-gray-400 uppercase tracking-widest">Menu chính</p>
+            {menuItems.map(({ id, icon: Icon, label }) => (
+              <button
+                key={id}
+                onClick={() => setActiveMenu(id)}
+                className={`w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm transition-all ${
+                  activeMenu === id
+                    ? 'bg-blue-50 text-blue-700 font-semibold'
+                    : 'text-gray-600 hover:bg-gray-50 hover:text-gray-900'
+                }`}
+              >
+                <Icon size={16} className={activeMenu === id ? 'text-blue-600' : 'text-gray-400'} />
+                {label}
+                {id === 'homework' && (
+                  <span className="ml-auto w-5 h-5 bg-red-500 text-white rounded-full text-[10px] font-bold flex items-center justify-center">2</span>
+                )}
+              </button>
+            ))}
+
+            <div className="pt-2">
+              <p className="px-2 py-1.5 text-[10px] font-semibold text-gray-400 uppercase tracking-widest">Hỗ trợ</p>
+              <button className="w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm text-gray-600 hover:bg-gray-50 hover:text-gray-900">
+                <Settings size={16} className="text-gray-400" />
+                Cài đặt tài khoản
+              </button>
+              <button className="w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm text-gray-600 hover:bg-gray-50 hover:text-gray-900">
+                <Info size={16} className="text-gray-400" />
+                Trợ giúp & hỗ trợ
+              </button>
+            </div>
+
+            {/* Pilot project stats widget */}
+            <div className="mt-4 p-3 bg-gradient-to-br from-blue-50 to-indigo-50 border border-blue-100 rounded-xl">
+              <div className="flex items-center gap-1.5 text-blue-800 font-bold text-[11px] mb-1">
+                <ShieldCheck size={13} className="text-blue-600" />
+                Thí điểm An Toàn Học Đường
+              </div>
+              <p className="text-[10px] text-blue-600 leading-tight">
+                Triển khai từ 20/10/2026: <strong>47</strong> lượt quét mã · <strong>83%</strong> học sinh an tâm hơn khi dùng cổng học liệu.
+              </p>
+            </div>
+          </nav>
+
+          {/* Footer secret trigger */}
+          <div className="px-4 pb-4 pt-2 border-t border-gray-100 mt-auto">
+            <div className="flex items-center justify-between">
+              <div className="relative">
+                <button
+                  onMouseDown={startHold}
+                  onMouseUp={cancelHold}
+                  onTouchStart={startHold}
+                  onTouchEnd={cancelHold}
+                  onMouseEnter={() => setShowTooltip(true)}
+                  onMouseLeave={() => { setShowTooltip(false); cancelHold() }}
+                  className="text-[10px] text-gray-300 hover:text-gray-400 select-none cursor-default relative"
+                >
+                  v2.0.1
+                  {isHolding && (
+                    <span className="absolute -inset-1 rounded-full border-2 border-blue-400 animate-ping" />
+                  )}
+                  {holdProgress > 0 && (
+                    <span
+                      className="absolute bottom-0 left-0 h-0.5 bg-blue-500 rounded-full transition-all"
+                      style={{ width: `${holdProgress}%` }}
+                    />
+                  )}
+                </button>
+                {showTooltip && (
+                  <div className="absolute bottom-6 left-0 bg-gray-800 text-white text-[10px] px-2 py-1 rounded whitespace-nowrap z-50 shadow-lg">
+                    Hold 3s to report secretly
+                    <div className="absolute top-full left-2 border-4 border-transparent border-t-gray-800" />
+                  </div>
+                )}
+              </div>
+              <button className="flex items-center gap-1 text-[11px] text-gray-400 hover:text-red-500 transition-colors">
+                <LogOut size={12} />
+                Đăng xuất
+              </button>
+            </div>
+          </div>
+        </aside>
+
+        {/* ── MAIN CONTENT ── */}
+        <main className="flex-1 overflow-y-auto p-6">
+          {/* Welcome banner */}
+          <div className="bg-gradient-to-r from-blue-600 via-blue-700 to-indigo-700 rounded-2xl p-6 mb-6 relative overflow-hidden shadow-md">
+            <div className="absolute inset-0 opacity-10">
+              <div className="absolute -top-8 -right-8 w-48 h-48 rounded-full bg-white" />
+              <div className="absolute -bottom-12 -left-6 w-36 h-36 rounded-full bg-white" />
+            </div>
+            <div className="relative flex flex-col md:flex-row md:items-center justify-between gap-4">
+              <div>
+                <p className="text-blue-200 text-sm font-medium">Thứ Năm, 05 tháng 11 năm 2026</p>
+                <h1 className="text-white text-2xl font-bold mt-1">Chào buổi tối, Nguyễn Văn An! 👋</h1>
+                <p className="text-blue-200 text-sm mt-1 max-w-md">
+                  Bạn có <span className="text-white font-semibold">2 bài tập chưa nộp</span> cần hoàn thành hôm nay. Hãy cố lên!
+                </p>
+              </div>
+
+              {/* Pitch Demo Trigger Button */}
+              <div className="flex flex-col sm:flex-row items-start sm:items-center gap-2">
+                <button
+                  onClick={onOpenABModal}
+                  className="px-3.5 py-2 bg-white/15 hover:bg-white/25 border border-white/30 text-white rounded-xl text-xs font-bold transition-all flex items-center gap-1.5 shadow-sm"
+                >
+                  <Scale size={14} />
+                  Demo Hùng biện A/B (Cho BGK)
+                </button>
+                <button
+                  onClick={onTriggerSecret}
+                  className="px-3.5 py-2 bg-white text-blue-700 hover:bg-blue-50 rounded-xl text-xs font-bold transition-all shadow-sm"
+                >
+                  Nộp bài tập Toán 11 →
+                </button>
+              </div>
+            </div>
+          </div>
+
+          {/* Stat cards */}
+          <div className="grid grid-cols-3 gap-4 mb-6">
+            {[
+              { label: 'Chuyên cần', value: '98.5%', sub: 'Xuất sắc', icon: CheckCircle2, color: 'text-emerald-600', bg: 'bg-emerald-50', ring: 'ring-emerald-100' },
+              { label: 'Bài đã nộp', value: '14/16', sub: '2 bài chờ nộp', icon: FileText, color: 'text-blue-600', bg: 'bg-blue-50', ring: 'ring-blue-100' },
+              { label: 'Hạnh kiểm', value: 'Tốt', sub: 'Học kỳ I - 2026', icon: Award, color: 'text-violet-600', bg: 'bg-violet-50', ring: 'ring-violet-100' },
+            ].map(({ label, value, sub, icon: Icon, color, bg, ring }) => (
+              <div key={label} className={`bg-white rounded-xl p-5 shadow-sm border border-gray-100 ring-1 ${ring} flex items-center gap-4`}>
+                <div className={`w-12 h-12 ${bg} rounded-xl flex items-center justify-center shrink-0`}>
+                  <Icon size={22} className={color} />
+                </div>
+                <div>
+                  <p className="text-xs text-gray-500 font-medium">{label}</p>
+                  <p className={`text-xl font-extrabold ${color} leading-tight`}>{value}</p>
+                  <p className="text-[11px] text-gray-400">{sub}</p>
+                </div>
+              </div>
+            ))}
+          </div>
+
+          {/* Assignments section */}
+          <div className="bg-white rounded-xl shadow-sm border border-gray-100 overflow-hidden">
+            <div className="flex items-center justify-between px-5 py-4 border-b border-gray-100">
+              <div className="flex items-center gap-2">
+                <ClipboardList size={18} className="text-blue-600" />
+                <h2 className="font-bold text-gray-800">Bài tập cần hoàn thành</h2>
+                <span className="ml-1 w-5 h-5 bg-red-500 text-white rounded-full text-[10px] font-bold flex items-center justify-center">2</span>
+              </div>
+              <button className="text-xs text-blue-600 font-semibold hover:underline">Xem tất cả →</button>
+            </div>
+
+            <div className="divide-y divide-gray-50">
+              {ASSIGNMENTS.map(a => (
+                <div key={a.id} className={`flex items-center gap-4 px-5 py-4 hover:bg-gray-50 transition-colors border-l-4 ${subjectBorder[a.color]}`}>
+                  <div className={`w-10 h-10 ${subjectColor[a.color]} rounded-xl flex items-center justify-center shrink-0 shadow-sm`}>
+                    <BookOpen size={16} className="text-white" />
+                  </div>
+                  <div className="flex-1 min-w-0">
+                    <div className="flex items-center gap-2">
+                      <p className="text-xs font-semibold text-gray-500">{a.subject}</p>
+                      {a.urgent && <span className="px-1.5 py-0.5 bg-red-100 text-red-600 text-[10px] font-bold rounded-full">HÔM NAY</span>}
+                    </div>
+                    <p className="text-sm font-semibold text-gray-800 truncate">{a.title}</p>
+                    <div className="flex items-center gap-3 mt-1">
+                      <span className="flex items-center gap-1 text-[11px] text-gray-400">
+                        <Clock size={10} /> {a.due}
+                      </span>
+                      <span className="text-[11px] text-gray-400">· {a.teacher}</span>
+                    </div>
+                    {a.progress > 0 && (
+                      <div className="mt-2 w-40 h-1.5 bg-gray-100 rounded-full overflow-hidden">
+                        <div className="h-full bg-blue-500 rounded-full" style={{ width: `${a.progress}%` }} />
+                      </div>
+                    )}
+                  </div>
+                  <button
+                    onClick={onTriggerSecret}
+                    className="shrink-0 px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold rounded-lg shadow-sm transition-colors flex items-center gap-1.5"
+                  >
+                    <Upload size={12} />
+                    Nộp bài
+                  </button>
+                </div>
+              ))}
+            </div>
+          </div>
+
+          {/* Quick schedule & Recent scores */}
+          <div className="mt-4 grid grid-cols-2 gap-4">
+            <div className="bg-white rounded-xl shadow-sm border border-gray-100 p-5">
+              <div className="flex items-center gap-2 mb-4">
+                <Calendar size={16} className="text-blue-600" />
+                <h3 className="font-bold text-sm text-gray-800">Lịch học hôm nay</h3>
+              </div>
+              {[
+                { time: '07:00–08:40', subject: 'Toán học 11', room: 'P.201', status: 'done' },
+                { time: '08:50–10:30', subject: 'Vật lý 11', room: 'Lab.1', status: 'done' },
+                { time: '13:00–14:40', subject: 'Tiếng Anh', room: 'P.303', status: 'now' },
+                { time: '14:50–16:30', subject: 'Hóa học 11', room: 'Lab.2', status: 'upcoming' },
+              ].map(({ time, subject, room, status }) => (
+                <div key={time} className="flex items-center gap-3 py-2.5 border-b border-gray-50 last:border-0">
+                  <div className={`w-2 h-2 rounded-full shrink-0 ${status === 'done' ? 'bg-gray-300' : status === 'now' ? 'bg-green-500 ring-2 ring-green-200' : 'bg-blue-400'}`} />
+                  <div className="flex-1">
+                    <p className={`text-xs font-semibold ${status === 'done' ? 'text-gray-400' : 'text-gray-800'}`}>{subject}</p>
+                    <p className="text-[10px] text-gray-400">{time} · {room}</p>
+                  </div>
+                  {status === 'now' && <span className="text-[10px] font-bold text-green-600 bg-green-50 px-1.5 py-0.5 rounded-full">Đang học</span>}
+                </div>
+              ))}
+            </div>
+
+            <div className="bg-white rounded-xl shadow-sm border border-gray-100 p-5">
+              <div className="flex items-center gap-2 mb-4">
+                <TrendingUp size={16} className="text-blue-600" />
+                <h3 className="font-bold text-sm text-gray-800">Điểm số gần nhất</h3>
+              </div>
+              {[
+                { subject: 'Toán học', score: 8.5, type: 'GKI' },
+                { subject: 'Ngữ văn', score: 7.0, type: 'Miệng' },
+                { subject: 'Vật lý', score: 9.0, type: 'Thực hành' },
+                { subject: 'Tiếng Anh', score: 8.0, type: 'GKI' },
+              ].map(({ subject, score, type }) => (
+                <div key={subject} className="flex items-center gap-3 py-2.5 border-b border-gray-50 last:border-0">
+                  <div className="flex-1">
+                    <p className="text-xs font-semibold text-gray-800">{subject}</p>
+                    <p className="text-[10px] text-gray-400">Kiểm tra {type}</p>
+                  </div>
+                  <span className={`text-sm font-extrabold ${score >= 8.5 ? 'text-emerald-600' : score >= 7 ? 'text-blue-600' : 'text-orange-600'}`}>
+                    {score.toFixed(1)}
+                  </span>
+                </div>
+              ))}
+            </div>
+          </div>
+        </main>
+      </div>
+    </div>
+  )
+}
+
+// ─────────────────────────────────────────────
+// VIEW 2 — SECRET REPORT FORM (Inside K12Online)
+// ─────────────────────────────────────────────
+function SecretReportForm({ onBack }: { onBack: () => void }) {
+  const [isPanic, setIsPanic] = useState(false)
+  const [reportText, setReportText] = useState('')
+  const [isRecording, setIsRecording] = useState(false)
+  const [recordSecs, setRecordSecs] = useState(0)
+  const [hasVoice, setHasVoice] = useState(false)
+  const [contactInfo, setContactInfo] = useState('')
+  const [isSubmitting, setIsSubmitting] = useState(false)
+  const [submitted, setSubmitted] = useState(false)
+  const [cryptoProgress, setCryptoProgress] = useState(0)
+  const timerRef = useRef<NodeJS.Timeout | null>(null)
+  const [activeMenu] = useState('homework')
+
+  // Keyboard panic: Ctrl+Shift+X
+  useEffect(() => {
+    const handler = (e: KeyboardEvent) => {
+      if (e.ctrlKey && e.shiftKey && e.key.toLowerCase() === 'x') {
+        e.preventDefault()
+        setIsPanic(p => !p)
+      }
+    }
+    window.addEventListener('keydown', handler)
+    return () => window.removeEventListener('keydown', handler)
+  }, [])
+
+  const toggleRecord = () => {
     if (isRecording) {
+      if (timerRef.current) clearInterval(timerRef.current)
       setIsRecording(false)
-      if (recordTimerRef.current) clearInterval(recordTimerRef.current)
-      setHasVoiceRecorded(true)
+      setHasVoice(true)
     } else {
       setIsRecording(true)
-      setRecordSeconds(0)
-      recordTimerRef.current = setInterval(() => {
-        setRecordSeconds((s) => {
+      setRecordSecs(0)
+      timerRef.current = setInterval(() => {
+        setRecordSecs(s => {
           if (s >= 19) {
             setIsRecording(false)
-            if (recordTimerRef.current) clearInterval(recordTimerRef.current)
-            setHasVoiceRecorded(true)
+            if (timerRef.current) clearInterval(timerRef.current)
+            setHasVoice(true)
             return 20
           }
           return s + 1
@@ -272,940 +862,1002 @@ export default function MasterShowcasePage() {
     }
   }
 
-  // ==========================================
-  // LOGIC: SUBMIT REPORT
-  // ==========================================
-  const handleMockSubmit = () => {
-    setIsSubmittingReport(true)
-    setTimeout(() => {
-      setIsSubmittingReport(false)
-      setSubmitSuccess(true)
-      setTimeout(() => {
-        setSubmitSuccess(false)
-        setActiveView('dashboard')
-      }, 1500)
-    }, 1200)
+  const handleSubmit = () => {
+    setIsSubmitting(true)
+    setCryptoProgress(10)
+    const intv = setInterval(() => {
+      setCryptoProgress(p => {
+        if (p >= 90) {
+          clearInterval(intv)
+          setTimeout(() => {
+            setIsSubmitting(false)
+            setSubmitted(true)
+            setCryptoProgress(0)
+          }, 300)
+          return 100
+        }
+        return p + 25
+      })
+    }, 250)
+  }
+
+  const menuItems = [
+    { id: 'overview', icon: Home, label: 'Tổng quan' },
+    { id: 'schedule', icon: Calendar, label: 'Lịch học' },
+    { id: 'quiz', icon: ClipboardList, label: 'Bài kiểm tra' },
+    { id: 'homework', icon: FileText, label: 'Bài tập về nhà' },
+    { id: 'library', icon: BookOpen, label: 'Học liệu số' },
+    { id: 'results', icon: Award, label: 'Kết quả học tập' },
+  ]
+
+  return (
+    <div className="flex flex-col h-screen bg-gray-50">
+      {/* Same header */}
+      <header className="h-16 bg-white border-b border-gray-200 flex items-center px-4 shrink-0 z-20 shadow-sm">
+        <div className="flex items-center gap-3 w-64 shrink-0">
+          <div className="flex items-center gap-2">
+            <div className="w-8 h-8 rounded-lg bg-gradient-to-br from-blue-600 to-blue-700 flex items-center justify-center shadow-sm">
+              <GraduationCap size={16} className="text-white" />
+            </div>
+            <div>
+              <div className="text-sm font-extrabold text-blue-700 tracking-wide leading-none">K12Online</div>
+              <div className="text-[10px] text-gray-400 leading-none mt-0.5">Cổng Học Liệu Thông Minh</div>
+            </div>
+          </div>
+        </div>
+        <div className="flex-1 max-w-md mx-auto">
+          <div className="text-sm font-semibold text-gray-700 flex items-center gap-2">
+            <span className="text-gray-400">Bài tập về nhà</span>
+            <ChevronRight size={14} className="text-gray-300" />
+            <span>Nộp bài Toán học 11</span>
+          </div>
+        </div>
+        <div className="flex items-center gap-1 ml-4">
+          <button className="relative w-9 h-9 flex items-center justify-center rounded-full hover:bg-gray-100 text-gray-500">
+            <Bell size={18} />
+            <span className="absolute top-1.5 right-1.5 w-2 h-2 bg-red-500 rounded-full border border-white" />
+          </button>
+          <button className="w-9 h-9 flex items-center justify-center rounded-full hover:bg-gray-100 text-gray-500">
+            <MessageSquare size={18} />
+          </button>
+          <div className="w-px h-6 bg-gray-200 mx-1" />
+          <div className="flex items-center gap-2 cursor-pointer hover:bg-gray-50 rounded-lg px-2 py-1">
+            <Avatar name="Nguyễn Văn An" size="sm" />
+            <div className="text-right">
+              <div className="text-xs font-semibold text-gray-800 leading-tight">Nguyễn Văn An</div>
+              <div className="text-[10px] text-gray-400 leading-tight">THPT Dương Văn Thì</div>
+            </div>
+            <ChevronDown size={14} className="text-gray-400" />
+          </div>
+        </div>
+      </header>
+
+      <div className="flex flex-1 overflow-hidden">
+        {/* Same sidebar */}
+        <aside className="w-64 bg-white border-r border-gray-200 flex flex-col shrink-0">
+          <div className="px-4 py-3 border-b border-gray-100">
+            <div className="flex items-center gap-2 p-2.5 rounded-lg bg-blue-50">
+              <div className="w-8 h-8 rounded-md bg-blue-600 flex items-center justify-center shrink-0">
+                <span className="text-white text-xs font-bold">DVT</span>
+              </div>
+              <div>
+                <div className="text-xs font-semibold text-gray-800 leading-tight">THPT Dương Văn Thì</div>
+                <div className="text-[10px] text-blue-600 leading-tight">Lớp 11A1 · Năm học 2025-2026</div>
+              </div>
+            </div>
+          </div>
+          <nav className="flex-1 px-3 py-3 space-y-0.5">
+            {menuItems.map(({ id, icon: Icon, label }) => (
+              <button
+                key={id}
+                className={`w-full flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm transition-all ${
+                  activeMenu === id
+                    ? 'bg-blue-50 text-blue-700 font-semibold'
+                    : 'text-gray-600 hover:bg-gray-50 hover:text-gray-900'
+                }`}
+              >
+                <Icon size={16} className={activeMenu === id ? 'text-blue-600' : 'text-gray-400'} />
+                {label}
+                {id === 'homework' && (
+                  <span className="ml-auto w-5 h-5 bg-red-500 text-white rounded-full text-[10px] font-bold flex items-center justify-center">2</span>
+                )}
+              </button>
+            ))}
+          </nav>
+          <div className="px-4 pb-4 pt-2 border-t border-gray-100 mt-auto">
+            <div className="flex items-center justify-between">
+              <span className="text-[10px] text-gray-300 select-none">v2.0.1</span>
+              <button onClick={onBack} className="text-xs text-blue-600 font-semibold hover:underline">
+                Quay lại K12
+              </button>
+            </div>
+          </div>
+        </aside>
+
+        {/* MAIN: either form or panic screen */}
+        <main className="flex-1 overflow-y-auto p-6">
+          {!isPanic ? (
+            submitted ? (
+              /* Success state */
+              <div className="max-w-2xl mx-auto mt-12 text-center bg-white p-8 rounded-2xl border border-gray-200 shadow-sm animate-in fade-in zoom-in-95 duration-200">
+                <div className="w-16 h-16 bg-emerald-100 rounded-full flex items-center justify-center mx-auto mb-4 text-emerald-600">
+                  <CheckCircle2 size={36} />
+                </div>
+                <h2 className="text-xl font-bold text-gray-800 mb-2">Đã Gửi Báo Cáo Bảo Mật Thành Công</h2>
+                <p className="text-gray-500 text-sm mb-1">
+                  Dữ liệu đã được mã hóa <strong>AES-256-GCM</strong> và giấu tàng hình vào tệp ảnh bằng kỹ thuật <strong>LSB Steganography</strong>.
+                </p>
+                <p className="text-gray-500 text-sm mb-5">
+                  Thầy cô phụ trách sẽ tiếp nhận theo quy trình <strong>Observe Mode</strong> và chỉ can thiệp an toàn theo thang độ lộ.
+                </p>
+                <div className="inline-flex items-center gap-2 px-4 py-2 bg-blue-50 border border-blue-200 rounded-xl text-xs text-blue-800 font-mono mb-6">
+                  <Lock size={13} />
+                  Mã hồ sơ bảo mật: <span className="font-bold text-blue-900">RPT-2026-042</span>
+                </div>
+                <div>
+                  <button
+                    onClick={() => { setSubmitted(false); setReportText(''); setHasVoice(false); setContactInfo(''); onBack() }}
+                    className="px-6 py-2.5 bg-blue-600 text-white rounded-xl text-xs font-bold hover:bg-blue-700 shadow-sm transition-colors"
+                  >
+                    Hoàn tất & Quay về Trang chủ
+                  </button>
+                </div>
+              </div>
+            ) : (
+              /* Secret form */
+              <div className="max-w-2xl mx-auto">
+                {/* Breadcrumb */}
+                <div className="flex items-center gap-1.5 text-xs text-gray-400 mb-5">
+                  <span>Bài tập về nhà</span>
+                  <ChevronRight size={12} />
+                  <span className="text-gray-600 font-medium">Nộp bài: Cấp số cộng và Cấp số nhân</span>
+                </div>
+
+                <div className="bg-white rounded-xl shadow-sm border border-gray-200 overflow-hidden">
+                  {/* Card header disguised */}
+                  <div className="px-6 py-5 border-b border-gray-100 bg-gradient-to-r from-blue-600 to-indigo-600">
+                    <div className="flex items-center justify-between">
+                      <div>
+                        <div className="flex items-center gap-2 mb-1">
+                          <Lock size={14} className="text-blue-200" />
+                          <span className="text-blue-200 text-xs font-medium">Bảo mật AES-256-GCM · Zero-Knowledge Client-Side</span>
+                        </div>
+                        <h2 className="text-white text-lg font-bold">Nộp bài tập: Cấp số cộng (Bảo mật AES-256)</h2>
+                        <p className="text-blue-200 text-xs mt-1">Thầy Nguyễn Thành Long · Hạn: Hôm nay, 23:59</p>
+                      </div>
+                      <div className="w-12 h-12 rounded-xl bg-white/10 flex items-center justify-center">
+                        <Shield size={24} className="text-white" />
+                      </div>
+                    </div>
+                  </div>
+
+                  <div className="px-6 py-6 space-y-5">
+                    {/* Text area */}
+                    <div>
+                      <label className="block text-xs font-semibold text-gray-700 mb-2 flex items-center gap-1.5">
+                        <PenLine size={12} />
+                        Mô tả sự việc <span className="text-gray-400 font-normal">(Dữ liệu sẽ được mã hóa và giấu tàng hình)</span>
+                      </label>
+                      <textarea
+                        value={reportText}
+                        onChange={e => setReportText(e.target.value)}
+                        rows={5}
+                        placeholder="Mô tả sự việc cần bảo vệ... (Dữ liệu sẽ được giấu tàng hình vào ảnh bằng kỹ thuật LSB Steganography)"
+                        className="w-full px-4 py-3 text-sm bg-gray-50 border border-gray-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 focus:bg-white placeholder:text-gray-400 resize-none leading-relaxed"
+                      />
+                      <div className="flex items-center justify-between mt-1.5">
+                        <p className="text-[10px] text-gray-400 flex items-center gap-1">
+                          <Lock size={9} />
+                          Chỉ PhoBERT AI của trường đọc được sau khi giải mã
+                        </p>
+                        <span className="text-[10px] text-gray-400">{reportText.length}/2000</span>
+                      </div>
+                    </div>
+
+                    {/* Upload area */}
+                    <div>
+                      <label className="block text-xs font-semibold text-gray-700 mb-2 flex items-center gap-1.5">
+                        <ImageIcon size={12} />
+                        Đính kèm bằng chứng <span className="text-gray-400 font-normal">(Ảnh bài tập sẽ được nhúng LSB)</span>
+                      </label>
+                      <div className="border-2 border-dashed border-gray-200 rounded-xl p-8 text-center hover:border-blue-400 hover:bg-blue-50/30 transition-colors cursor-pointer group">
+                        <div className="w-12 h-12 rounded-xl bg-gray-100 group-hover:bg-blue-100 flex items-center justify-center mx-auto mb-3 transition-colors">
+                          <Upload size={20} className="text-gray-400 group-hover:text-blue-600" />
+                        </div>
+                        <p className="text-sm font-semibold text-gray-700 mb-1">Kéo thả ảnh bài tập / bằng chứng vào đây</p>
+                        <p className="text-xs text-gray-400">Ảnh sẽ được nhúng LSB Steganography · PNG/JPG, tối đa 5MB</p>
+                        <button className="mt-3 px-4 py-1.5 bg-gray-100 hover:bg-gray-200 text-gray-600 rounded-lg text-xs font-medium">
+                          Chọn file từ máy tính
+                        </button>
+                      </div>
+                    </div>
+
+                    {/* Voice evidence */}
+                    <div>
+                      <label className="block text-xs font-semibold text-gray-700 mb-2 flex items-center gap-1.5">
+                        <Mic size={12} />
+                        Ghi âm bằng chứng giọng nói <span className="text-gray-400 font-normal">(Tối đa 20 giây)</span>
+                      </label>
+                      <div className={`flex items-center gap-3 p-3.5 rounded-xl border transition-colors ${isRecording ? 'bg-red-50 border-red-200' : hasVoice ? 'bg-emerald-50 border-emerald-200' : 'bg-gray-50 border-gray-200'}`}>
+                        <button
+                          onClick={toggleRecord}
+                          className={`w-10 h-10 rounded-full flex items-center justify-center shrink-0 shadow-sm transition-colors ${
+                            isRecording ? 'bg-red-500 hover:bg-red-600 text-white' : hasVoice ? 'bg-emerald-500 hover:bg-emerald-600 text-white' : 'bg-gray-200 hover:bg-gray-300 text-gray-600'
+                          }`}
+                        >
+                          {isRecording ? <Square size={14} /> : hasVoice ? <Play size={14} /> : <Mic size={14} />}
+                        </button>
+                        <div className="flex-1">
+                          {isRecording ? (
+                            <>
+                              <p className="text-xs font-semibold text-red-700 flex items-center gap-1.5">
+                                <span className="w-1.5 h-1.5 bg-red-500 rounded-full animate-pulse" />
+                                Đang ghi âm... {recordSecs}s / 20s
+                              </p>
+                              <div className="mt-1.5 h-1.5 bg-red-200 rounded-full overflow-hidden">
+                                <div className="h-full bg-red-500 rounded-full transition-all" style={{ width: `${(recordSecs / 20) * 100}%` }} />
+                              </div>
+                            </>
+                          ) : hasVoice ? (
+                            <p className="text-xs font-semibold text-emerald-700">Đã ghi âm {recordSecs}s — Nhấn để nghe lại</p>
+                          ) : (
+                            <p className="text-xs text-gray-500">Nhấn để bắt đầu ghi âm bằng chứng (tối đa 20s)</p>
+                          )}
+                        </div>
+                        {hasVoice && (
+                          <button onClick={() => { setHasVoice(false); setRecordSecs(0) }} className="text-gray-400 hover:text-red-500">
+                            <X size={14} />
+                          </button>
+                        )}
+                      </div>
+                    </div>
+
+                    {/* Optional contact */}
+                    <div>
+                      <label className="block text-xs font-semibold text-gray-700 mb-2 flex items-center gap-1.5">
+                        <UserCheck size={12} />
+                        Thông tin liên hệ tự nguyện <span className="text-gray-400 font-normal">(Không bắt buộc)</span>
+                      </label>
+                      <input
+                        type="text"
+                        value={contactInfo}
+                        onChange={e => setContactInfo(e.target.value)}
+                        placeholder="Để trống nếu muốn ẩn danh 100% · Nhập nếu đồng ý được GVCN liên hệ bí mật..."
+                        className="w-full px-4 py-2.5 text-sm bg-gray-50 border border-gray-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500 focus:bg-white placeholder:text-gray-400"
+                      />
+                    </div>
+
+                    {/* Info callout */}
+                    <div className="flex items-start gap-3 p-3.5 bg-blue-50 border border-blue-200 rounded-xl">
+                      <Info size={15} className="text-blue-600 shrink-0 mt-0.5" />
+                      <div>
+                        <p className="text-xs font-semibold text-blue-800">Kiến trúc Zero-Knowledge đảm bảo</p>
+                        <p className="text-xs text-blue-600 mt-0.5">
+                          Server nhà trường chỉ nhận ảnh phong cảnh hoặc bài tập đã mã hóa. Ngay cả quản trị viên IT cũng không đọc được nội dung của bạn nếu không có khóa giải mã.
+                        </p>
+                      </div>
+                    </div>
+
+                    {/* Progress bar when submitting */}
+                    {isSubmitting && (
+                      <div className="p-3 bg-blue-50 rounded-xl border border-blue-200 space-y-1.5">
+                        <div className="flex items-center justify-between text-xs text-blue-800 font-semibold">
+                          <span>Đang mã hóa AES-256 & nhúng LSB...</span>
+                          <span>{cryptoProgress}%</span>
+                        </div>
+                        <div className="h-1.5 bg-blue-200 rounded-full overflow-hidden">
+                          <div className="h-full bg-blue-600 rounded-full transition-all duration-200" style={{ width: `${cryptoProgress}%` }} />
+                        </div>
+                      </div>
+                    )}
+
+                    {/* Action buttons */}
+                    <div className="flex flex-col gap-3 pt-2">
+                      <button
+                        onClick={handleSubmit}
+                        disabled={isSubmitting || reportText.trim().length === 0}
+                        className="w-full py-3 bg-blue-600 hover:bg-blue-700 disabled:bg-gray-300 text-white rounded-xl text-sm font-bold shadow-sm transition-colors flex items-center justify-center gap-2"
+                      >
+                        <Lock size={15} />
+                        Gửi nộp bài tập bảo mật (AES-256-GCM + LSB)
+                      </button>
+
+                      {/* PANIC BUTTON */}
+                      <button
+                        onClick={() => setIsPanic(true)}
+                        className="w-full py-3.5 bg-red-600 hover:bg-red-700 text-white rounded-xl text-sm font-extrabold shadow-lg transition-colors flex items-center justify-center gap-2 ring-2 ring-red-200 hover:ring-red-300 relative overflow-hidden group"
+                      >
+                        <AlertTriangle size={16} />
+                        KHẨN CẤP / PANIC — Thoát ngay lập tức
+                        <span className="ml-auto text-red-200 text-[11px] font-mono bg-red-700/60 px-2 py-0.5 rounded">Ctrl+Shift+X</span>
+                      </button>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            )
+          ) : (
+            /* PANIC MATH QUIZ SCREEN */
+            <div className="max-w-2xl mx-auto">
+              <div className="flex items-center gap-1.5 text-xs text-gray-400 mb-5">
+                <span>Bài kiểm tra</span>
+                <ChevronRight size={12} />
+                <span className="text-gray-600 font-medium">Kiểm tra giữa kỳ — Toán học 11</span>
+              </div>
+
+              <div className="bg-white rounded-xl shadow-sm border border-gray-200 overflow-hidden">
+                <div className="px-6 py-4 border-b border-gray-100 bg-blue-600 flex items-center justify-between">
+                  <div>
+                    <h2 className="text-white font-bold text-lg">Bài kiểm tra Toán học 11</h2>
+                    <p className="text-blue-200 text-xs">Chương 3: Cấp số cộng và Cấp số nhân · 45 phút</p>
+                  </div>
+                  <div className="text-right">
+                    <p className="text-blue-200 text-[10px] font-medium">THỜI GIAN CÒN LẠI</p>
+                    <p className="text-white font-mono font-bold text-xl">38:45</p>
+                  </div>
+                </div>
+
+                <div className="px-6 py-5 space-y-6">
+                  <div className="p-5 border border-gray-100 rounded-xl bg-gray-50 space-y-3">
+                    <div className="flex items-start gap-2">
+                      <span className="shrink-0 w-7 h-7 bg-blue-600 text-white rounded-full text-sm font-bold flex items-center justify-center">1</span>
+                      <p className="text-sm font-semibold text-gray-800 leading-relaxed pt-0.5">
+                        Tính tổng 10 số hạng đầu tiên của cấp số cộng: u₁ = 3, công sai d = 4.
+                      </p>
+                    </div>
+                    <div className="grid grid-cols-2 gap-2 pl-9">
+                      {['A. S₁₀ = 210', 'B. S₁₀ = 220', 'C. S₁₀ = 198', 'D. S₁₀ = 240'].map((opt, i) => (
+                        <label key={opt} className="flex items-center gap-2.5 p-3 rounded-lg border border-gray-200 hover:border-blue-400 hover:bg-blue-50 cursor-pointer text-sm text-gray-700 transition-colors">
+                          <input type="radio" name="q1" defaultChecked={i === 0} className="accent-blue-600" />
+                          {opt}
+                        </label>
+                      ))}
+                    </div>
+                  </div>
+
+                  <div className="p-5 border border-gray-100 rounded-xl bg-gray-50 space-y-3">
+                    <div className="flex items-start gap-2">
+                      <span className="shrink-0 w-7 h-7 bg-blue-600 text-white rounded-full text-sm font-bold flex items-center justify-center">2</span>
+                      <p className="text-sm font-semibold text-gray-800 leading-relaxed pt-0.5">
+                        Cho cấp số nhân: q₁ = 2, công bội q = 3. Tính số hạng thứ 5.
+                      </p>
+                    </div>
+                    <div className="grid grid-cols-2 gap-2 pl-9">
+                      {['A. u₅ = 162', 'B. u₅ = 486', 'C. u₅ = 54', 'D. u₅ = 243'].map((opt) => (
+                        <label key={opt} className="flex items-center gap-2.5 p-3 rounded-lg border border-gray-200 hover:border-blue-400 hover:bg-blue-50 cursor-pointer text-sm text-gray-700 transition-colors">
+                          <input type="radio" name="q2" className="accent-blue-600" />
+                          {opt}
+                        </label>
+                      ))}
+                    </div>
+                  </div>
+
+                  <div className="flex justify-between items-center pt-2">
+                    <button onClick={() => setIsPanic(false)} className="px-4 py-2 border border-gray-200 text-gray-600 rounded-lg text-xs font-semibold hover:bg-gray-50">
+                      ← Quay lại
+                    </button>
+                    <button className="px-6 py-2.5 bg-blue-600 hover:bg-blue-700 text-white rounded-lg text-xs font-bold shadow-sm">
+                      Nộp bài & Kết thúc →
+                    </button>
+                  </div>
+                </div>
+              </div>
+            </div>
+          )}
+        </main>
+      </div>
+    </div>
+  )
+}
+
+// ─────────────────────────────────────────────
+// VIEW 3 — AI TEACHER SOC DASHBOARD (DARK)
+// ─────────────────────────────────────────────
+function TeacherDashboard({ onOpenPolicyModal }: { onOpenPolicyModal: () => void }) {
+  const [selectedId, setSelectedId] = useState('RPT-2024-041')
+  const [isPlayingAudio, setIsPlayingAudio] = useState(false)
+  
+  // Real-time SLA Countdowns (in seconds)
+  const [slaTimers, setSlaTimers] = useState<Record<string, number>>({
+    'RPT-2024-041': 75000,
+    'RPT-2024-040': 158400,
+    'RPT-2024-039': 160000,
+  })
+
+  // Per-incident status & exposure level selection
+  const [incidentMeta, setIncidentMeta] = useState<Record<string, { status: IncidentStatus; exposure: number }>>({
+    'RPT-2024-041': { status: 'pending', exposure: 0 },
+    'RPT-2024-040': { status: 'pending', exposure: 1 },
+    'RPT-2024-039': { status: 'monitoring', exposure: 1 },
+  })
+
+  // SLA countdown timer
+  useEffect(() => {
+    const intv = setInterval(() => {
+      setSlaTimers(prev => {
+        const next = { ...prev }
+        for (const k in next) {
+          if (next[k] > 0) next[k] -= 1
+        }
+        return next
+      })
+    }, 1000)
+    return () => clearInterval(intv)
+  }, [])
+
+  const formatSla = (secs: number) => {
+    const h = Math.floor(secs / 3600)
+    const m = Math.floor((secs % 3600) / 60)
+    const s = secs % 60
+    return `${h}h ${m < 10 ? '0' : ''}${m}m ${s < 10 ? '0' : ''}${s}s`
+  }
+
+  const selected = INCIDENTS.find(i => i.id === selectedId) ?? INCIDENTS[0]
+  const currentMeta = incidentMeta[selected.id] ?? { status: 'pending', exposure: selected.defaultExposure }
+  const currentExposureObj = EXPOSURE_LEVELS[currentMeta.exposure] ?? EXPOSURE_LEVELS[0]
+
+  const setStatus = (id: string, status: IncidentStatus) => {
+    setIncidentMeta(prev => ({
+      ...prev,
+      [id]: { ...(prev[id] ?? { status: 'pending', exposure: 0 }), status },
+    }))
+  }
+
+  const setExposure = (id: string, exp: number) => {
+    setIncidentMeta(prev => ({
+      ...prev,
+      [id]: { ...(prev[id] ?? { status: 'pending', exposure: 0 }), exposure: exp },
+    }))
+  }
+
+  const levelColor: Record<number, { badge: string; dot: string; row: string }> = {
+    4: { badge: 'bg-red-500/20 text-red-400 border-red-500/30', dot: 'bg-red-500', row: 'border-l-red-500' },
+    3: { badge: 'bg-orange-500/20 text-orange-400 border-orange-500/30', dot: 'bg-orange-500', row: 'border-l-orange-500' },
+    2: { badge: 'bg-yellow-500/20 text-yellow-400 border-yellow-500/30', dot: 'bg-yellow-500', row: 'border-l-yellow-400' },
+    1: { badge: 'bg-blue-500/20 text-blue-400 border-blue-500/30', dot: 'bg-blue-500', row: 'border-l-blue-500' },
+  }
+
+  const heatColor: Record<string, string> = {
+    critical: 'bg-red-500/80 text-white',
+    high: 'bg-orange-500/80 text-white',
+    medium: 'bg-yellow-500/60 text-slate-100',
+    low: 'bg-blue-500/40 text-slate-200',
+    safe: 'bg-emerald-500/40 text-slate-200',
   }
 
   return (
-    <div className="min-h-screen bg-slate-900 font-sans text-slate-100 flex flex-col selection:bg-blue-600 selection:text-white">
-      {/* ============================================================== */}
-      {/* TOP FLOATING DEMO CONTROL TOOLBAR (PRESENTATION MODE)        */}
-      {/* ============================================================== */}
-      <nav className="sticky top-0 z-50 bg-slate-950/95 backdrop-blur-md border-b border-slate-800 px-4 py-2.5">
-        <div className="max-w-7xl mx-auto flex flex-wrap items-center justify-between gap-3">
-          <div className="flex items-center gap-2.5">
-            <div className="w-8 h-8 rounded-lg bg-gradient-to-tr from-blue-600 to-indigo-500 flex items-center justify-center font-black text-white shadow-md">
-              S2
-            </div>
-            <div>
-              <div className="flex items-center gap-2">
-                <span className="font-extrabold text-sm text-white tracking-wide">
-                  STEG-SHIELD 2.0
-                </span>
-                <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-blue-500/20 text-blue-400 border border-blue-500/30 uppercase">
-                  Data for Life 2026 Top 30
-                </span>
-              </div>
-              <p className="text-[11px] text-slate-400">
-                Two-Faced Architecture • Zero-Knowledge • PhoBERT XAI
-              </p>
-            </div>
+    <div className="flex flex-col h-screen bg-slate-900 text-slate-100">
+      {/* ── DARK HEADER ── */}
+      <header className="h-16 bg-slate-950 border-b border-slate-800 flex items-center px-5 shrink-0 z-20">
+        <div className="flex items-center gap-3">
+          <div className="w-8 h-8 rounded-lg bg-gradient-to-br from-blue-600 to-indigo-700 flex items-center justify-center shadow-lg">
+            <Shield size={16} className="text-white" />
           </div>
-
-          {/* VIEW SWITCHER BUTTONS */}
-          <div className="flex items-center gap-1.5 bg-slate-900 p-1 rounded-xl border border-slate-800">
-            <button
-              onClick={() => { setActiveView('decoy'); setIsPanicActive(false) }}
-              className={`flex items-center gap-2 px-3.5 py-1.5 rounded-lg text-xs font-semibold transition-all ${
-                activeView === 'decoy'
-                  ? 'bg-blue-600 text-white shadow-sm'
-                  : 'text-slate-400 hover:text-white hover:bg-slate-800'
-              }`}
-            >
-              <GraduationCap size={15} />
-              <span>1. K12Online (Ngụy trang)</span>
-            </button>
-
-            <button
-              onClick={() => { setActiveView('secret'); setIsPanicActive(false) }}
-              className={`flex items-center gap-2 px-3.5 py-1.5 rounded-lg text-xs font-semibold transition-all ${
-                activeView === 'secret'
-                  ? 'bg-amber-600 text-white shadow-sm'
-                  : 'text-slate-400 hover:text-white hover:bg-slate-800'
-              }`}
-            >
-              <Lock size={14} />
-              <span>2. Form Báo Cáo Ẩn</span>
-            </button>
-
-            <button
-              onClick={() => { setActiveView('dashboard'); setIsPanicActive(false) }}
-              className={`flex items-center gap-2 px-3.5 py-1.5 rounded-lg text-xs font-semibold transition-all ${
-                activeView === 'dashboard'
-                  ? 'bg-emerald-600 text-white shadow-sm'
-                  : 'text-slate-400 hover:text-white hover:bg-slate-800'
-              }`}
-            >
-              <ShieldAlert size={14} />
-              <span>3. AI Teacher Dashboard</span>
-            </button>
-          </div>
-
-          {/* QUICK ACTIONS */}
-          <div className="flex items-center gap-2">
-            <button
-              onClick={triggerPanic}
-              className={`px-3 py-1.5 rounded-lg text-xs font-bold transition flex items-center gap-1.5 border ${
-                isPanicActive
-                  ? 'bg-red-600 text-white border-red-500 animate-pulse'
-                  : 'bg-red-500/10 text-red-400 border-red-500/30 hover:bg-red-500/20'
-              }`}
-              title="Phím tắt: Ctrl+Shift+X"
-            >
-              <AlertTriangle size={14} />
-              {isPanicActive ? 'Đang Thoát Hiểm (Thoát)' : 'Thử Panic Mode'}
-            </button>
-
-            <Link
-              href="/onboarding"
-              className="text-xs text-slate-400 hover:text-white px-2.5 py-1.5 rounded-lg hover:bg-slate-800 transition flex items-center gap-1"
-            >
-              <span>Onboarding QR</span>
-              <ArrowUpRight size={13} />
-            </Link>
+          <div>
+            <div className="text-sm font-extrabold text-white leading-none">K12Online Admin SOC</div>
+            <div className="text-[10px] text-slate-400 leading-none mt-0.5">Phân hệ STEG-SHIELD AI · Giám sát & Điều phối sớm</div>
           </div>
         </div>
-      </nav>
 
-      {/* ============================================================== */}
-      {/* PANIC MODE OVERLAY SCREEN (<0.1s INSTANT CAMOUFLAGE)           */}
-      {/* ============================================================== */}
-      <AnimatePresence>
-        {isPanicActive && (
-          <motion.div
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            exit={{ opacity: 0 }}
-            transition={{ duration: 0.08 }}
-            className="fixed inset-0 z-[100] bg-white text-slate-900 overflow-y-auto"
+        <div className="ml-6 flex items-center gap-1 bg-emerald-500/10 border border-emerald-500/30 px-3 py-1.5 rounded-full">
+          <span className="w-1.5 h-1.5 bg-emerald-400 rounded-full animate-pulse" />
+          <span className="text-[11px] font-semibold text-emerald-400">PhoBERT v4 AI — Online (CUDA) · Macro F1: 0.812</span>
+        </div>
+
+        <div className="ml-auto flex items-center gap-3">
+          {/* Policy modal button */}
+          <button
+            onClick={onOpenPolicyModal}
+            className="flex items-center gap-1.5 px-3 py-1.5 bg-slate-800 hover:bg-slate-700 border border-slate-700 rounded-lg text-[11px] font-semibold text-slate-300 transition-colors"
           >
-            {/* Header K12Online thi cử giả */}
-            <div className="bg-blue-700 text-white px-6 py-3.5 flex items-center justify-between shadow-md">
-              <div className="flex items-center gap-3">
-                <div className="w-9 h-9 bg-white text-blue-700 rounded-lg flex items-center justify-center font-black text-lg">
-                  K12
+            <Scale size={13} className="text-emerald-400" />
+            Chính sách NĐ 13/2023
+          </button>
+
+          <div className="flex items-center gap-1.5 px-3 py-1.5 bg-red-500/10 border border-red-500/30 rounded-full">
+            <AlertTriangle size={12} className="text-red-400" />
+            <span className="text-[11px] font-semibold text-red-400">3 vụ trong danh sách</span>
+          </div>
+
+          <button className="relative w-9 h-9 flex items-center justify-center rounded-full hover:bg-slate-800 text-slate-400">
+            <Bell size={18} />
+            <span className="absolute top-1.5 right-1.5 w-2 h-2 bg-red-500 rounded-full border border-slate-950" />
+          </button>
+          <Avatar name="GVCN Tổ Tư Vấn" size="sm" />
+        </div>
+      </header>
+
+      {/* ── BODY ── */}
+      <div className="flex flex-1 overflow-hidden">
+        {/* ── LEFT: Sidebar nav + 3-Tier Alert + Heatmap ── */}
+        <aside className="w-80 bg-slate-950/70 border-r border-slate-800 flex flex-col shrink-0 overflow-y-auto">
+          {/* Stats strip */}
+          <div className="grid grid-cols-3 gap-px border-b border-slate-800">
+            {[
+              { label: 'Tổng vụ', value: '41', color: 'text-white' },
+              { label: 'Theo dõi', value: '1', color: 'text-blue-400' },
+              { label: 'Chờ can thiệp', value: '2', color: 'text-red-400' },
+            ].map(({ label, value, color }) => (
+              <div key={label} className="p-3 text-center bg-slate-900/50">
+                <p className={`text-lg font-extrabold ${color}`}>{value}</p>
+                <p className="text-[10px] text-slate-500 leading-tight">{label}</p>
+              </div>
+            ))}
+          </div>
+
+          {/* 3-TIER EARLY WARNING SYSTEM */}
+          <div className="p-3.5 border-b border-slate-800 bg-slate-900/40">
+            <div className="flex items-center gap-1.5 mb-2.5">
+              <Zap size={14} className="text-amber-400" />
+              <h3 className="text-xs font-bold text-slate-200 uppercase tracking-wide">3 Tầng Cảnh Báo Sớm</h3>
+            </div>
+            <div className="space-y-2">
+              {/* Tier 1 */}
+              <div className="p-2 bg-slate-950 rounded-lg border border-red-500/30 flex items-start gap-2">
+                <span className="w-2 h-2 rounded-full bg-red-500 mt-1 shrink-0 animate-ping" />
+                <div className="min-w-0">
+                  <div className="flex items-center justify-between">
+                    <p className="text-[11px] font-bold text-red-300">Tầng 1: Điều phối SLA</p>
+                    <span className="text-[9px] text-red-400 font-mono">20h 50m</span>
+                  </div>
+                  <p className="text-[10px] text-slate-400 truncate">RPT-041: Tuýp sắt bãi đất trống</p>
                 </div>
-                <div>
-                  <h2 className="font-bold text-sm tracking-wide">
-                    HỆ THỐNG KIỂM TRA TRỰC TUYẾN — THPT DƯƠNG VĂN THÌ
-                  </h2>
-                  <p className="text-[11px] text-blue-100">
-                    Bài kiểm tra 15 phút: Đại số & Giải tích 11 • Thời gian còn lại: 11:24
-                  </p>
+              </div>
+              {/* Tier 2 */}
+              <div className="p-2 bg-slate-950 rounded-lg border border-amber-500/30 flex items-start gap-2">
+                <span className="w-2 h-2 rounded-full bg-amber-400 mt-1 shrink-0" />
+                <div className="min-w-0">
+                  <div className="flex items-center justify-between">
+                    <p className="text-[11px] font-bold text-amber-300">Tầng 2: Xu hướng Lớp</p>
+                    <span className="text-[9px] text-amber-400">+14% tuần</span>
+                  </div>
+                  <p className="text-[10px] text-slate-400 truncate">10A1 đột biến nguy cơ xung đột</p>
+                </div>
+              </div>
+              {/* Tier 3 */}
+              <div className="p-2 bg-slate-950 rounded-lg border border-emerald-500/30 flex items-start gap-2">
+                <span className="w-2 h-2 rounded-full bg-emerald-400 mt-1 shrink-0" />
+                <div className="min-w-0">
+                  <div className="flex items-center justify-between">
+                    <p className="text-[11px] font-bold text-emerald-300">Tầng 3: An toàn Hệ thống</p>
+                    <span className="text-[9px] text-emerald-400">100% OK</span>
+                  </div>
+                  <p className="text-[10px] text-slate-400 truncate">Zero-Knowledge AES-256 xác thực</p>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          {/* Heatmap */}
+          <div className="p-3.5 border-b border-slate-800">
+            <div className="flex items-center gap-2 mb-2.5">
+              <BarChart3 size={14} className="text-blue-400" />
+              <h3 className="text-xs font-bold text-slate-200 uppercase tracking-wide">School Risk Heatmap</h3>
+            </div>
+            <div className="grid grid-cols-2 gap-2">
+              {HEATMAP.map(({ class: cls, risk, trend, status }) => (
+                <div key={cls} className={`p-2.5 rounded-lg ${heatColor[status]} flex flex-col`}>
+                  <div className="flex items-center justify-between">
+                    <span className="text-[11px] font-bold">{cls}</span>
+                    <span className="text-[10px] opacity-80">{trend}</span>
+                  </div>
+                  <div className="mt-1.5 h-1 bg-white/20 rounded-full overflow-hidden">
+                    <div className="h-full bg-white/70 rounded-full" style={{ width: `${risk}%` }} />
+                  </div>
+                  <span className="text-[10px] mt-0.5 opacity-70">{risk}% rủi ro</span>
+                </div>
+              ))}
+            </div>
+          </div>
+
+          {/* Incident inbox */}
+          <div className="flex-1 overflow-y-auto">
+            <div className="px-4 py-3 flex items-center justify-between sticky top-0 bg-slate-950/90 backdrop-blur-sm border-b border-slate-800/50">
+              <span className="text-xs font-bold text-slate-300 uppercase tracking-wide">Hộp thư báo cáo</span>
+              <span className="text-[10px] text-slate-500">Mới nhất</span>
+            </div>
+            {INCIDENTS.map(inc => {
+              const lc = levelColor[inc.level]
+              const isSel = inc.id === selectedId
+              const meta = incidentMeta[inc.id] ?? { status: 'pending', exposure: inc.defaultExposure }
+              const timeLeft = slaTimers[inc.id] ?? inc.initialSlaSecs
+
+              return (
+                <button
+                  key={inc.id}
+                  onClick={() => setSelectedId(inc.id)}
+                  className={`w-full text-left p-4 border-l-4 border-b border-slate-800/50 transition-colors ${lc.row} ${isSel ? 'bg-slate-800' : 'hover:bg-slate-800/50'}`}
+                >
+                  <div className="flex items-center gap-2 mb-1">
+                    <span className={`w-1.5 h-1.5 rounded-full ${lc.dot} shrink-0`} />
+                    <span className="text-[11px] font-bold text-slate-200">{inc.id}</span>
+                    <span className={`ml-auto text-[10px] font-semibold px-1.5 py-0.5 rounded-full border ${lc.badge}`}>
+                      Cấp {inc.level}
+                    </span>
+                  </div>
+
+                  {/* Status Indicator */}
+                  <div className="mb-1">
+                    {meta.status === 'monitoring' ? (
+                      <span className="inline-flex items-center gap-1 text-[9px] font-bold px-1.5 py-0.5 rounded bg-blue-500/20 text-blue-300 border border-blue-500/30">
+                        <Eye size={10} /> Đang theo dõi (Observe)
+                      </span>
+                    ) : meta.status === 'dispatched' ? (
+                      <span className="inline-flex items-center gap-1 text-[9px] font-bold px-1.5 py-0.5 rounded bg-emerald-500/20 text-emerald-300 border border-emerald-500/30">
+                        <Check size={10} /> Đã phê duyệt can thiệp
+                      </span>
+                    ) : (
+                      <span className="inline-flex items-center gap-1 text-[9px] font-bold px-1.5 py-0.5 rounded bg-amber-500/20 text-amber-300 border border-amber-500/30">
+                        <Clock size={10} /> Chờ xử lý
+                      </span>
+                    )}
+                  </div>
+
+                  <p className="text-xs font-semibold text-slate-300 mb-1">Lớp {inc.class} · {inc.levelLabel}</p>
+                  <p className="text-[11px] text-slate-500 leading-relaxed line-clamp-2">{inc.preview}</p>
+                  <div className="flex items-center gap-3 mt-2">
+                    <span className="text-[10px] text-slate-500">{inc.time}</span>
+                    <span className="text-[10px] text-amber-400 font-mono font-medium">SLA: {formatSla(timeLeft)}</span>
+                    {inc.hasVoice && <span className="flex items-center gap-0.5 text-[10px] text-blue-400"><Volume2 size={8} />Có voice</span>}
+                  </div>
+                </button>
+              )
+            })}
+          </div>
+        </aside>
+
+        {/* ── RIGHT: AI Analysis Panel ── */}
+        <main className="flex-1 overflow-y-auto p-6 space-y-5">
+          {/* Panel header */}
+          <div className="flex items-center justify-between">
+            <div>
+              <div className="flex items-center gap-2 mb-1">
+                <Cpu size={16} className="text-blue-400" />
+                <h2 className="text-base font-bold text-white">PhoBERT AI Analysis & XAI</h2>
+                <span className={`text-[10px] font-bold px-2 py-0.5 rounded-full border ${levelColor[selected.level].badge}`}>
+                  {selected.levelLabel}
+                </span>
+                {currentMeta.status === 'monitoring' && (
+                  <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-blue-500/20 text-blue-300 border border-blue-500/40 flex items-center gap-1">
+                    <Eye size={10} /> Observe Mode (Chỉ ghi nhận)
+                  </span>
+                )}
+                {currentMeta.status === 'dispatched' && (
+                  <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-500/40 flex items-center gap-1">
+                    <ShieldCheck size={10} /> Đã kích hoạt can thiệp
+                  </span>
+                )}
+              </div>
+              <p className="text-xs text-slate-400 font-mono">{selected.id} · Lớp {selected.class} · {selected.time}</p>
+            </div>
+            <div className="flex items-center gap-2">
+              <div className="flex items-center gap-1.5 text-[11px] text-emerald-400 bg-emerald-500/10 border border-emerald-500/20 px-3 py-1.5 rounded-lg">
+                <Lock size={10} />
+                Khóa giải mã: Hợp lệ
+              </div>
+              <div className="text-[11px] text-orange-400 bg-orange-500/10 border border-orange-500/20 px-3 py-1.5 rounded-lg font-mono font-bold flex items-center gap-1">
+                <Clock size={12} />
+                SLA: {formatSla(slaTimers[selected.id] ?? selected.initialSlaSecs)}
+              </div>
+            </div>
+          </div>
+
+          {/* Decrypted content */}
+          <div className="bg-slate-800/60 border border-slate-700/50 rounded-xl p-5 space-y-3">
+            <p className="text-[11px] font-semibold text-slate-400 uppercase tracking-wide">
+              Nội dung bằng chứng giải mã (Client-Side Zero-Knowledge)
+            </p>
+            <p className="text-sm text-slate-200 leading-relaxed">
+              {selected.full.split(new RegExp(`(${selected.keywords.join('|')})`, 'g')).map((part, i) =>
+                selected.keywords.includes(part)
+                  ? <mark key={i} className="bg-red-500/30 text-red-300 font-bold px-1 py-0.5 rounded border border-red-500/40 not-italic">{part}</mark>
+                  : <span key={i}>{part}</span>
+              )}
+            </p>
+            <p className="text-[10px] text-red-400 flex items-center gap-1.5">
+              <span className="w-2 h-2 bg-red-500 rounded-full" />
+              Từ khóa tô đỏ = PhoBERT nhận diện nguy cơ cao trong ngữ cảnh học sinh Việt Nam.
+            </p>
+          </div>
+
+          {/* Toxic keywords & Model Metrics */}
+          <div className="bg-slate-800/60 border border-slate-700/50 rounded-xl p-5">
+            <div className="flex items-center gap-2 mb-4">
+              <AlertCircle size={15} className="text-red-400" />
+              <h3 className="text-sm font-bold text-white">Trích xuất Từ khóa & Độ tin cậy Mô hình</h3>
+              <span className="ml-auto text-[10px] text-slate-400 font-mono">PhoBERT v4 Fine-tuned · Macro F1: 0.812 · Kappa: 0.76</span>
+            </div>
+            <div className="flex flex-wrap gap-2">
+              {selected.keywords.map(kw => (
+                <span key={kw} className="flex items-center gap-1.5 px-3 py-1.5 bg-red-500/10 border border-red-500/30 text-red-300 text-xs font-semibold rounded-full">
+                  <span className="w-1 h-1 bg-red-500 rounded-full" />
+                  {kw}
+                </span>
+              ))}
+              <span className="flex items-center gap-1.5 px-3 py-1.5 bg-orange-500/10 border border-orange-500/30 text-orange-300 text-xs font-semibold rounded-full">
+                <span className="w-1 h-1 bg-orange-500 rounded-full" />
+                hành vi đe dọa
+              </span>
+            </div>
+            <div className="mt-4 grid grid-cols-4 gap-3">
+              {[
+                { label: 'Mức độ', value: selected.level === 4 ? 'Vật lý' : selected.level === 3 ? 'Tống tiền' : 'Tinh thần', color: 'text-red-400' },
+                { label: 'Độ tin cậy AI', value: selected.level === 4 ? '95.4%' : selected.level === 3 ? '89.2%' : '84.6%', color: 'text-blue-400' },
+                { label: 'Recall Cấp ' + selected.level, value: selected.level === 4 ? '91.8%' : selected.level === 3 ? '86.4%' : '82.0%', color: 'text-emerald-400' },
+                { label: 'Thời gian suy luận', value: '18ms (CUDA)', color: 'text-indigo-400' },
+              ].map(({ label, value, color }) => (
+                <div key={label} className="p-3 bg-slate-900/60 rounded-lg text-center">
+                  <p className={`text-base font-extrabold ${color}`}>{value}</p>
+                  <p className="text-[10px] text-slate-500 mt-0.5">{label}</p>
+                </div>
+              ))}
+            </div>
+          </div>
+
+          {/* Audio player */}
+          {selected.hasVoice && (
+            <div className="bg-slate-800/60 border border-slate-700/50 rounded-xl p-4 flex items-center gap-4">
+              <div className="w-10 h-10 rounded-full bg-blue-600 flex items-center justify-center shrink-0">
+                <Volume2 size={16} className="text-white" />
+              </div>
+              <div className="flex-1">
+                <p className="text-xs font-semibold text-slate-200 mb-1">Bằng chứng giọng nói (Giải mã từ LSB ảnh)</p>
+                <div className="flex items-center gap-2">
+                  <div className="flex-1 h-1.5 bg-slate-700 rounded-full overflow-hidden">
+                    <div className={`h-full bg-blue-500 rounded-full transition-all ${isPlayingAudio ? 'animate-pulse' : ''}`} style={{ width: isPlayingAudio ? '45%' : '0%' }} />
+                  </div>
+                  <span className="text-[10px] text-slate-500 font-mono">{isPlayingAudio ? '0:03' : '0:00'} / 0:12</span>
                 </div>
               </div>
               <button
-                onClick={() => setIsPanicActive(false)}
-                className="text-xs bg-white/20 hover:bg-white/30 text-white px-3 py-1.5 rounded-lg transition"
+                onClick={() => setIsPlayingAudio(p => !p)}
+                className="px-3 py-1.5 bg-blue-600 hover:bg-blue-500 text-white rounded-lg text-xs font-bold flex items-center gap-1.5 shrink-0"
               >
-                Trở lại bài làm ✕
+                {isPlayingAudio ? <><Square size={11} />Dừng</> : <><Play size={11} />Nghe</>}
               </button>
             </div>
+          )}
 
-            <div className="max-w-4xl mx-auto px-6 py-8 space-y-6">
-              <div className="p-4 bg-blue-50 border border-blue-200 rounded-xl text-blue-900 text-xs flex items-center justify-between">
-                <span>Học sinh: <b>Nguyễn Văn An</b> (SBD: 11042) • Phòng thi: <b>Phòng trực tuyến 04</b></span>
-                <span className="font-bold text-red-600 bg-white px-2.5 py-1 rounded-md border border-red-200">
-                  Đang ghi nhận bài thi...
-                </span>
+          {/* ── THANG ĐỘ LỘ 0–3 INTERACTIVE SELECTOR ── */}
+          <div className="bg-slate-800/60 border border-slate-700/50 rounded-xl p-5 space-y-3">
+            <div className="flex items-center justify-between">
+              <div className="flex items-center gap-2">
+                <EyeOff size={15} className="text-amber-400" />
+                <h3 className="text-sm font-bold text-white">Thang Độ Lộ Can Thiệp (Exposure Scale 0–3)</h3>
               </div>
+              <span className={`text-[10px] font-bold px-2 py-0.5 rounded-full border ${currentExposureObj.badgeCls}`}>
+                {currentExposureObj.name}
+              </span>
+            </div>
+            <p className="text-[11px] text-slate-400">
+              Chọn mức độ can thiệp tương ứng để bảo vệ an toàn danh tính tối đa cho người báo cáo:
+            </p>
+            <div className="grid grid-cols-4 gap-2">
+              {EXPOSURE_LEVELS.map(exp => {
+                const isCurrent = exp.level === currentMeta.exposure
+                return (
+                  <button
+                    key={exp.level}
+                    onClick={() => setExposure(selected.id, exp.level)}
+                    className={`p-2.5 rounded-xl border text-left transition-all ${
+                      isCurrent
+                        ? 'bg-slate-700/80 border-blue-400 ring-2 ring-blue-500/30'
+                        : 'bg-slate-900/50 border-slate-800 hover:bg-slate-800'
+                    }`}
+                  >
+                    <div className="flex items-center gap-1.5 mb-1">
+                      <span className={`w-2 h-2 rounded-full ${exp.dotCls}`} />
+                      <span className="text-xs font-bold text-slate-200">Mức {exp.level}</span>
+                    </div>
+                    <p className="text-[10px] text-slate-400 line-clamp-1">{exp.short}</p>
+                  </button>
+                )
+              })}
+            </div>
+            <p className="text-[11px] text-slate-300 bg-slate-900/60 p-2.5 rounded-lg border border-slate-800">
+              💡 <strong>Đặc tả Mức {currentExposureObj.level}:</strong> {currentExposureObj.desc}
+            </p>
+          </div>
 
-              {/* Fake Math Problems */}
-              <div className="space-y-6">
-                <div className="p-5 border border-slate-200 rounded-xl space-y-3 bg-slate-50/50">
-                  <h4 className="font-bold text-sm text-slate-800">
-                    Câu 1: Giải phương trình lượng giác: 2sin(2x) - 1 = 0 trên khoảng [0, 2π].
-                  </h4>
-                  <div className="space-y-2 text-xs text-slate-700">
-                    <label className="flex items-center gap-2 p-2 rounded-lg bg-white border border-slate-200 cursor-pointer hover:bg-blue-50">
-                      <input type="radio" name="q1" defaultChecked />
-                      <span>A. x = π/12 + kπ hoặc x = 5π/12 + kπ</span>
-                    </label>
-                    <label className="flex items-center gap-2 p-2 rounded-lg bg-white border border-slate-200 cursor-pointer hover:bg-blue-50">
-                      <input type="radio" name="q1" />
-                      <span>B. x = π/6 + k2π hoặc x = 5π/6 + k2π</span>
-                    </label>
-                    <label className="flex items-center gap-2 p-2 rounded-lg bg-white border border-slate-200 cursor-pointer hover:bg-blue-50">
-                      <input type="radio" name="q1" />
-                      <span>C. x = ±π/3 + kπ</span>
-                    </label>
-                  </div>
-                </div>
-
-                <div className="p-5 border border-slate-200 rounded-xl space-y-3 bg-slate-50/50">
-                  <h4 className="font-bold text-sm text-slate-800">
-                    Câu 2: Cho cấp số cộng (uₙ) có u₁ = 3 và công sai d = 4. Tính số hạng thứ 10.
-                  </h4>
-                  <div className="space-y-2 text-xs text-slate-700">
-                    <label className="flex items-center gap-2 p-2 rounded-lg bg-white border border-slate-200 cursor-pointer hover:bg-blue-50">
-                      <input type="radio" name="q2" />
-                      <span>A. u₁₀ = 43</span>
-                    </label>
-                    <label className="flex items-center gap-2 p-2 rounded-lg bg-white border border-slate-200 cursor-pointer hover:bg-blue-50">
-                      <input type="radio" name="q2" defaultChecked />
-                      <span>B. u₁₀ = 39</span>
-                    </label>
-                  </div>
-                </div>
+          {/* ── BLIND INTERVENTION SCRIPT ── */}
+          <div className="bg-emerald-950/40 border-2 border-emerald-500/40 rounded-xl p-5 space-y-4 shadow-lg shadow-emerald-500/5">
+            <div className="flex items-center gap-2">
+              <div className="w-8 h-8 rounded-lg bg-emerald-500/20 flex items-center justify-center">
+                <Sparkles size={16} className="text-emerald-400" />
               </div>
+              <div>
+                <h3 className="text-sm font-extrabold text-emerald-300">Kịch bản can thiệp mù (Blind Intervention Script)</h3>
+                <p className="text-[10px] text-emerald-500">Tự động cấu hình theo Thang độ lộ {currentExposureObj.level} · Bảo vệ danh tính 100%</p>
+              </div>
+              <span className="ml-auto text-[10px] font-bold text-emerald-400 bg-emerald-500/10 border border-emerald-500/20 px-2 py-1 rounded-full">
+                Mức độ lộ an toàn: {currentExposureObj.level} / 3
+              </span>
+            </div>
 
-              <div className="flex justify-end gap-3 pt-4 border-t border-slate-200">
+            <div className="p-4 bg-emerald-900/30 rounded-xl border border-emerald-500/20">
+              <p className="text-xs font-bold text-emerald-300 mb-2 flex items-center gap-1.5">
+                <Shield size={12} />
+                Nguyên tắc CỐT LÕI: Tuyệt đối không gọi học sinh lên văn phòng đối chất
+              </p>
+              <p className="text-xs text-emerald-100/80 leading-relaxed">
+                Hành động can thiệp phải mang <strong>nhãn trung tính</strong> (kiểm tra nề nếp định kỳ, chuyên đề lớp) để kẻ bắt nạt không thể suy đoán nguồn tin.
+              </p>
+            </div>
+
+            {/* Dynamic steps according to exposure level */}
+            <div className="space-y-2">
+              {currentExposureObj.actions.map((step, idx) => (
+                <div key={idx} className="flex items-start gap-3">
+                  <div className="w-5 h-5 rounded-full bg-emerald-500/20 text-emerald-400 font-bold text-[10px] flex items-center justify-center shrink-0 mt-0.5">
+                    {idx + 1}
+                  </div>
+                  <p className="text-xs text-slate-300 leading-relaxed">{step}</p>
+                </div>
+              ))}
+            </div>
+
+            {/* 3 ACTION BUTTONS (Observe Mode + Approval + Emergency) */}
+            <div className="flex flex-col sm:flex-row gap-3 pt-2">
+              {/* Observe Mode Button */}
+              <button
+                onClick={() => setStatus(selected.id, 'monitoring')}
+                className={`flex-1 py-2.5 rounded-lg text-xs font-bold flex items-center justify-center gap-2 transition-all border ${
+                  currentMeta.status === 'monitoring'
+                    ? 'bg-blue-600 text-white border-blue-400 shadow-md ring-2 ring-blue-400/30'
+                    : 'bg-slate-800 hover:bg-slate-700 text-blue-300 border-slate-700'
+                }`}
+              >
+                <Eye size={13} />
+                Chỉ ghi nhận (Observe Mode)
+              </button>
+
+              {/* Approve Intervention */}
+              <button
+                onClick={() => setStatus(selected.id, 'dispatched')}
+                className={`flex-1 py-2.5 rounded-lg text-xs font-bold flex items-center justify-center gap-2 transition-all border ${
+                  currentMeta.status === 'dispatched'
+                    ? 'bg-emerald-600 text-white border-emerald-400 shadow-md ring-2 ring-emerald-400/30'
+                    : 'bg-emerald-700/80 hover:bg-emerald-600 text-white border-emerald-600'
+                }`}
+              >
+                <CheckCircle2 size={13} />
+                Phê duyệt can thiệp (Mức {currentExposureObj.level})
+              </button>
+
+              {/* Emergency Level 4 */}
+              {selected.level === 4 && (
                 <button
-                  onClick={() => setIsPanicActive(false)}
-                  className="px-5 py-2.5 bg-blue-600 text-white rounded-lg text-xs font-bold hover:bg-blue-700"
+                  onClick={() => {
+                    setStatus(selected.id, 'dispatched')
+                    alert(`ĐÃ KÍCH HOẠT QUY TRÌNH KHẨN CẤP:\n- Báo cáo Hiệu trưởng THPT Dương Văn Thì\n- Báo cáo Đội bảo vệ tuần tra bãi đất trống lúc 16h45\n- Thiết lập đường dây nóng phòng ngừa thương tích.`)
+                  }}
+                  className="py-2.5 px-4 bg-red-600 hover:bg-red-500 text-white rounded-lg text-xs font-bold flex items-center justify-center gap-2 transition-colors shadow-md shadow-red-500/20"
                 >
-                  Nộp bài thi & Thoát
+                  <AlertTriangle size={13} />
+                  Khẩn cấp Cấp 4 (Phối hợp BGH/Bảo vệ)
                 </button>
-              </div>
-            </div>
-          </motion.div>
-        )}
-      </AnimatePresence>
-
-      {/* ============================================================== */}
-      {/* MAIN VIEW CONTAINER                                            */}
-      {/* ============================================================== */}
-      <main className="flex-1 flex flex-col">
-        {/* ============================================================ */}
-        {/* VIEW 1: THE DECOY K12ONLINE PORTAL (TRANG NGỤY TRANG)        */}
-        {/* ============================================================ */}
-        {activeView === 'decoy' && (
-          <div className="flex-1 bg-slate-50 text-slate-800">
-            {/* K12Online Sub-header */}
-            <header className="bg-white border-b border-slate-200 sticky top-[53px] z-20 shadow-xs">
-              <div className="max-w-6xl mx-auto px-4 py-3 flex items-center justify-between">
-                <div className="flex items-center gap-6">
-                  <div className="flex items-center gap-2.5">
-                    <div className="w-8 h-8 rounded-lg bg-blue-700 text-white flex items-center justify-center font-black text-sm">
-                      K12
-                    </div>
-                    <div>
-                      <h3 className="font-extrabold text-blue-900 text-sm tracking-tight leading-none">
-                        K12Online
-                      </h3>
-                      <p className="text-[10px] text-slate-500 font-medium">
-                        THPT Dương Văn Thì • Năm học 2026 - 2027
-                      </p>
-                    </div>
-                  </div>
-
-                  <nav className="hidden md:flex items-center gap-5 text-xs font-semibold text-slate-600">
-                    <span className="text-blue-700 border-b-2 border-blue-700 pb-1 cursor-pointer">
-                      Trang chủ
-                    </span>
-                    <span className="hover:text-blue-700 cursor-pointer">Khóa học của tôi</span>
-                    <span className="hover:text-blue-700 cursor-pointer">Bài kiểm tra</span>
-                    <span className="hover:text-blue-700 cursor-pointer">Thời khóa biểu</span>
-                    <span className="hover:text-blue-700 cursor-pointer">Khảo sát ý kiến</span>
-                  </nav>
-                </div>
-
-                <div className="flex items-center gap-3">
-                  <button className="relative p-2 text-slate-500 hover:bg-slate-100 rounded-lg">
-                    <Bell size={18} />
-                    <span className="absolute top-1.5 right-1.5 w-2 h-2 rounded-full bg-red-500" />
-                  </button>
-
-                  <div className="flex items-center gap-2 pl-3 border-l border-slate-200">
-                    <div className="w-8 h-8 rounded-full bg-gradient-to-tr from-blue-500 to-indigo-600 text-white font-bold text-xs flex items-center justify-center">
-                      AN
-                    </div>
-                    <div className="hidden sm:block text-left">
-                      <p className="text-xs font-bold text-slate-800 leading-tight">Nguyễn Văn An</p>
-                      <p className="text-[10px] text-slate-500">Lớp 11A4 • Học sinh</p>
-                    </div>
-                  </div>
-                </div>
-              </div>
-            </header>
-
-            {/* Content Body */}
-            <div className="max-w-6xl mx-auto px-4 py-8 space-y-8">
-              {/* Welcome Card */}
-              <div className="bg-gradient-to-r from-blue-700 via-blue-800 to-indigo-900 rounded-2xl p-6 text-white shadow-md flex flex-col md:flex-row items-start md:items-center justify-between gap-6">
-                <div>
-                  <div className="inline-flex items-center gap-1.5 bg-blue-600/50 border border-blue-400/30 text-blue-100 px-2.5 py-0.5 rounded-full text-[11px] font-semibold mb-2">
-                    <Sparkles size={12} /> Cổng Học Liệu Trực Tuyến Chính Thức
-                  </div>
-                  <h2 className="text-xl md:text-2xl font-black">
-                    Chào buổi sáng, Nguyễn Văn An!
-                  </h2>
-                  <p className="text-xs text-blue-100/90 mt-1 max-w-xl leading-relaxed">
-                    Hôm nay em có 2 bài tập cần nộp trước 23:59. Hãy hoàn thành đúng hạn để duy trì điểm chuyên cần nhé.
-                  </p>
-                </div>
-
-                <div className="flex items-center gap-4 bg-white/10 backdrop-blur-xs p-3.5 rounded-xl border border-white/15 text-xs">
-                  <div className="text-center px-3 border-r border-white/20">
-                    <p className="text-[10px] text-blue-200">Chuyên cần</p>
-                    <p className="text-base font-black">98.5%</p>
-                  </div>
-                  <div className="text-center px-3 border-r border-white/20">
-                    <p className="text-[10px] text-blue-200">Bài đã nộp</p>
-                    <p className="text-base font-black">14/16</p>
-                  </div>
-                  <div className="text-center px-3">
-                    <p className="text-[10px] text-blue-200">Rèn luyện</p>
-                    <p className="text-base font-black">Tốt</p>
-                  </div>
-                </div>
-              </div>
-
-              {/* Assignment & Announcements Grid */}
-              <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-                {/* Assignments List (Cột 2) */}
-                <div className="lg:col-span-2 space-y-4">
-                  <div className="flex items-center justify-between">
-                    <h3 className="font-bold text-slate-800 text-sm flex items-center gap-2">
-                      <BookOpen size={16} className="text-blue-600" /> Bài tập cần hoàn thành
-                    </h3>
-                    <span className="text-xs text-blue-600 font-semibold cursor-pointer hover:underline">
-                      Xem tất cả (8)
-                    </span>
-                  </div>
-
-                  <div className="space-y-3">
-                    {MOCK_ASSIGNMENTS.map((item) => (
-                      <div
-                        key={item.id}
-                        className="bg-white border border-slate-200 rounded-xl p-4 shadow-xs hover:border-blue-400 transition flex flex-col sm:flex-row sm:items-center justify-between gap-4"
-                      >
-                        <div className="space-y-1">
-                          <div className="flex items-center gap-2">
-                            <span className="text-[10px] font-bold px-2 py-0.5 rounded bg-blue-50 text-blue-700 border border-blue-200">
-                              {item.subject}
-                            </span>
-                            <span className="text-[10px] font-semibold text-slate-400">
-                              {item.type}
-                            </span>
-                          </div>
-                          <h4 className="font-bold text-sm text-slate-900">{item.title}</h4>
-                          <p className="text-xs text-slate-500 flex items-center gap-3">
-                            <span>GV: {item.teacher}</span>
-                            <span className="flex items-center gap-1 text-amber-700 font-medium">
-                              <Clock size={12} /> Hạn chót: {item.due}
-                            </span>
-                          </p>
-                        </div>
-
-                        <div className="flex items-center gap-2 shrink-0">
-                          <button
-                            onClick={() => setActiveView('secret')}
-                            className="px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white rounded-lg text-xs font-bold transition shadow-xs flex items-center gap-1.5"
-                          >
-                            <span>Nộp bài tập</span>
-                            <ChevronRight size={14} />
-                          </button>
-                        </div>
-                      </div>
-                    ))}
-                  </div>
-                </div>
-
-                {/* Right Column: Announcements */}
-                <div className="space-y-4">
-                  <h3 className="font-bold text-slate-800 text-sm flex items-center gap-2">
-                    <Bell size={16} className="text-blue-600" /> Thông báo từ Nhà trường
-                  </h3>
-
-                  <div className="bg-white border border-slate-200 rounded-xl p-4 shadow-xs space-y-3">
-                    {MOCK_ANNOUNCEMENTS.map((item, idx) => (
-                      <div key={idx} className="pb-3 border-b border-slate-100 last:border-b-0 last:pb-0">
-                        <div className="flex items-center gap-2 mb-1">
-                          <span className={`text-[10px] font-bold px-1.5 py-0.2 rounded ${
-                            item.isHot ? 'bg-red-100 text-red-700' : 'bg-slate-100 text-slate-600'
-                          }`}>
-                            {item.badge}
-                          </span>
-                          <span className="text-[10px] text-slate-400">{item.time}</span>
-                        </div>
-                        <p className="text-xs font-semibold text-slate-800 hover:text-blue-600 cursor-pointer">
-                          {item.title}
-                        </p>
-                      </div>
-                    ))}
-                  </div>
-
-                  {/* K12 Tip */}
-                  <div className="bg-amber-50 border border-amber-200 rounded-xl p-4 text-xs text-amber-900 space-y-1">
-                    <p className="font-bold flex items-center gap-1.5">
-                      <Sparkles size={14} className="text-amber-600" /> Lời nhắc học tập
-                    </p>
-                    <p className="text-[11px] text-amber-800/90 leading-relaxed">
-                      Các khảo sát và bài tập tự luận được lưu tự động trên thiết bị của em.
-                    </p>
-                  </div>
-                </div>
-              </div>
-
-              {/* FOOTER WITH THE SECRET TRIGGER BUTTON (HOLD 3s) */}
-              <footer className="mt-16 pt-8 border-t border-slate-200 text-center space-y-4">
-                <p className="text-xs text-slate-500">
-                  © 2026 TRƯỜNG THPT DƯƠNG VĂN THÌ • Nền tảng Học tập Trực tuyến K12Online
-                </p>
-
-                {/* Secret Trigger Area */}
-                <div className="flex flex-col items-center justify-center gap-2">
-                  <div
-                    onMouseDown={startHold}
-                    onMouseUp={cancelHold}
-                    onMouseLeave={cancelHold}
-                    onTouchStart={startHold}
-                    onTouchEnd={cancelHold}
-                    className="relative cursor-pointer select-none group inline-block p-2"
-                  >
-                    {/* Radial Progress Ring */}
-                    <svg className="w-16 h-16 transform -rotate-90">
-                      <circle
-                        cx="32"
-                        cy="32"
-                        r="26"
-                        stroke="#e2e8f0"
-                        strokeWidth="3"
-                        fill="transparent"
-                      />
-                      <circle
-                        cx="32"
-                        cy="32"
-                        r="26"
-                        stroke="#0284c7"
-                        strokeWidth="3.5"
-                        fill="transparent"
-                        strokeDasharray={163.36}
-                        strokeDashoffset={163.36 - (holdProgress / 100) * 163.36}
-                        strokeLinecap="round"
-                        className="transition-all duration-100"
-                      />
-                    </svg>
-
-                    {/* Logo Center */}
-                    <div className="absolute inset-0 flex items-center justify-center">
-                      <div className="w-10 h-10 rounded-full bg-slate-100 group-hover:bg-blue-50 border border-slate-200 flex items-center justify-center text-slate-400 group-hover:text-blue-600 transition">
-                        <GraduationCap size={20} />
-                      </div>
-                    </div>
-                  </div>
-
-                  <div className="inline-block px-3 py-1 bg-slate-200/60 rounded-full text-[11px] text-slate-600 font-medium">
-                    {isHolding ? (
-                      <span className="text-blue-600 font-bold animate-pulse">
-                        Đang mở Cổng Ẩn... {Math.round(holdProgress)}%
-                      </span>
-                    ) : (
-                      <span>🔒 Demo: Giữ 3 giây vào logo trường ở trên để kích hoạt Cổng Báo Cáo Ẩn</span>
-                    )}
-                  </div>
-                </div>
-              </footer>
+              )}
             </div>
           </div>
-        )}
+        </main>
+      </div>
+    </div>
+  )
+}
 
-        {/* ============================================================ */}
-        {/* VIEW 2: THE SECRET REPORT FORM (BÁO CÁO ẨN NGỤY TRANG)      */}
-        {/* ============================================================ */}
-        {activeView === 'secret' && (
-          <div className="flex-1 bg-slate-900 text-slate-100 py-8 px-4 flex items-center justify-center">
-            <motion.div
-              initial={{ opacity: 0, scale: 0.98 }}
-              animate={{ opacity: 1, scale: 1 }}
-              className="max-w-2xl w-full bg-slate-950 border border-slate-800 rounded-2xl shadow-2xl overflow-hidden"
+// ─────────────────────────────────────────────
+// FAB SWITCHER (Floating Action Button)
+// ─────────────────────────────────────────────
+function FABSwitcher({
+  view,
+  setView,
+  onOpenABModal,
+  onOpenPolicyModal,
+}: {
+  view: View
+  setView: (v: View) => void
+  onOpenABModal: () => void
+  onOpenPolicyModal: () => void
+}) {
+  const [open, setOpen] = useState(false)
+
+  const items: { v: View; icon: React.ReactNode; label: string; cls: string }[] = [
+    { v: 'student', icon: <GraduationCap size={15} />, label: 'Học sinh (Decoy)', cls: 'bg-blue-600 hover:bg-blue-500' },
+    { v: 'secret', icon: <Shield size={15} />, label: 'Form Báo cáo Ẩn', cls: 'bg-indigo-600 hover:bg-indigo-500' },
+    { v: 'teacher', icon: <Cpu size={15} />, label: 'AI Teacher SOC', cls: 'bg-slate-700 hover:bg-slate-600' },
+  ]
+
+  return (
+    <div className="fixed bottom-6 right-6 z-[9999] flex flex-col items-end gap-2">
+      {open && (
+        <div className="flex flex-col items-end gap-1.5 mb-1 animate-in fade-in slide-in-from-bottom-2 duration-150">
+          <div className="px-3 py-1 bg-slate-800/90 backdrop-blur text-[10px] text-slate-300 font-semibold rounded-full border border-slate-700 mb-1 flex items-center gap-1.5">
+            <span>CHẾ ĐỘ TRÌNH DIỄN · ALT+1/2/3</span>
+          </div>
+
+          <button
+            onClick={() => { onOpenABModal(); setOpen(false) }}
+            className="flex items-center gap-2 px-4 py-2 rounded-full text-white text-xs font-bold shadow-lg bg-amber-600 hover:bg-amber-500 transition-all"
+          >
+            <Scale size={14} />
+            Mở Demo Hùng biện A/B
+          </button>
+
+          <button
+            onClick={() => { onOpenPolicyModal(); setOpen(false) }}
+            className="flex items-center gap-2 px-4 py-2 rounded-full text-white text-xs font-bold shadow-lg bg-emerald-600 hover:bg-emerald-500 transition-all"
+          >
+            <ShieldCheck size={14} />
+            Chính sách NĐ 13/2023
+          </button>
+
+          {items.map(({ v, icon, label, cls }) => (
+            <button
+              key={v}
+              onClick={() => { setView(v); setOpen(false) }}
+              className={`flex items-center gap-2 px-4 py-2.5 rounded-full text-white text-xs font-bold shadow-lg transition-all ${cls} ${view === v ? 'ring-2 ring-white/50 scale-105' : ''}`}
             >
-              {/* Header ngụy trang: Form nộp bài tập */}
-              <div className="bg-slate-900/80 px-6 py-4 border-b border-slate-800 flex items-center justify-between">
-                <div className="flex items-center gap-3">
-                  <div className="w-9 h-9 rounded-xl bg-blue-600/20 text-blue-400 border border-blue-500/30 flex items-center justify-center">
-                    <FileText size={18} />
-                  </div>
-                  <div>
-                    <h3 className="font-bold text-sm text-white">
-                      Cổng Nộp Bài & Khảo Sát Tâm Lý Học Đường
-                    </h3>
-                    <p className="text-[11px] text-slate-400 font-mono">
-                      Mã phiếu: DV-11A4-ZK • Mã hóa AES-256 trên thiết bị
-                    </p>
-                  </div>
-                </div>
+              {icon}
+              {label}
+              {view === v && <span className="w-1.5 h-1.5 bg-white rounded-full ml-1" />}
+            </button>
+          ))}
+        </div>
+      )}
+      <button
+        onClick={() => setOpen(o => !o)}
+        className={`w-14 h-14 rounded-full shadow-2xl flex items-center justify-center transition-all border-2 ${
+          open
+            ? 'bg-slate-800 border-slate-600 rotate-45'
+            : 'bg-blue-600 border-blue-500 hover:bg-blue-500 hover:scale-105'
+        }`}
+        title="Chuyển góc nhìn trình diễn"
+      >
+        {open ? <X size={22} className="text-white" /> : <Layers size={20} className="text-white" />}
+      </button>
+    </div>
+  )
+}
 
-                <span className="text-xs font-semibold px-2.5 py-1 rounded-full bg-emerald-500/10 text-emerald-400 border border-emerald-500/20 flex items-center gap-1.5">
-                  <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse" />
-                  100% Ẩn Danh
-                </span>
-              </div>
+// ─────────────────────────────────────────────
+// ROOT PAGE
+// ─────────────────────────────────────────────
+export default function Page() {
+  const [view, setView] = useState<View>('student')
+  const [showABModal, setShowABModal] = useState(false)
+  const [showPolicyModal, setShowPolicyModal] = useState(false)
 
-              {/* Form Body */}
-              <div className="p-6 space-y-5">
-                {/* Textarea */}
-                <div className="space-y-1.5">
-                  <div className="flex items-center justify-between text-xs">
-                    <label className="font-semibold text-slate-300">
-                      Nội dung bài làm / Lời kể sự việc bí mật:
-                    </label>
-                    <button
-                      onClick={() => setReportText('Nhóm bạn Nam và Tuấn dọa tan học chiều nay lúc 4h30 chặn cổng sau đánh em vì không cho chép bài. Bọn nó còn nhắn tin tống tiền 200k.')}
-                      className="text-blue-400 hover:underline text-[11px]"
-                    >
-                      + Điền mẫu câu Gen Z
-                    </button>
-                  </div>
-                  <textarea
-                    rows={4}
-                    value={reportText}
-                    onChange={(e) => setReportText(e.target.value)}
-                    placeholder="Mô tả sự việc em đang chứng kiến hoặc đang phải chịu đựng (đe dọa, cô lập, bạo lực thể xác, tống tiền...)..."
-                    className="w-full bg-slate-900 border border-slate-800 rounded-xl p-3.5 text-xs text-slate-200 placeholder-slate-500 focus:outline-hidden focus:border-blue-500 focus:ring-1 focus:ring-blue-500"
-                  />
-                </div>
+  // Keyboard shortcuts Alt+1/2/3
+  useEffect(() => {
+    const handler = (e: KeyboardEvent) => {
+      if (e.altKey && e.key === '1') setView('student')
+      if (e.altKey && e.key === '2') setView('secret')
+      if (e.altKey && e.key === '3') setView('teacher')
+    }
+    window.addEventListener('keydown', handler)
+    return () => window.removeEventListener('keydown', handler)
+  }, [])
 
-                {/* Voice Evidence & Optional Contact Grid */}
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                  {/* Voice Evidence (P1-2) */}
-                  <div className="p-4 bg-slate-900/60 border border-slate-800 rounded-xl space-y-2.5">
-                    <span className="text-xs font-semibold text-slate-300 flex items-center gap-1.5">
-                      <Volume2 size={14} className="text-blue-400" /> Ghi âm bằng chứng (≤ 20s)
-                    </span>
-                    <p className="text-[10px] text-slate-500">
-                      Âm thanh nén 16kbps mono, mã hóa nhúng vào ảnh cover.
-                    </p>
+  return (
+    <div className="relative font-sans antialiased">
+      {view === 'student' && (
+        <StudentDashboard
+          onTriggerSecret={() => setView('secret')}
+          onOpenABModal={() => setShowABModal(true)}
+        />
+      )}
+      {view === 'secret' && <SecretReportForm onBack={() => setView('student')} />}
+      {view === 'teacher' && <TeacherDashboard onOpenPolicyModal={() => setShowPolicyModal(true)} />}
 
-                    {!hasVoiceRecorded ? (
-                      <button
-                        onClick={toggleRecording}
-                        className={`w-full py-2.5 px-3 rounded-lg text-xs font-semibold flex items-center justify-center gap-2 transition ${
-                          isRecording
-                            ? 'bg-red-600 text-white animate-pulse'
-                            : 'bg-slate-800 hover:bg-slate-700 text-slate-300'
-                        }`}
-                      >
-                        {isRecording ? <Square size={14} /> : <Mic size={14} />}
-                        <span>{isRecording ? `Đang ghi: ${recordSeconds}s / 20s` : 'Bắt đầu ghi âm'}</span>
-                      </button>
-                    ) : (
-                      <div className="flex items-center justify-between bg-slate-800 p-2 rounded-lg text-xs">
-                        <span className="text-emerald-400 font-medium flex items-center gap-1">
-                          <CheckCircle size={13} /> Đã ghi 1 đoạn audio (5s)
-                        </span>
-                        <button
-                          onClick={() => setHasVoiceRecorded(false)}
-                          className="text-red-400 hover:underline text-[11px]"
-                        >
-                          Xóa
-                        </button>
-                      </div>
-                    )}
-                  </div>
+      <ABComparisonModal isOpen={showABModal} onClose={() => setShowABModal(false)} />
+      <DataPolicyModal isOpen={showPolicyModal} onClose={() => setShowPolicyModal(false)} />
 
-                  {/* Optional Contact (P1-1) */}
-                  <div className="p-4 bg-slate-900/60 border border-slate-800 rounded-xl space-y-2.5">
-                    <span className="text-xs font-semibold text-slate-300 flex items-center gap-1.5">
-                      <HeartHandshake size={14} className="text-blue-400" /> Để lại liên hệ (Tự nguyện)
-                    </span>
-                    <p className="text-[10px] text-slate-500">
-                      Bỏ trống để vô danh 100%. Nếu điền cũng được mã hóa client.
-                    </p>
-                    <input
-                      type="text"
-                      value={contactInfo}
-                      onChange={(e) => setContactInfo(e.target.value)}
-                      placeholder="VD: Cô Mai GVCN 10A1, SĐT mẹ..."
-                      className="w-full bg-slate-800 border border-slate-700 rounded-lg p-2 text-xs text-slate-200 placeholder-slate-500 focus:outline-hidden focus:border-blue-500"
-                    />
-                  </div>
-                </div>
-
-                {/* Evidence Drag and Drop */}
-                <div className="border border-dashed border-slate-800 hover:border-slate-700 bg-slate-900/30 rounded-xl p-4 text-center cursor-pointer transition">
-                  <Upload size={22} className="mx-auto text-slate-500 mb-1" />
-                  <p className="text-xs font-medium text-slate-400">
-                    Kéo thả ảnh chụp màn hình tin nhắn hoặc bằng chứng vào đây
-                  </p>
-                  <p className="text-[10px] text-slate-600 mt-0.5">
-                    Hệ thống tự động nén về ≤720px trước khi nhúng giấu tin LSB
-                  </p>
-                </div>
-
-                {/* Stego Capacity Meter & Info */}
-                <div className="p-3 bg-blue-950/30 border border-blue-900/40 rounded-xl space-y-1.5 text-xs">
-                  <div className="flex justify-between text-[11px]">
-                    <span className="text-slate-400">Dung lượng giấu tin trong ảnh cover:</span>
-                    <span className="text-emerald-400 font-mono font-bold">42KB / 405KB (An toàn)</span>
-                  </div>
-                  <div className="h-1.5 w-full bg-slate-800 rounded-full overflow-hidden">
-                    <div className="h-full bg-emerald-500 rounded-full w-[12%]" />
-                  </div>
-                  <p className="text-[10px] text-slate-500 flex items-center gap-1.5">
-                    <ShieldCheck size={12} className="text-emerald-400" />
-                    Bản rõ được mã hóa AES-256 ngay trên RAM trước khi gửi, máy chủ chỉ nhận ảnh bài tập.
-                  </p>
-                </div>
-
-                {/* Action Buttons */}
-                <div className="pt-2 flex flex-col sm:flex-row items-center justify-between gap-3">
-                  {/* PANIC BUTTON */}
-                  <button
-                    onClick={triggerPanic}
-                    className="w-full sm:w-auto px-5 py-3 rounded-xl bg-red-600 hover:bg-red-700 text-white font-extrabold text-xs shadow-lg shadow-red-900/30 transition flex items-center justify-center gap-2 group"
-                  >
-                    <AlertTriangle size={16} className="group-hover:animate-bounce" />
-                    <span>PANIC MODE (Ctrl+Shift+X)</span>
-                  </button>
-
-                  {/* SUBMIT BUTTON */}
-                  <button
-                    onClick={handleMockSubmit}
-                    disabled={isSubmittingReport}
-                    className="w-full sm:w-auto flex-1 py-3 px-6 bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-500 hover:to-indigo-500 text-white font-bold text-xs rounded-xl shadow-lg transition flex items-center justify-center gap-2"
-                  >
-                    {isSubmittingReport ? (
-                      <span className="flex items-center gap-2">
-                        <RefreshCw size={15} className="animate-spin" /> Đang mã hóa AES & Giấu tin...
-                      </span>
-                    ) : submitSuccess ? (
-                      <span className="flex items-center gap-2 text-emerald-300 font-bold">
-                        <CheckCircle2 size={16} /> Đã nộp thành công!
-                      </span>
-                    ) : (
-                      <span className="flex items-center gap-2">
-                        <Lock size={15} /> Mã hóa & Nộp báo cáo an toàn
-                      </span>
-                    )}
-                  </button>
-                </div>
-              </div>
-            </motion.div>
-          </div>
-        )}
-
-        {/* ============================================================ */}
-        {/* VIEW 3: THE AI TEACHER DASHBOARD (QUẢN TRỊ AN NINH BGH)     */}
-        {/* ============================================================ */}
-        {activeView === 'dashboard' && (
-          <div className="flex-1 bg-slate-950 text-slate-100 py-6 px-4">
-            <div className="max-w-7xl mx-auto space-y-6">
-              {/* SOC Header */}
-              <div className="flex flex-col md:flex-row items-start md:items-center justify-between gap-4 pb-4 border-b border-slate-800">
-                <div>
-                  <div className="flex items-center gap-2">
-                    <span className="w-2.5 h-2.5 rounded-full bg-emerald-500 animate-ping" />
-                    <h2 className="text-xl font-black tracking-wide text-white">
-                      STEG-SHIELD SOC • Security Operations Center
-                    </h2>
-                  </div>
-                  <p className="text-xs text-slate-400 mt-0.5">
-                    Trung tâm điều phối bạo lực học đường & Giám sát tín hiệu sớm • THPT Dương Văn Thì
-                  </p>
-                </div>
-
-                <div className="flex items-center gap-2 text-xs">
-                  <span className="px-3 py-1.5 bg-slate-900 border border-slate-800 rounded-lg text-slate-300 font-mono">
-                    PhoBERT-base: <b className="text-emerald-400 font-bold">CUDA Live</b>
-                  </span>
-                  <span className="px-3 py-1.5 bg-slate-900 border border-slate-800 rounded-lg text-slate-300 font-mono">
-                    Zero-Knowledge: <b className="text-blue-400 font-bold">Verified</b>
-                  </span>
-                </div>
-              </div>
-
-              {/* KPI Cards */}
-              <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
-                <div className="bg-slate-900/80 border border-slate-800 rounded-xl p-4">
-                  <p className="text-[11px] font-semibold text-slate-400 uppercase">Tổng báo cáo mã hóa</p>
-                  <p className="text-2xl font-black text-white mt-1">18 sự vụ</p>
-                  <p className="text-[10px] text-emerald-400 mt-0.5">100% bảo mật Zero-Knowledge</p>
-                </div>
-                <div className="bg-slate-900/80 border border-slate-800 rounded-xl p-4">
-                  <p className="text-[11px] font-semibold text-slate-400 uppercase">Tín hiệu mầm mống (C1-2)</p>
-                  <p className="text-2xl font-black text-amber-400 mt-1">12 tín hiệu</p>
-                  <p className="text-[10px] text-amber-300 mt-0.5">Từ người đứng xem (bystanders)</p>
-                </div>
-                <div className="bg-slate-900/80 border border-slate-800 rounded-xl p-4">
-                  <p className="text-[11px] font-semibold text-slate-400 uppercase">Khẩn cấp (C3-4)</p>
-                  <p className="text-2xl font-black text-red-500 mt-1">3 sự vụ</p>
-                  <p className="text-[10px] text-red-400 mt-0.5">Đã kích hoạt điều phối BGH</p>
-                </div>
-                <div className="bg-slate-900/80 border border-slate-800 rounded-xl p-4">
-                  <p className="text-[11px] font-semibold text-slate-400 uppercase">SLA cảnh báo trung bình</p>
-                  <p className="text-2xl font-black text-blue-400 mt-1">42 giây</p>
-                  <p className="text-[10px] text-slate-400 mt-0.5">Cam kết: dưới 60 giây</p>
-                </div>
-              </div>
-
-              {/* AI EARLY WARNING RADAR BANNER (TÍNH NĂNG ĂN ĐIỂM) */}
-              <div className="bg-gradient-to-r from-amber-950/60 via-amber-900/40 to-slate-900 border border-amber-500/40 rounded-2xl p-5 shadow-lg">
-                <div className="flex flex-col md:flex-row items-start md:items-center justify-between gap-4">
-                  <div className="flex items-start gap-3.5">
-                    <div className="p-3 bg-amber-500/20 text-amber-400 border border-amber-500/30 rounded-xl">
-                      <Radio size={24} className="animate-pulse" />
-                    </div>
-                    <div>
-                      <div className="flex items-center gap-2">
-                        <span className="text-[10px] font-black uppercase tracking-wider bg-amber-500 text-slate-950 px-2 py-0.5 rounded-full">
-                          AI Early Warning Radar
-                        </span>
-                        <span className="text-xs text-amber-300 font-bold">
-                          Phát hiện sớm bạo lực trắng (Data for Life)
-                        </span>
-                      </div>
-                      <h3 className="text-base font-extrabold text-white mt-1">
-                        CẢNH BÁO VÀNG: Nguy cơ bạo lực tâm lý đám đông đang hình thành tại Lớp 10A1
-                      </h3>
-                      <p className="text-xs text-slate-300 mt-1 max-w-3xl leading-relaxed">
-                        Trong 7 ngày qua, hệ thống nhận được <b>5 báo cáo ẩn danh từ 5 thiết bị khác nhau</b> cùng nhắc đến các hành vi mỉa mai, cô lập nhắm vào học sinh trong lớp. PhoBERT AI đã gom nhặt các tín hiệu yếu này để nhà trường can thiệp <b>TRƯỚC KHI</b> leo thang thành xô xát vật lý.
-                      </p>
-                    </div>
-                  </div>
-
-                  <div className="shrink-0 flex flex-col items-end gap-2">
-                    <span className="text-xs font-bold text-amber-300 bg-amber-500/10 border border-amber-500/30 px-3 py-1.5 rounded-lg">
-                      Nguy cơ leo thang: 78%
-                    </span>
-                    <button
-                      onClick={() => setHeatmapFilter('10A1')}
-                      className="text-xs font-semibold text-slate-300 hover:text-white underline"
-                    >
-                      Lọc sự vụ lớp 10A1 →
-                    </button>
-                  </div>
-                </div>
-              </div>
-
-              {/* SCHOOL HEATMAP & INCIDENTS GRID */}
-              <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-                {/* Cột trái: School Heatmap Matrix */}
-                <div className="bg-slate-900/80 border border-slate-800 rounded-2xl p-5 space-y-4">
-                  <div className="flex items-center justify-between">
-                    <div>
-                      <h3 className="font-bold text-sm text-white flex items-center gap-2">
-                        <Flame size={16} className="text-orange-400" /> School Heatmap
-                      </h3>
-                      <p className="text-[11px] text-slate-400">Chỉ số rủi ro bạo lực học đường theo lớp</p>
-                    </div>
-                    {heatmapFilter && (
-                      <button
-                        onClick={() => setHeatmapFilter(null)}
-                        className="text-[10px] text-blue-400 hover:underline"
-                      >
-                        Bỏ lọc ({heatmapFilter})
-                      </button>
-                    )}
-                  </div>
-
-                  <div className="space-y-2.5">
-                    {MOCK_HEATMAP.map((item) => {
-                      const isSelected = heatmapFilter === item.class
-                      const isHigh = item.status === 'warning'
-                      const isWatch = item.status === 'watch'
-                      return (
-                        <div
-                          key={item.class}
-                          onClick={() => setHeatmapFilter(isSelected ? null : item.class)}
-                          className={`p-3 rounded-xl border cursor-pointer transition ${
-                            isSelected
-                              ? 'border-blue-500 bg-blue-950/40'
-                              : isHigh
-                              ? 'border-amber-500/40 bg-amber-950/20 hover:border-amber-400'
-                              : isWatch
-                              ? 'border-orange-500/30 bg-orange-950/10'
-                              : 'border-slate-800 bg-slate-950/50 hover:border-slate-700'
-                          }`}
-                        >
-                          <div className="flex items-center justify-between">
-                            <span className="font-bold text-sm text-white">{item.class}</span>
-                            <span className={`text-[10px] font-bold px-2 py-0.5 rounded-full ${
-                              isHigh
-                                ? 'bg-red-500/20 text-red-400 border border-red-500/30'
-                                : isWatch
-                                ? 'bg-amber-500/20 text-amber-400 border border-amber-500/30'
-                                : 'bg-emerald-500/20 text-emerald-400 border border-emerald-500/30'
-                            }`}>
-                              Rủi ro: {item.risk}%
-                            </span>
-                          </div>
-
-                          <div className="mt-2 text-[11px] text-slate-400 flex items-center justify-between">
-                            <span>Bạo lực trắng: <b className="text-amber-400">{item.white}</b></span>
-                            <span>Bystanders: <b className="text-slate-300">{item.bystanders}</b></span>
-                            <span className="text-[10px] text-slate-500">{item.trend}</span>
-                          </div>
-                        </div>
-                      )
-                    })}
-                  </div>
-                </div>
-
-                {/* Cột giữa & phải: Incident Inbox & Detail Side Panel */}
-                <div className="lg:col-span-2 space-y-4">
-                  <div className="flex items-center justify-between">
-                    <h3 className="font-bold text-sm text-white flex items-center gap-2">
-                      <Lock size={16} className="text-blue-400" /> Hàng đợi Báo Cáo Mã Hóa
-                    </h3>
-                    <span className="text-xs text-slate-400 font-mono">
-                      Khóa mã hóa trường: DV-SECRET-2026
-                    </span>
-                  </div>
-
-                  {/* Incident List */}
-                  <div className="space-y-3">
-                    {MOCK_INCIDENTS.filter((inc) => !heatmapFilter || inc.class === heatmapFilter).map((inc) => {
-                      const isSelected = selectedIncident?.id === inc.id
-                      return (
-                        <div
-                          key={inc.id}
-                          onClick={() => setSelectedIncident(inc)}
-                          className={`p-4 rounded-xl border cursor-pointer transition space-y-2 ${
-                            isSelected
-                              ? 'border-blue-500 bg-blue-950/30 shadow-md'
-                              : 'border-slate-800 bg-slate-900/60 hover:border-slate-700'
-                          }`}
-                        >
-                          <div className="flex items-center justify-between">
-                            <div className="flex items-center gap-2">
-                              <span className="font-mono text-xs font-bold text-blue-400">
-                                {inc.id}
-                              </span>
-                              <span className="text-[10px] bg-slate-800 border border-slate-700 px-2 py-0.5 rounded text-slate-400">
-                                Lớp {inc.class}
-                              </span>
-                              <span className={`text-[10px] font-bold px-2 py-0.5 rounded-full ${
-                                inc.level === 4
-                                  ? 'bg-red-500/20 text-red-400 border border-red-500/40'
-                                  : inc.level === 3
-                                  ? 'bg-orange-500/20 text-orange-400 border border-orange-500/40'
-                                  : 'bg-amber-500/20 text-amber-400 border border-amber-500/40'
-                              }`}>
-                                {inc.levelLabel}
-                              </span>
-                            </div>
-
-                            <span className="text-[11px] text-slate-400 flex items-center gap-1">
-                              <Clock size={12} /> {inc.submittedAt}
-                            </span>
-                          </div>
-
-                          <p className="text-xs text-slate-300 line-clamp-2 leading-relaxed">
-                            {inc.preview}
-                          </p>
-
-                          <div className="flex items-center justify-between pt-1 text-[11px] text-slate-500 font-mono">
-                            <span>SHA-256: {inc.hash}</span>
-                            <span className="text-blue-400 font-sans hover:underline flex items-center gap-1">
-                              Xem phân tích AI & Can thiệp →
-                            </span>
-                          </div>
-                        </div>
-                      )
-                    })}
-                  </div>
-
-                  {/* AI INTERVENTION SCRIPT SIDE PANEL (KỊCH BẢN CAN THIỆP TRẮNG) */}
-                  {selectedIncident && (
-                    <motion.div
-                      initial={{ opacity: 0, y: 10 }}
-                      animate={{ opacity: 1, y: 0 }}
-                      className="mt-6 bg-slate-900 border-2 border-emerald-500/40 rounded-2xl p-5 shadow-xl space-y-4"
-                    >
-                      <div className="flex items-center justify-between pb-3 border-b border-slate-800">
-                        <div className="flex items-center gap-2">
-                          <Cpu size={18} className="text-emerald-400" />
-                          <h4 className="font-bold text-sm text-white">
-                            Chi tiết Giải mã Client-Side & PhoBERT XAI ({selectedIncident.id})
-                          </h4>
-                        </div>
-                        <span className="text-[11px] text-emerald-400 font-mono">
-                          Khóa giải mã: Hợp lệ
-                        </span>
-                      </div>
-
-                      {/* Decrypted Text with Highlighted Keywords */}
-                      <div className="p-4 bg-slate-950 rounded-xl border border-slate-800 space-y-2">
-                        <p className="text-[11px] font-semibold text-slate-400 uppercase">
-                          Nội dung bằng chứng giải mã:
-                        </p>
-                        <p className="text-xs text-slate-200 leading-relaxed">
-                          {selectedIncident.fullText.split(/(chặn cổng sau đánh em|tống tiền 200k|tung tin bêu xấu|lập nhóm chat riêng|cô lập|tẩy chay chung|mang tuýp sắt|đánh nhau lúc 5h chiều)/g).map((part, i) => (
-                            selectedIncident.keyPhrases.includes(part) ? (
-                              <mark key={i} className="bg-red-500/30 text-red-300 font-bold px-1.5 py-0.5 rounded border border-red-500/40">
-                                {part}
-                              </mark>
-                            ) : (
-                              <span key={i}>{part}</span>
-                            )
-                          ))}
-                        </p>
-                        <p className="text-[10px] text-red-400 font-medium">
-                          🔴 Từ khóa đỏ = PhoBERT AI nhận diện tín hiệu nguy cơ cao trong ngữ cảnh học sinh.
-                        </p>
-                      </div>
-
-                      {/* Audio & Contact Callouts */}
-                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
-                        {selectedIncident.hasVoice && (
-                          <div className="p-3 bg-slate-950 rounded-xl border border-slate-800 flex items-center justify-between">
-                            <span className="flex items-center gap-2 text-slate-300">
-                              <Volume2 size={16} className="text-blue-400" />
-                              Bằng chứng giọng nói (5s)
-                            </span>
-                            <button
-                              onClick={() => setIsPlayingAudio(!isPlayingAudio)}
-                              className="px-2.5 py-1 bg-blue-600 hover:bg-blue-500 text-white rounded text-[11px] font-bold flex items-center gap-1"
-                            >
-                              {isPlayingAudio ? <Pause size={12} /> : <Play size={12} />}
-                              <span>{isPlayingAudio ? 'Đang phát' : 'Nghe'}</span>
-                            </button>
-                          </div>
-                        )}
-
-                        {selectedIncident.contact && (
-                          <div className="p-3 bg-blue-950/40 border border-blue-900/50 rounded-xl text-xs space-y-0.5">
-                            <span className="text-[10px] font-bold text-blue-400 uppercase flex items-center gap-1">
-                              <UserCheck size={12} /> Học sinh đồng ý liên hệ
-                            </span>
-                            <p className="text-slate-200 font-medium text-[11px] truncate">
-                              {selectedIncident.contact}
-                            </p>
-                          </div>
-                        )}
-                      </div>
-
-                      {/* SUGGESTED BLIND INTERVENTION SCRIPT (TÍNH NĂNG ĂN ĐIỂM HACKATHON) */}
-                      <div className="p-4 bg-emerald-950/30 border border-emerald-500/30 rounded-xl space-y-2.5">
-                        <div className="flex items-center gap-2 text-emerald-400 font-extrabold text-xs uppercase tracking-wide">
-                          <Sparkles size={16} />
-                          {selectedIncident.intervention.title}
-                        </div>
-                        <p className="text-[11px] text-slate-300 leading-relaxed">
-                          AI gợi ý các bước xử lý thông minh để nhà trường giải quyết triệt để sự việc mà <b>KHÔNG làm lộ danh tính người báo cáo</b>:
-                        </p>
-                        <ul className="space-y-1.5 text-xs text-slate-300">
-                          {selectedIncident.intervention.steps.map((step, idx) => (
-                            <li key={idx} className="flex items-start gap-2">
-                              <span className="w-4 h-4 rounded-full bg-emerald-500/20 text-emerald-400 font-bold flex items-center justify-center shrink-0 text-[10px] mt-0.5">
-                                {idx + 1}
-                              </span>
-                              <span className="leading-relaxed">{step}</span>
-                            </li>
-                          ))}
-                        </ul>
-                      </div>
-                    </motion.div>
-                  )}
-                </div>
-              </div>
-            </div>
-          </div>
-        )}
-      </main>
+      <FABSwitcher
+        view={view}
+        setView={setView}
+        onOpenABModal={() => setShowABModal(true)}
+        onOpenPolicyModal={() => setShowPolicyModal(true)}
+      />
     </div>
   )
 }
