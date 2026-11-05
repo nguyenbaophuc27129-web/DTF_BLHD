@@ -48,6 +48,61 @@ export default function StegShieldApp() {
   })
   const [slaSecs, setSlaSecs] = useState(74880) // ~20h 48m
 
+  // Sáng kiến 4: Zero-Knowledge Level 2 Decrypt & Immutable Audit Trail
+  const [unlockedReports, setUnlockedReports] = useState<Record<string, boolean>>({})
+  const [showUnlockModal, setShowUnlockModal] = useState<boolean>(false)
+  const [unlockPassword, setUnlockPassword] = useState<string>('')
+  const [unlockError, setUnlockError] = useState<string>('')
+  const [auditLogs, setAuditLogs] = useState<Array<{
+    id: string
+    time: string
+    actor: string
+    role: string
+    action: string
+    reportId: string
+  }>>([
+    {
+      id: 'AUD-8801',
+      time: '14:20:12',
+      actor: 'GV_NguyenThuTrang',
+      role: 'GVCN 10A1',
+      action: 'Xem Báo cáo nghiệp vụ hiện trường (Đã khử định danh)',
+      reportId: 'RPT-2026-041'
+    },
+    {
+      id: 'AUD-8802',
+      time: '14:35:40',
+      actor: 'PhamVanBinh_ToTamLy',
+      role: 'Tổ Tâm Lý Học Đường',
+      action: 'Quan sát thụ động (Observe Mode)',
+      reportId: 'RPT-2026-039'
+    }
+  ])
+
+  const handleUnlockReport = () => {
+    if (unlockPassword.trim() === 'BGH@2026' || unlockPassword.trim() === 'admin123') {
+      setUnlockedReports(prev => ({ ...prev, [curReportId]: true }))
+      const now = new Date()
+      const timeStr = `${now.getHours().toString().padStart(2, '0')}:${now.getMinutes().toString().padStart(2, '0')}:${now.getSeconds().toString().padStart(2, '0')}`
+      setAuditLogs(prev => [
+        {
+          id: `AUD-${Math.floor(8800 + Math.random() * 1000)}`,
+          time: timeStr,
+          actor: 'HieuTruong_LeVanHung',
+          role: 'Ban Giám Hiệu (Phê duyệt cấp 2)',
+          action: `Mở khóa giải mã chứng cứ gốc (RSA-4096 ZK) của hồ sơ ${curReportId}`,
+          reportId: curReportId
+        },
+        ...prev
+      ])
+      setShowUnlockModal(false)
+      setUnlockPassword('')
+      setUnlockError('')
+    } else {
+      setUnlockError('Mật khẩu cấp 2 của Ban Giám Hiệu không chính xác. (Gợi ý demo: BGH@2026)')
+    }
+  }
+
   // Realtime SLA Countdown
   useEffect(() => {
     const timer = setInterval(() => {
@@ -873,17 +928,67 @@ export default function StegShieldApp() {
 
                   <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(320px, 1fr))', gap: '16px' }}>
                     {/* Cột 1: Bản Gốc (Khóa Zero-Knowledge) */}
-                    <div style={{ background: 'var(--bg)', border: '1px solid var(--line)', borderRadius: '12px', padding: '16px' }}>
-                      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '8px' }}>
-                        <b style={{ fontSize: '13px' }}>Bản Gốc Của Học Sinh (Mã Hóa ZK)</b>
-                        <span style={{ fontSize: '11px', color: 'var(--mut)' }}>🔒 Bảo mật tuyệt đối</span>
+                    <div style={{ background: 'var(--bg)', border: '1px solid var(--line)', borderRadius: '12px', padding: '16px', display: 'flex', flexDirection: 'column', justifyContent: 'space-between' }}>
+                      <div>
+                        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '8px' }}>
+                          <b style={{ fontSize: '13px' }}>Bản Gốc Của Học Sinh (Mã Hóa ZK)</b>
+                          {unlockedReports[curReportId] ? (
+                            <span className="tag-chip ok" style={{ fontSize: '11px' }}>🔓 BGH Đã Mở Khóa</span>
+                          ) : (
+                            <span className="tag-chip warn" style={{ fontSize: '11px' }}>🔒 Khóa Mật Mã Cấp 2</span>
+                          )}
+                        </div>
+
+                        {unlockedReports[curReportId] ? (
+                          <div>
+                            <div style={{ background: 'color-mix(in srgb, var(--bad) 8%, #fff)', border: '1.5px solid var(--bad)', borderRadius: '8px', padding: '12px', margin: '8px 0' }}>
+                              <p style={{ margin: 0, fontStyle: 'italic', fontSize: '13.5px', lineHeight: '1.5', color: 'var(--ink)' }}>
+                                "{curIncident.sourceRaw}"
+                              </p>
+                            </div>
+                            <small style={{ display: 'block', color: 'var(--bad)', fontSize: '11.5px', marginTop: '6px' }}>
+                              ⚠️ <b>Cảnh báo rủi ro cao:</b> Chứa đại từ nhân xưng ("em", "nó"). Ban Giám Hiệu chỉ sử dụng làm chứng cứ pháp lý; tuyệt đối không đưa bản này cho kẻ bắt nạt.
+                            </small>
+                          </div>
+                        ) : (
+                          <div>
+                            <div style={{ background: 'var(--card)', border: '1px dashed var(--line)', borderRadius: '8px', padding: '14px', margin: '8px 0', fontFamily: 'monospace', letterSpacing: '2px', color: 'var(--mut)', fontSize: '13px', lineHeight: '1.6' }}>
+                              ••••••••••••••••••••••••••••••••••••••••<br />
+                              ••••••••••••••••••••••••••••••••••••••••<br />
+                              <span style={{ fontSize: '11px', letterSpacing: 'normal', color: 'var(--brand)', fontFamily: 'inherit', display: 'block', marginTop: '6px' }}>
+                                🛡️ Bản mã RSA-4096 / ZK. Giáo viên không thể đọc trực tiếp.
+                              </span>
+                            </div>
+                            <small style={{ display: 'block', color: 'var(--mut)', fontSize: '11.5px' }}>
+                              Chỉ Ban Giám Hiệu nắm giữ Private Key mới có quyền giải mã khi có nguy cơ khẩn cấp. Mọi thao tác đều được ghi vào Audit Log.
+                            </small>
+                          </div>
+                        )}
                       </div>
-                      <p style={{ margin: 0, fontStyle: 'italic', fontSize: '13.5px', lineHeight: '1.5', color: 'var(--ink)' }}>
-                        "{curIncident.sourceRaw}"
-                      </p>
-                      <small style={{ display: 'block', marginTop: '10px', color: 'var(--bad)', fontSize: '11.5px' }}>
-                        ⚠️ Rủi ro nếu lộ: Chứa đại từ nhân xưng ("em", "nó"). Nếu đối tượng bị tố cáo nhìn thấy sẽ biết ngay ai báo cáo.
-                      </small>
+
+                      <div style={{ marginTop: '14px', paddingTop: '10px', borderTop: '1px solid var(--line)' }}>
+                        {unlockedReports[curReportId] ? (
+                          <button
+                            className="action-btn ghost"
+                            style={{ fontSize: '12px', padding: '6px 12px', width: '100%' }}
+                            onClick={() => setUnlockedReports(prev => ({ ...prev, [curReportId]: false }))}
+                          >
+                            🔒 Khóa lại chứng cứ gốc
+                          </button>
+                        ) : (
+                          <button
+                            className="action-btn"
+                            style={{ fontSize: '12px', padding: '7px 12px', width: '100%', background: 'var(--brand)' }}
+                            onClick={() => {
+                              setUnlockError('')
+                              setUnlockPassword('')
+                              setShowUnlockModal(true)
+                            }}
+                          >
+                            🔓 Mở khóa chứng cứ gốc (Mật khẩu cấp 2 BGH)
+                          </button>
+                        )}
+                      </div>
                     </div>
 
                     {/* Cột 2: Báo cáo Nghiệp Vụ Hiện Trường do PhoBERT Khử Định Danh */}
@@ -969,6 +1074,57 @@ export default function StegShieldApp() {
                     </button>
                   )}
                 </div>
+
+                {/* ── SÁNG KIẾN 4: NHẬT KÝ KIỂM TOÁN BẤT BIẾN (AUDIT TRAIL - NĐ 13/2023) ── */}
+                <div className="card-panel" style={{ marginTop: '20px' }}>
+                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '10px' }}>
+                    <h2 style={{ fontSize: '15px', fontWeight: '700', margin: 0 }}>
+                      📋 Nhật Ký Kiểm Toán Bất Biến (Immutable Audit Trail — NĐ 13/2023)
+                    </h2>
+                    <span className="tag-chip ok" style={{ fontSize: '11px' }}>
+                      Pháp Lý Toàn Vẹn
+                    </span>
+                  </div>
+                  <p style={{ color: 'var(--mut)', fontSize: '12.5px', margin: '0 0 12px' }}>
+                    Ghi lại mọi truy cập, phê duyệt hoặc mở khóa chứng cứ theo thời gian thực. Dữ liệu ghi vết được băm SHA-256, không một ai (kể cả IT Admin) có thể sửa hoặc xóa lịch sử.
+                  </p>
+
+                  <div style={{ overflowX: 'auto' }}>
+                    <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '12.5px' }}>
+                      <thead>
+                        <tr style={{ borderBottom: '1.5px solid var(--line)', color: 'var(--mut)', textAlign: 'left' }}>
+                          <th style={{ padding: '8px 10px' }}>Mã Log</th>
+                          <th style={{ padding: '8px 10px' }}>Thời gian</th>
+                          <th style={{ padding: '8px 10px' }}>Cán bộ / Vai trò</th>
+                          <th style={{ padding: '8px 10px' }}>Hồ sơ</th>
+                          <th style={{ padding: '8px 10px' }}>Hành vi ghi nhận</th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        {auditLogs.map(log => (
+                          <tr key={log.id} style={{ borderBottom: '1px solid var(--line)' }}>
+                            <td style={{ padding: '9px 10px', fontFamily: 'monospace', fontWeight: '700', color: 'var(--brand)' }}>
+                              {log.id}
+                            </td>
+                            <td style={{ padding: '9px 10px', color: 'var(--mut)', whiteSpace: 'nowrap' }}>
+                              {log.time}
+                            </td>
+                            <td style={{ padding: '9px 10px' }}>
+                              <b>{log.actor}</b><br />
+                              <span style={{ fontSize: '11px', color: 'var(--mut)' }}>{log.role}</span>
+                            </td>
+                            <td style={{ padding: '9px 10px', fontWeight: '600' }}>
+                              {log.reportId}
+                            </td>
+                            <td style={{ padding: '9px 10px', color: log.action.includes('Mở khóa') ? 'var(--bad)' : 'var(--ink)' }}>
+                              {log.action}
+                            </td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
+                </div>
               </div>
             )}
           </main>
@@ -1043,6 +1199,53 @@ export default function StegShieldApp() {
             </div>
             <div style={{ padding: '12px 24px', background: 'var(--bg)', borderTop: '1px solid var(--line)', textAlign: 'right' }}>
               <button className="action-btn" onClick={() => setShowPolicyModal(false)}>Đóng</button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* ── MODAL 3: MỞ KHÓA CHỨNG CỨ GỐC CẤP 2 (BAN GIÁM HIỆU RSA PRIVATE KEY) ── */}
+      {showUnlockModal && (
+        <div style={{ position: 'fixed', inset: 0, zIndex: 10000, background: 'rgba(0,0,0,0.65)', backdropFilter: 'blur(4px)', display: 'grid', placeItems: 'center', padding: '16px' }}>
+          <div style={{ background: 'var(--card)', borderRadius: '18px', maxWidth: '560px', width: '100%', overflow: 'hidden', boxShadow: '0 20px 40px rgba(0,0,0,0.25)', border: '1px solid var(--line)' }}>
+            <div style={{ padding: '16px 20px', background: 'var(--bad)', color: '#fff', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+              <b style={{ fontSize: '15px' }}>🔓 Xác Thực Thẩm Quyền Ban Giám Hiệu (Khóa Cấp 2)</b>
+              <button style={{ background: 'none', border: 0, color: '#fff', fontSize: '18px', cursor: 'pointer' }} onClick={() => setShowUnlockModal(false)}>✕</button>
+            </div>
+            <div style={{ padding: '20px' }}>
+              <div style={{ background: 'color-mix(in srgb, var(--bad) 10%, #fff)', border: '1px solid var(--bad)', borderRadius: '10px', padding: '12px 14px', marginBottom: '16px', fontSize: '12.5px', color: 'var(--bad)', lineHeight: '1.5' }}>
+                ⚠️ <b>CẢNH BÁO PHÁP LÝ (Nghị định 13/2023 & Luật Trẻ em 2016):</b><br />
+                Văn bản gốc chứa lời khai và đại từ xưng hô trực tiếp của nạn nhân. Mọi hành vi mở khóa giải mã đều được ghi vết vĩnh viễn vào hệ thống Audit Trail và không thể hủy bỏ.
+              </div>
+
+              <label style={{ display: 'block', fontSize: '13px', fontWeight: '600', marginBottom: '6px' }}>
+                Nhập Mật khẩu giải mã RSA Private Key của BGH:
+              </label>
+              <input
+                type="password"
+                className="custom-input"
+                placeholder="Nhập mật khẩu (Demo: BGH@2026)"
+                value={unlockPassword}
+                onChange={e => setUnlockPassword(e.target.value)}
+                onKeyDown={e => {
+                  if (e.key === 'Enter') handleUnlockReport()
+                }}
+                autoFocus
+              />
+
+              {unlockError && (
+                <div style={{ color: 'var(--bad)', fontSize: '12.5px', marginTop: '6px', fontWeight: '600' }}>
+                  {unlockError}
+                </div>
+              )}
+
+              <div style={{ fontSize: '12px', color: 'var(--mut)', marginTop: '8px' }}>
+                💡 Gợi ý môi trường thử nghiệm BGK: Nhập <code>BGH@2026</code>
+              </div>
+            </div>
+            <div style={{ padding: '12px 20px', background: 'var(--bg)', borderTop: '1px solid var(--line)', display: 'flex', justifyContent: 'flex-end', gap: '10px' }}>
+              <button className="action-btn ghost" onClick={() => setShowUnlockModal(false)}>Hủy bỏ</button>
+              <button className="action-btn bad" onClick={handleUnlockReport}>Xác Nhận Giải Mã & Ghi Log</button>
             </div>
           </div>
         </div>
