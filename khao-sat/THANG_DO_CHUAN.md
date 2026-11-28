@@ -90,6 +90,18 @@ chờ pilot thật"; KHÔNG dùng số mô phỏng như số thật.
 
 ---
 
+## TD6 — KHẢO SÁT GIÁO VIÊN (nghiệp vụ vận hành — đăng ký 29/11/2026)
+
+- **Bộ câu hỏi điền sẵn vào Google Form:** `BO_CAU_HOI_GV_GOOGLE_FORM.md` (10 câu, ~3 phút).
+- Đo 3 nhóm số: (1) trường đang "mù" dữ liệu (% GV nhận 0 tín hiệu, kênh thông tin hiện tại),
+  (2) quá trình xử lý chậm (baseline thời gian — đối chứng giá trị SLA + AI phân cấp),
+  (3) vòng lặp nghiệp vụ khép kín (% GV sẵn sàng xử lý báo cáo ẩn danh có audit).
+- Câu 9 (% GV đánh giá "rất cần + cần") là **con số BGH muốn xem trước khi ký duyệt**.
+- Bộ câu hỏi HS điền sẵn: `BO_CAU_HOI_HS_GOOGLE_FORM.md` (10 câu, gồm 5 câu lõi TD1 nguyên văn).
+- Cả 2 file CSV đều tổng hợp bằng cùng một script `tong_hop_khao_sat.py` (chấm cả câu chọn nhiều).
+
+---
+
 ## QUY TRÌNH THU THẬP (làm đúng thì số không bị chất vấn)
 
 1. Đề nghị BGH phát khảo sát qua GVCN (đúng hình thức hợp lệ trong nhà trường).

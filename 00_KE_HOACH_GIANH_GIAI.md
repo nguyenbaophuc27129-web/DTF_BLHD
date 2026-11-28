@@ -60,7 +60,7 @@ Cơ cấu giải có **4 giải phụ** — mỗi giải phụ là một cánh c
 2. [ ] HF_MODEL_ID + HF_TOKEN cắm vào backend local (điều kiện: demo phân loại chạy thật, không phải rule-based) — hoặc chấp nhận rule-based cho demo offline + video Colab làm bằng chứng AI.
 3. [ ] Tổng duyệt demo offline kit: laptop + hotspot + 2 điện thoại + form Google mẫu + tài khoản demo (`steg-shield/TAI_KHOAN_DEMO.md`). Đếm giây từng bước.
 4. [ ] In poster A0 + tờ rơi A4 (file `poster/`).
-5. [ ] Khoá khảo sát toàn trường (TD1+TD2) + tổng hợp bằng `khao-sat/tong_hop_khao_sat.py` → chèn số vào 01 + poster + pitch.
+5. [ ] **KHẢO SÁT NGÀY 29/11** — 2 bộ câu hỏi điền sẵn: `khao-sat/BO_CAU_HOI_HS_GOOGLE_FORM.md` (10 câu, lõi Delta A/B) + `khao-sat/BO_CAU_HOI_GV_GOOGLE_FORM.md` (10 câu nghiệp vụ GV). Xuất CSV → `python khao-sat/tong_hop_khao_sat.py file.csv` → chèn số Delta + n vào 01 + poster + pitch. (TD2 SUS để sau khi có nhóm thử nghiệm.)
 6. [ ] Kappa 200 câu (K1+K2, ~2h) — số ≥0.7 lên poster trang AI.
 7. [ ] Video demo 2,5 phút quay xong (kịch bản `video/`) — dùng làm dự phòng nếu demo live lỗi + làm vòng lặp tại gian hàng.
 

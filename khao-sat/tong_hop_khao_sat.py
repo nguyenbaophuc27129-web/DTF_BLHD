@@ -11,9 +11,13 @@ Tự nhận diện cột theo từ khóa (không phụ thuộc thứ tự cột)
   Q5: tiêu đề chứa "có thêm gì" → góp ý tự do (liệt kê)
 
 Đầu ra (cùng thư mục với CSV):
-  khao_sat_bao_cao.md   — bảng số + câu chép sẵn vào pitch/poster
+  khao_sat_bao_cao.md   — bảng số + câu chép sẵn vào pitch/poster + TỔNG HỢP TẤT CẢ câu
+                          trắc nghiệm khác (câu chọn nhiều tự tách theo dấu phẩy)
   khao_sat_chart1.png   — cột so sánh Q1 vs Q2
   khao_sat_chart2.png   — phân bố lý do Q4
+
+Chạy được cho CẢ 2 bộ: học sinh (BO_CAU_HOI_HS) và giáo viên (BO_CAU_HOI_GV) —
+bộ GV không khớp Q1–Q5 thì toàn bộ câu trắc nghiệm nằm ở mục "Các câu trắc nghiệm khác".
 
 Chạy:  python tong_hop_khao_sat.py khao_sat_toan_truong.csv
 Self-test:  python tong_hop_khao_sat.py --tu-test   (sinh CSV giả → chạy → assert đúng toán)
@@ -71,6 +75,43 @@ def phan_bo_ly_do(gia_tri):
     return hop_le, khac
 
 
+def tong_hop_cac_cot_con_lai(headers, data, i_da_dung):
+    """Tổng hợp mọi cột trắc nghiệm chưa xử lý (cho câu của bộ GV và câu bổ sung bộ HS).
+
+    Quy tắc nhận dạng (thận trọng, tránh 'chấm' nhầm câu tự do):
+      - Bỏ cột dấu thời gian.
+      - Số giá trị phân biệt ≤ 8 → coi là trắc nghiệm.
+      - Nếu có giá trị chứa ", " → coi là câu CHỌN NHIỀU, tách theo ", " để đếm từng lựa chọn.
+      - Trả về danh sách (tieu_de_cau, Counter, la_chon_nhieu).
+    """
+    ket_qua = []
+    for i, h in enumerate(headers):
+        if i in i_da_dung:
+            continue
+        hl = h.lower()
+        if "dấu thời gian" in hl or "timestamp" in hl:
+            continue
+        gia_tri = [(r[i].strip() if i < len(r) else "") for r in data]
+        gia_tri = [g for g in gia_tri if g]
+        if not gia_tri:
+            continue
+        phan_biet = set(gia_tri)
+        if len(phan_biet) > 8:
+            continue  # nhiều khả năng là câu tự do
+        la_chon_nhieu = any(", " in g for g in gia_tri)
+        dem = Counter()
+        if la_chon_nhieu:
+            for g in gia_tri:
+                for phan in g.split(", "):
+                    phan = phan.strip()
+                    if phan:
+                        dem[phan] += 1
+        else:
+            dem.update(gia_tri)
+        ket_qua.append((h, dem, la_chon_nhieu))
+    return ket_qua
+
+
 def xu_ly(duong_dan_csv, thu_muc_xuat=None):
     with open(duong_dan_csv, newline="", encoding="utf-8-sig") as f:
         rows = list(csv.reader(f))
@@ -97,6 +138,9 @@ def xu_ly(duong_dan_csv, thu_muc_xuat=None):
     ly_do, khac = phan_bo_ly_do([r[i_q4] for r in data])
     gop_y = [r[i_q5].strip() for r in data if i_q5 is not None and r[i_q5].strip()]
 
+    da_dung = {i for i in (i_q1, i_q2, i_q3, i_q4, i_q5) if i is not None}
+    cot_khac = tong_hop_cac_cot_con_lai(headers, data, da_dung)
+
     delta = p2 - p1
     tin0_100 = (tb3 - 1) / 4 * 100 if tb3 is not None else None
 
@@ -122,6 +166,14 @@ def xu_ly(duong_dan_csv, thu_muc_xuat=None):
     if gop_y:
         md.append("\n## Góp ý tự do (Q5) — top 30")
         md.extend(f"- {g}" for g in gop_y[:30])
+    if cot_khac:
+        md.append("\n## Các câu trắc nghiệm khác (tự tổng hợp)")
+        for tieu_de, dem, la_chon_nhieu in cot_khac:
+            ghi_chu = " *(chọn nhiều — tổng lượt chọn có thể lớn hơn số phiếu)*" if la_chon_nhieu else ""
+            md.append(f"\n**{tieu_de[:120]}**{ghi_chu}")
+            for lua_chon, so in dem.most_common(8):
+                ty_le = 100.0 * so / len(data)
+                md.append(f"- {lua_chon}: {so} ({ty_le:.1f}%)")
     md.append("")
     md.append("## Câu chép sẵn vào pitch (đọc nguyên văn)")
     md.append(
@@ -137,7 +189,8 @@ def xu_ly(duong_dan_csv, thu_muc_xuat=None):
     print(f"ĐÃ GHI {duong_md}")
 
     ve_bieu_do(p1, p2, ly_do, thu_muc_xuat)
-    return {"p1": p1, "p2": p2, "delta": delta, "n": len(data), "tb3": tb3, "sd3": sd3}
+    return {"p1": p1, "p2": p2, "delta": delta, "n": len(data), "tb3": tb3, "sd3": sd3,
+            "cot_khac": [(t, dict(d), m) for t, d, m in cot_khac]}
 
 
 def ve_bieu_do(p1, p2, ly_do, thu_muc_xuat):
@@ -184,14 +237,19 @@ def tu_test():
         "Tôi tin nội dung báo cáo qua kênh ẩn đó sẽ không bao giờ bị lộ.",
         "Nguyên nhân lớn nhất khiến em không báo bạo lực học đường là gì?",
         "Em muốn kênh báo cáo có thêm gì?",
+        "Em đang học khối nào?",
+        "Hiện nay thông tin chủ yếu đến qua kênh nào? (chọn nhiều)",
     ]
     m1 = ["Tôi sẽ gửi ngay"] * 60 + ["Cân nhắc"] * 40 + ["Có thể không gửi"] * 70 + ["Chắc chắn không gửi"] * 30
     m2 = ["Tôi sẽ gửi ngay"] * 120 + ["Cân nhắc"] * 30 + ["Có thể không gửi"] * 40 + ["Chắc chắn không gửi"] * 10
     m3 = [random.choice(list(LIKERT_5)) for _ in range(200)]
     m4 = [random.choice(REASONS) for _ in range(200)]
     m5 = [""] * 195 + ["thêm nút ghi âm", "giao diện nhanh hơn", "nhắc SLA qua zalo", "thêm mã QR lớp", "cập nhật kết quả xử lý"]
+    m_khoi = ["Khối 10"] * 70 + ["Khối 11"] * 60 + ["Khối 12"] * 70
+    m_kenh = (["Bạn học kể lại"] * 80 + ["Bạn học kể lại, Phụ huynh phản ánh"] * 60
+              + ["Học sinh trực tiếp trình bày"] * 40 + ["Gần như không có tín hiệu nào"] * 20)
     rows = [headers] + [
-        ["2026-11-30", m1[i], m2[i], m3[i], m4[i], m5[i]] for i in range(200)
+        ["2026-11-30", m1[i], m2[i], m3[i], m4[i], m5[i], m_khoi[i], m_kenh[i]] for i in range(200)
     ]
     path = os.path.join(os.path.dirname(__file__), "_tu_test_khao_sat.csv")
     with open(path, "w", newline="", encoding="utf-8") as f:
@@ -205,6 +263,14 @@ def tu_test():
     assert abs(kq["p2"] - p2_dung) < 1e-6, f"p2 {kq['p2']} != {p2_dung}"
     assert abs(kq["delta"] - (p2_dung - p1_dung)) < 1e-6, "delta sai"
     assert kq["n"] == 200
+    # cột trắc nghiệm bổ sung phải được chấm đúng
+    assert len(kq["cot_khac"]) == 2, f"cot_khac={len(kq['cot_khac'])}"
+    khoi = next(d for t, d, m in kq["cot_khac"] if "khối nào" in t.lower())
+    assert khoi == {"Khối 10": 70, "Khối 11": 60, "Khối 12": 70}, f"khoi={khoi}"
+    tieu_de_kenh, kenh, kenh_nhieu = next((t, d, m) for t, d, m in kq["cot_khac"] if "kênh nào" in t.lower())
+    assert kenh_nhieu is True, "phải nhận ra câu chọn nhiều"
+    assert kenh["Bạn học kể lại"] == 140, f"kênh {kenh}"
+    assert kenh["Phụ huynh phản ánh"] == 60 and len(kenh) == 4
     os.remove(path)
     os.remove(os.path.join(os.path.dirname(path), "khao_sat_bao_cao.md"))
     for fn in ("khao_sat_chart1.png", "khao_sat_chart2.png"):
