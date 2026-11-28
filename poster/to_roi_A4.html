@@ -1,0 +1,112 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<title>STEG-SHIELD — Tờ rơi A4</title>
+<style>
+  @page { size: A4 portrait; margin: 0; }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  :root { --navy:#0B4F8A; --blue:#0369E3; --orange:#F97316; --ink:#0F172A; --soft:#F1F5F9; --line:#CBD5E1; }
+  body { font-family: Arial, "Segoe UI", sans-serif; color: var(--ink); }
+  .page { width: 210mm; height: 297mm; padding: 10mm 12mm; display: flex; flex-direction: column; page-break-after: always; }
+  h2 { font-size: 13pt; color: var(--navy); border-bottom: 2px solid var(--orange); padding-bottom: 1.5mm; margin: 4mm 0 3mm; }
+  p, li { font-size: 9.5pt; line-height: 1.45; }
+  small, .src { font-size: 7.5pt; color: #475569; }
+
+  .cover { background: var(--navy); color: #fff; text-align: center; padding: 12mm 10mm; margin: -10mm -12mm 0; }
+  .cover .team { font-size: 8.5pt; letter-spacing: 1px; opacity: .85; }
+  .cover h1 { font-size: 30pt; line-height: 1.15; margin: 6mm 0 3mm; }
+  .cover .sub { font-size: 11pt; color: #BFDBFE; }
+  .p3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 4mm; margin-top: 7mm; }
+  .p3 div { background: var(--soft); border: 1px solid var(--line); border-radius: 3mm; padding: 4mm 3mm; }
+  .p3 b { color: var(--orange); font-size: 12pt; }
+  .p3 span { display: block; font-size: 8.5pt; margin-top: 1.5mm; line-height: 1.35; }
+  .kpis { display: grid; grid-template-columns: repeat(4, 1fr); gap: 3mm; text-align: center; margin-top: 7mm; }
+  .kpi { background: var(--navy); color: #fff; border-radius: 3mm; padding: 4mm 1mm; }
+  .kpi .v { font-size: 16pt; font-weight: 800; color: #FDBA74; }
+  .kpi .k { font-size: 7.5pt; margin-top: 1mm; }
+  .try { display: flex; gap: 5mm; align-items: center; margin-top: 7mm; background: #FFF7ED; border: 1px solid #FDBA74; border-radius: 3mm; padding: 5mm; }
+  .qr { width: 28mm; height: 28mm; flex: 0 0 28mm; background: repeating-conic-gradient(#0F172A 0 25%, #fff 0 50%); background-size: 6mm 6mm; border: 1px solid var(--line); border-radius: 2mm; }
+
+  .back { padding-top: 0; }
+  table.cmp { width: 100%; border-collapse: collapse; margin-top: 2mm; }
+  table.cmp th { background: var(--navy); color: #fff; font-size: 8.5pt; padding: 2mm; text-align: left; }
+  table.cmp td { font-size: 8pt; padding: 2mm; border-bottom: 1px solid var(--line); vertical-align: top; }
+  .tiers { margin-top: 2mm; }
+  .tier { border: 1px solid var(--line); border-left: 3px solid var(--blue); border-radius: 2mm; padding: 2.5mm 3mm; margin-bottom: 2.5mm; }
+  .tier b { color: var(--blue); font-size: 9.5pt; }
+  .tier span { font-size: 8.5pt; }
+  .foot { margin-top: auto; border-top: 1.5px solid var(--line); padding-top: 3mm; }
+</style>
+</head>
+<body>
+
+<!-- MẶT TRƯỚC -->
+<div class="page">
+  <div class="cover">
+    <div class="team">ĐỘI STEG-SHIELD TEAM · THPT DƯƠNG VĂN THÌ, TP. THỦ ĐỨC · DATA FOR LIFE 2026 — TOP 30</div>
+    <h1>KHÔNG AI ĐỌC ĐƯỢC.<br>KẺ CẢ SERVER.</h1>
+    <div class="sub">Kênh kêu cứu vô hình cho học sinh — giấu tin vào ảnh bài tập,<br>mã hóa ngay trên chính chiếc điện thoại của em.</div>
+  </div>
+
+  <div class="p3">
+    <div><b>PRIVACY</b><span>Nội dung khóa AES-256 ngay trên máy học sinh. Server chỉ lưu một tấm ảnh "bài tập" vô nghĩa.</span></div>
+    <div><b>PROTECTION</b><span>AI phân cấp theo NĐ 80/2017, cảnh báo BGH &lt; 60 giây, can thiệp không lộ người báo.</span></div>
+    <div><b>PERFORMANCE</b><span>Gói tin là 1 tấm ảnh ~3 KB, mã hóa toàn bộ &lt; 110 ms, chi phí 0đ/năm/trường.</span></div>
+  </div>
+
+  <div class="kpis">
+    <div class="kpi"><div class="v">1/3</div><div class="k">HS bị bắt nạt mỗi tháng<br>(UNESCO 2019)</div></div>
+    <div class="kpi"><div class="v">0.7453</div><div class="k">Macro F1<br>(1.658 câu thật)</div></div>
+    <div class="kpi"><div class="v">&lt;60s</div><div class="k">Email/SMS BGH<br>cho L3/L4</div></div>
+    <div class="kpi"><div class="v">0đ</div><div class="k">Chi phí vận hành<br>mỗi năm mỗi trường</div></div>
+  </div>
+
+  <div class="try">
+    <div class="qr"></div>
+    <div>
+      <b style="font-size:12pt;color:var(--orange)">Quét để tự trải nghiệm</b>
+      <p>Vào website trường → <b>giữ logo 3 giây</b> → cổng ẩn mở. Gửi một báo cáo thử,
+      rồi nhìn server: chỉ có ảnh bài tập. Giữ <b>3 ngón tay</b> để thoát hiểm tức thì.</p>
+    </div>
+  </div>
+
+  <div class="foot">
+    <p class="src">STEG-SHIELD — Zero-Knowledge · Steganography · PhoBERT · FastAPI + Next.js ·
+    GitHub: github.com/nguyenbaophuc27129-web/DTF_BLHD</p>
+  </div>
+</div>
+
+<!-- MẶT SAU -->
+<div class="page back">
+  <h2>Nó hoạt động thế nào — 4 tầng</h2>
+  <div class="tiers">
+    <div class="tier"><b>T1 · Giao diện ngụy trang</b> — <span>nhúng 3KB vào website trường; giữ logo 3s mở cổng ẩn; panic 3 ngón → màn hình bài Toán &lt; 0,1s.</span></div>
+    <div class="tier"><b>T2 · Khóa trên máy học sinh</b> — <span>PBKDF2 150.000 vòng → AES-256-GCM → giấu cipher vào LSB ảnh bài tập → SHA-256 đóng gói bằng chứng.</span></div>
+    <div class="tier"><b>T3 · Server mù + AI</b> — <span>PhoBERT phân cấp 0–4 theo NĐ 80/2017 (recall L4 87,5%, L3 81,25%); Trust-Score chống spam; heatmap gom tín hiệu mầm mống từ bystanders.</span></div>
+    <div class="tier"><b>T4 · Can thiệp không lộ</b> — <span>email/SMS BGH &lt; 60 giây cho L3/L4; SLA đếm ngược; giải mã client-side 2 lớp khóa; thang độ lộ 0–3.</span></div>
+  </div>
+
+  <h2>Vì sao không Google Form?</h2>
+  <table class="cmp">
+    <tr><th></th><th>Form ẩn danh</th><th>STEG-SHIELD</th></tr>
+    <tr><td>Mở kênh</td><td>URL + tiêu đề đỏ trong lịch sử/log mạng</td><td>Cổng ẩn — màn hình chỉ là bài tập</td></tr>
+    <tr><td>Bị giật máy</td><td>Lộ tức thì</td><td>Panic 3 ngón &lt; 0,1s</td></tr>
+    <tr><td>Ai đọc được</td><td>Mọi người có quyền trên form</td><td>Plaintext không rời máy học sinh</td></tr>
+    <tr><td>Sau khi nhận</td><td>Chữ thô, tự phán cấp độ</td><td>AI phân cấp + SLA + can thiệp kín</td></tr>
+  </table>
+
+  <h2>Dữ liệu & pháp lý</h2>
+  <p>1.658 câu tiếng Việt Gen Z học đường, 5 nhãn theo NĐ 80/2017 (tự viết + ViHSD quy đổi có audit trail).
+  Chấm 1 lần trên test 166: macro-F1 <b>0.7453</b> — mọi số sinh từ file bằng chứng trong repo.
+  Mã hóa tại nguồn + tự hủy 90 ngày (NĐ 13/2023) · quyền bí mật của trẻ (Luật Trẻ em 2016, Điều 43).</p>
+
+  <div class="foot">
+    <p><b>ĐỘI STEG-SHIELD TEAM</b> — THPT Dương Văn Thì, 161 Lã Xuân Oai, P. Tăng Nhơn Phú, TP. Thủ Đức, TP.HCM</p>
+    <p class="src">GVHD: cô Lê Thị Nguyệt Châu · Data for Life 2026 — TOP 30 ·
+    <i style="color:var(--orange)">"Một lời khóc cầu không cần danh tính — chỉ cần được tin là an toàn."</i></p>
+  </div>
+</div>
+
+</body>
+</html>

@@ -1,0 +1,103 @@
+# 02 — SỐ CHUẨN DUY NHẤT (SINGLE SOURCE OF TRUTH)
+
+> **Nguyên tắc thép:** Mọi con số xuất hiện trong poster, tờ rơi, slide, lời nói trước BGK
+> **PHẢI** khớp một dòng trong bảng này, và bảng này chỉ ghi số **có file bằng chứng** trong repo.
+> Chưa đo được → nói "đang đo", KHÔNG bịa. Đây là bài học 21/11: biểu đồ viết tay sai số nhưng
+> tổng trùng nên mắt không thấy — BGK đối chiếu PNG gốc sẽ nghi là bịa số, chết cả hồ sơ.
+
+---
+
+## 1. BẢNG SỐ CHUẨN (bản 29/11/2026)
+
+### 1.1 Mô hình AI
+
+| Chỉ số | Giá trị chuẩn | Bằng chứng trong repo |
+|---|---|---|
+| Mô hình | `vinai/phobert-base` fine-tuned (KHÔNG có "PhoBERT v4") | `steg-shield/docs/chay_colab/run3_2026-11-02_metrics.json` |
+| Dữ liệu | 1.658 câu tiếng Việt thật (train 1.326 / val 166 / test 166, seed 2026) | file trên + `data/training_v2/combined_dataset.csv` (thư mục data ở BLHĐ) |
+| **Macro F1** | **0.7453** (test 166, chấm 1 lần duy nhất) | metrics.json run3 |
+| Weighted F1 | 0.7423 | metrics.json run3 |
+| Accuracy | 0.7410 | metrics.json run3 |
+| Recall lớp 0 Bình thường | 0.7600 | metrics.json run3 |
+| Recall lớp 1 Mâu thuẫn nhỏ | 0.9333 | metrics.json run3 |
+| Recall lớp 2 Tẩy chay/nói xấu | 0.6377 (**điểm yếu khai báo trung thực**) | metrics.json run3 |
+| Recall lớp 3 Đe dọa/tống tiền | 0.8125 | metrics.json run3 |
+| Recall lớp 4 Bạo lực vật lý | 0.8750 | metrics.json run3 |
+| F1 từng lớp (%) | P: 71.70/53.85/88.00/68.42/77.78 — R: 76/93.33/63.77/81.25/87.5 — F1: 73.79/68.30/73.95/74.28/82.36 | `generate_bieu_do_kiem_dinh.py` (tính NGƯỢC từ ma trận, tự dừng nếu lệch) |
+| Tiến trình 3 run | run1 0.3999 (409 câu) → run2 0.5601 (1.360 câu) → run3 0.7453 (1.658 câu) | metrics.json cả 3 run |
+| Kiểm định chéo | macro-F1 tính NGƯỢC từ ma trận nhầm = 0.7454 ≈ 0.7453 khớp | `BAO_CAO_KIEM_DINH_21_11.md` (BLHĐ root) |
+
+### 1.2 Bảo mật / Zero-Knowledge
+
+| Chỉ số | Giá trị chuẩn | Bằng chứng |
+|---|---|---|
+| Phái sinh khóa | PBKDF2-HMAC-SHA256, **150.000 vòng**, salt riêng từng trường | `backend/scripts/check_widget_zk.py` khớp `frontend/lib/crypto.ts` |
+| Mã hóa | AES-256-GCM, IV 12 byte đặt trước ciphertext, chạy trên máy học sinh (WebCrypto) | `frontend/lib/crypto.ts` |
+| Giấu tin | LSB kênh RGB, MSB-first, container `SGSH` (magic 4B + độ dài 4B + cipher) | `frontend/lib/stego.ts` |
+| Dung lượng chứa tối đa 1 ảnh 640×480 | 115.192 byte (~112,5 KB ciphertext) | check_widget_zk.py: `cap = (640*480*3)//8 - 8` |
+| Bằng chứng toàn vẹn | SHA-256 của PNG + trang công khai `/verify/{sha256}` (chỉ metadata, rate 20/phút) | `backend/app/main.py`, `frontend/app/verify/page.tsx` |
+| Chuỗi kiểm định | check_widget_zk.py **10/10 PASS** + check_teacher_decode.py **11/11 PASS** (17/11) | `BAO_CAO_KIEM_DINH_17_11.md` |
+
+### 1.3 Chất lượng phần mềm
+
+| Chỉ số | Giá trị chuẩn | Ghi chú |
+|---|---|---|
+| Backend pytest | **59/59** (47 cũ + 12 test_posts) | ngày 21/11 |
+| Frontend vitest | **40/40** | ngày 21/11 |
+| TypeScript | `tsc` 0 lỗi | ngày 21/11 |
+
+### 1.4 Vận hành
+
+| Chỉ số | Giá trị chuẩn | Bằng chứng |
+|---|---|---|
+| SLA xử lý | L1 24h · L2 48h · L3 48h · L4 24h | `frontend/lib/sla.ts` |
+| Điều phối khẩn cấp L3/L4 | email BGH **< 60 giây** (thiết kế + demo); SMS eSMS.vn qua `SMS_SANDBOX=1` không tốn phí | `backend/app/services/notifier.py` |
+| Vòng đời dữ liệu | tự hủy 90 ngày sau hồ sơ Resolved (thiết kế NĐ 13/2023) | `QUY_TRINH_5_BUOC_VA_VONG_DOI_DL.md` |
+| Panic mode | giữ **3 ngón 800ms** hoặc Ctrl+Shift+X → đổi màn hình < 0,1s | `frontend/components/panic/PanicProvider.tsx` (touches.length === 3) |
+| Chi phí vận hành | ~0đ/năm (Railway + Vercel + Supabase free + Brevo 300 email/ngày + eSMS sandbox) | `DEPLOYMENT.md` |
+
+### 1.5 Thống kê có nguồn (thay cho số "84%"/"92%" không nguồn)
+
+| Số | Nguồn (nói được năm + tổ chức) |
+|---|---|
+| ~1/3 học sinh (32%) bị bắt nạt ở trường ít nhất 1 lần/tháng | UNESCO, báo cáo *Behind the numbers: ending school violence and bullying*, 2019 |
+| 21% thanh thiếu niên Việt Nam từng bị bắt nạt trên mạng; **75% trong số đó KHÔNG biết đường dây trợ giúp** | UNICEF U-Report Việt Nam, 2019 |
+| 19,9% học sinh Việt Nam bị bắt nạt vài lần mỗi tháng | PISA (OECD), 2018 |
+| Cứ 3 em tuổi 13–15 thì hơn 1 em bị bắt nạt; >150 triệu thanh thiếu niên thế giới bị BVLHĐ | UNICEF |
+
+---
+
+## 2. SỐ ĐO THÊM (đong bằng `tools/bench_zk.py` — 29/11/2026, laptop Windows, Python 3.13)
+
+| Bước | Kết quả | Thời gian |
+|---|---|---|
+| PBKDF2-HMAC-SHA256 150.000 vòng | khóa 32B | 103 ms |
+| AES-256-GCM mã hóa payload 537B | cipher 565B | 2,0 ms |
+| LSB giấu 573B vào ảnh 640×480 | container 573B | 2,4 ms |
+| **Gói tin PNG (cover bài tập canvas)** | **~3 KB** | — |
+| Gói tin PNG (cover ảnh chụp nhiễu — xấu nhất) | ~1.200 KB | — |
+| Trích LSB ngược + giải mã + kiểm payload | khớp byte tuyệt đối | 2,2 ms |
+| SHA-256 toàn vẹn | hexdigest | 0,08 ms |
+| Dung lượng LSB tối đa 1 ảnh 640×480 | 115.192 byte (~112 KB) | payload mẫu chỉ chiếm 0,5% |
+
+**Câu dùng cho pitch:** *"Gói tin gửi lên server chỉ khoảng 3 KB — nhỏ hơn một tin nhắn Zalo kèm ảnh.
+Mã hóa toàn bộ mất chưa tới 110 mili-giây trên máy học sinh."*
+File bằng chứng: `tools/so_lieu_bench.md` (tự sinh, có ngày + cấu hình máy).
+
+---
+
+## 3. CẤM DÙNG — các số đã từng bị ghi SAI trong tài liệu
+
+| Số sai đã xuất hiện | Sai ở đâu | Số đúng |
+|---|---|---|
+| "PhoBERT v4, Macro F1 = 0.812" | `QUY_TRINH_5_BUOC_VA_VONG_DOI_DL.md` (đã sửa 29/11) | PhoBERT-base fine-tuned, F1 0.7453 |
+| "SLA đếm ngược (4h → 48h)" | file trên (đã sửa) | L1 24h · L2 48h · L3 48h · L4 24h |
+| "47/47 Pytest" | `CHIENTHUAT_TOP30_QUOCTE_4TANG.md`, `CHUAN_DAU_RA_SAN_PHAM_DFL2026.md` (đã sửa) | **59/59** |
+| "84% học sinh không dám lên tiếng", "92%" | `CHUAN_DAU_RA_SAN_PHAM_DFL2026.md`, `QUY_TRINH_5_BUOC...` (đã sửa) | dùng bảng 1.5 có nguồn |
+| CM `[38,8,4,0,0...]`, F1 lớp `[76.8,77.8,...]` | script biểu đồ cũ (đã sửa 21/11) | `[38,2,6,2,2...]`, `[73.79,...]` |
+| AES-NI "3–5 mili-giây" | `CHIENTHUAT_4TANG` → sửa thành "vài mili-giây" hoặc dùng số đo bench | đo bằng bench |
+
+**Quy tắc 3 câu khi BGK hỏi số:**
+1. Mọi số đều sinh từ file bằng chứng trong repo `DTF_BLHD` — mở file cho xem ngay.
+2. Chưa đo được → trả lời thẳng "chúng em chưa đo, mục tiêu X, phương pháp đo là Y".
+3. Không làm tròn lên, không đổi đơn vị cho đẹp.

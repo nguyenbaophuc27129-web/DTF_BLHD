@@ -1,0 +1,176 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<title>STEG-SHIELD — Poster A0</title>
+<style>
+  /* In A0 dọc (841 × 1189 mm). Mở bằng Chrome → Ctrl+P → khổ A0, không lề.
+     Nếu cửa hàng in không có A0: đổi size thành 594mm 841mm (A1) hoặc 420mm 594mm (A2). */
+  @page { size: 841mm 1189mm; margin: 0; }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  :root {
+    --navy: #0B4F8A; --blue: #0369E3; --orange: #F97316;
+    --ink: #0F172A; --soft: #F1F5F9; --line: #CBD5E1;
+  }
+  html, body { width: 841mm; height: 1189mm; font-family: Arial, "Segoe UI", sans-serif; color: var(--ink); }
+  .page { width: 841mm; height: 1189mm; padding: 0 24mm; display: flex; flex-direction: column; }
+  h2 { font-size: 13mm; color: var(--navy); border-bottom: 1.6mm solid var(--orange); padding-bottom: 2mm; margin-bottom: 5mm; }
+  p, li { font-size: 7mm; line-height: 1.45; }
+  small, .src { font-size: 5mm; color: #475569; }
+  .num { font-size: 20mm; font-weight: 800; color: var(--orange); }
+
+  /* HEADER */
+  .header { background: var(--navy); color: #fff; margin: 0 -24mm; padding: 14mm 24mm 12mm; display: flex; align-items: center; gap: 10mm; }
+  .header .badge { font-size: 6mm; background: rgba(255,255,255,.15); border: 0.6mm solid rgba(255,255,255,.5); padding: 2mm 4mm; border-radius: 3mm; white-space: nowrap; }
+  .header h1 { font-size: 19mm; line-height: 1.15; letter-spacing: 0.3mm; }
+  .header .sub { font-size: 9mm; color: #BFDBFE; margin-top: 2.5mm; }
+  .headright { margin-left: auto; text-align: center; font-size: 6mm; }
+  .qrcap { margin-top: 2mm; }
+
+  /* GRID */
+  .cols { display: grid; grid-template-columns: 1fr 1fr; gap: 10mm; margin-top: 9mm; }
+  .box { margin-bottom: 8mm; }
+
+  /* pain points */
+  .pains { display: grid; grid-template-columns: repeat(3, 1fr); gap: 5mm; text-align: center; }
+  .pain { background: var(--soft); border: 0.5mm solid var(--line); border-radius: 3mm; padding: 4mm; }
+  .pain b { display: block; font-size: 6.2mm; margin-top: 1mm; }
+  .lead { background: #FFF7ED; border-left: 2mm solid var(--orange); padding: 4mm 5mm; margin-top: 5mm; font-weight: 700; font-size: 8mm; }
+
+  table.cmp { width: 100%; border-collapse: collapse; }
+  table.cmp th { background: var(--navy); color: #fff; font-size: 6.5mm; padding: 3mm; text-align: left; }
+  table.cmp td { font-size: 6mm; padding: 3mm; border-bottom: 0.4mm solid var(--line); vertical-align: top; }
+  table.cmp td:first-child { font-weight: 700; width: 26%; }
+  .punch { margin-top: 4mm; font-size: 8mm; font-weight: 800; color: var(--navy); }
+  .punch span { color: var(--orange); }
+
+  /* 4 tầng */
+  .tiers { display: grid; grid-template-columns: repeat(4, 1fr); gap: 5mm; }
+  .tier { border: 0.6mm solid var(--line); border-radius: 3mm; overflow: hidden; background: #fff; }
+  .tier .t { background: var(--blue); color: #fff; font-size: 7mm; font-weight: 800; padding: 2.5mm 3mm; }
+  .tier .d { padding: 3mm; font-size: 6mm; line-height: 1.4; }
+  .zk { margin-top: 4mm; background: var(--soft); border-radius: 3mm; padding: 3mm 4mm; font-size: 6.2mm; }
+
+  /* results */
+  .imgs { display: grid; grid-template-columns: 1fr 1fr; gap: 6mm; margin-top: 3mm; }
+  .imgs img { width: 100%; border: 0.5mm solid var(--line); border-radius: 2mm; background: #fff; }
+  .imgs .cap { font-size: 5mm; text-align: center; color: #475569; margin-top: 1.5mm; }
+  .kpis { display: grid; grid-template-columns: repeat(4, 1fr); gap: 5mm; text-align: center; margin-top: 5mm; }
+  .kpi { background: var(--navy); color: #fff; border-radius: 3mm; padding: 4mm 2mm; }
+  .kpi .v { font-size: 13mm; font-weight: 800; color: #FDBA74; }
+  .kpi .k { font-size: 5.5mm; margin-top: 1.5mm; }
+
+  /* footer */
+  .footer { margin-top: auto; border-top: 1mm solid var(--line); padding-top: 5mm; padding-bottom: 8mm; display: grid; grid-template-columns: 2fr 1fr; gap: 8mm; }
+  .footer .qrs { display: flex; gap: 6mm; text-align: center; font-size: 5.5mm; }
+  .qr { width: 40mm; height: 40mm; background: repeating-conic-gradient(#0F172A 0 25%, #fff 0 50%); background-size: 8mm 8mm; border: 0.6mm solid var(--line); border-radius: 2mm; }
+</style>
+</head>
+<body>
+<div class="page">
+
+  <!-- ===== HEADER ===== -->
+  <div class="header">
+    <div>
+      <div class="badge">ĐỘI STEG-SHIELD TEAM · THPT DƯƠNG VĂN THÌ, TP. THỦ ĐỨC, TP.HCM</div>
+      <h1 style="margin-top:4mm">STEG-SHIELD — KÊNH KÊU CỨU VÔ HÌNH CHO HỌC SINH</h1>
+      <div class="sub">Mã hóa trên thiết bị · Giấu tin vào ảnh bài tập · AI phân cấp cảnh báo sớm bạo lực học đường</div>
+    </div>
+    <div class="headright">
+      <div class="badge">DFL-2026 · TOP 30</div>
+      <div class="qrcap">Gian hàng số</div>
+      <div class="qr"></div>
+    </div>
+  </div>
+
+  <!-- ===== HÀNG 1: ĐẶT VẤN ĐỀ + VÌ SAO FORM THẤT BẠI ===== -->
+  <div class="cols">
+    <div class="box">
+      <h2>1 · ĐẶT VẤN ĐỀ — NỖI ĐAU CÓ SỐ</h2>
+      <div class="pains">
+        <div class="pain"><div class="num">1/3</div><b>học sinh bị bắt nạt ở trường ≥1 lần/tháng</b><span class="src">UNESCO 2019</span></div>
+        <div class="pain"><div class="num">75%</div><b>nạn nhân VN không biết đường dây trợ giúp</b><span class="src">UNICEF U-Report 2019</span></div>
+        <div class="pain"><div class="num">19,9%</div><b>HS Việt Nam bị bắt nạt vài lần/tháng</b><span class="src">PISA 2018</span></div>
+      </div>
+      <div class="lead">Google Form ẩn danh đã có sẵn — vậy vì sao học sinh vẫn im lặng?<br>
+      <span style="font-weight:400;font-size:6.5mm">Vì nỗi sợ nằm ở 3 lớp: ① bị bắt quả tang khi đang gõ · ② admin đọc được nội dung · ③ bị trả thù sau can thiệp.</span></div>
+    </div>
+
+    <div class="box">
+      <h2>2 · VÌ SAO FORM ẨN DANH THÔNG THƯỜNG THẤT BẠI</h2>
+      <table class="cmp">
+        <tr><th></th><th>Form ẩn danh thông thường</th><th>STEG-SHIELD</th></tr>
+        <tr><td>Mở kênh</td><td>URL form + tiêu đề đỏ lộ trong lịch sử/log mạng</td><td>Cổng ẩn trong cổng học tập — màn hình chỉ là bài tập</td></tr>
+        <tr><td>Bị giật máy</td><td>Lộ tức thì, không thoát hiểm</td><td>Panic 3 ngón → bài Toán, &lt; 0,1s</td></tr>
+        <tr><td>Ai đọc được</td><td>Mọi người có quyền trên form/Sheet</td><td>Chưa ai — plaintext không rời máy học sinh</td></tr>
+        <tr><td>Sau khi nhận</td><td>Chữ thô, tự phán cấp độ</td><td>AI phân cấp NĐ 80 + SLA + can thiệp không lộ người báo</td></tr>
+      </table>
+      <div class="punch">"Ẩn danh phải là <span>bằng chứng toán học</span>, không phải lời hứa chính sách."</div>
+    </div>
+  </div>
+
+  <!-- ===== HÀNG 2: KIẾN TRÚC 4 TẦNG (full width) ===== -->
+  <div class="box" style="margin-top:2mm">
+    <h2>3 · PHƯƠNG PHÁP — KIẾN TRÚC 4 TẦNG "TRUST BY COMPUTATION"</h2>
+    <div class="tiers">
+      <div class="tier"><div class="t">T1 · GIAO DIỆN NGỤY TRANG</div><div class="d">Nhúng 3KB vào website trường · giữ logo 3s mở cổng ẩn · panic 3 ngón / Ctrl+Shift+X</div></div>
+      <div class="tier"><div class="t">T2 · KHÓA TRÊN MÁY HS</div><div class="d">PBKDF2 150.000 vòng → AES-256-GCM → giấu cipher vào LSB ảnh bài tập → SHA-256</div></div>
+      <div class="tier"><div class="t">T3 · SERVER MÙ + AI</div><div class="d">PhoBERT phân cấp 0–4 theo NĐ 80 · Trust-Score chống spam · heatmap gom tín hiệu bystanders</div></div>
+      <div class="tier"><div class="t">T4 · CAN THIỆP KHÔNG LỘ</div><div class="d">Email/SMS BGH &lt; 60 giây (L3/L4) · SLA đếm ngược · giải mã 2 lớp khóa · thang độ lộ 0–3</div></div>
+    </div>
+    <div class="zk">Server nhận được đúng <b>1 tấm PNG "bài tập về nhà" ~3 KB</b> — không có plaintext, không có danh tính, không có vết. Kể cả admin trường, kể cả hacker chiếm được server.</div>
+  </div>
+
+  <!-- ===== HÀNG 3: KẾT QUẢ THỰC NGHIỆM (full width) ===== -->
+  <div class="box">
+    <h2>4 · KẾT QUẢ THỰC NGHIỆM — 1.658 CÂU DỮ LIỆU THẬT · 3 VÒNG HUẤN LUYỆN · CHẤM 1 LẦN TRÊN TEST 166</h2>
+    <div class="imgs">
+      <div><img src="assets/hinh_1_tien_trinh_3run.png" alt="Tiến trình 3 run"><div class="cap">run1 0.3999 → run2 0.5601 → run3 0.7453 — kể cả sai lầm cũng là bằng chứng số thật</div></div>
+      <div><img src="assets/hinh_3_ma_tran_nham_lan.png" alt="Ma trận nhầm lẫn"><div class="cap">Ma trận nhầm lẫn run3 — macro-F1 tính ngược từ ma trận = 0.7454, khớp metrics.json</div></div>
+    </div>
+    <div class="kpis">
+      <div class="kpi"><div class="v">0.7453</div><div class="k">Macro F1 (test 166)</div></div>
+      <div class="kpi"><div class="v">87,5%</div><div class="k">Recall L4 bạo lực vật lý</div></div>
+      <div class="kpi"><div class="v">81,25%</div><div class="k">Recall L3 đe dọa/tống tiền</div></div>
+      <div class="kpi"><div class="v">64%</div><div class="k">Recall L2 — khai báo trung thực, recall-first</div></div>
+    </div>
+    <p class="src" style="margin-top:3mm">Kiểm định phần mềm: 59/59 pytest · 40/40 vitest · chuỗi ZK đầu-cuối 10/10 PASS · giải mã 11/11 PASS. Mọi số sinh từ file bằng chứng trong repo DTF_BLHD.</p>
+  </div>
+
+  <!-- ===== HÀNG 4: THÍ ĐIỂM + KẾT LUẬN ===== -->
+  <div class="cols">
+    <div class="box">
+      <h2>5 · THÍ ĐIỂM THẬT &amp; VẬN HÀNH</h2>
+      <ul style="padding-left:8mm">
+        <li>Thí điểm tại <b>THPT Dương Văn Thì</b> — toàn trường khối 10–12.</li>
+        <li>Quy trình an toàn nạn nhân: nút "Chỉ ghi nhận" + <b>thang độ lộ 0–3</b> + theo dõi trả đũa 3/7/30 ngày.</li>
+        <li>SLA: L4 24h · L3 48h · L2 72h · L1 24h — đồng hồ đếm ngược trên dashboard.</li>
+        <li>Pháp lý: NĐ 13/2023 (mã hóa tại nguồn, tự hủy 90 ngày) · Luật Trẻ em 2016 Điều 43 · NĐ 80/2017.</li>
+      </ul>
+    </div>
+    <div class="box">
+      <h2>6 · KẾT LUẬN + TẦM NHÌN</h2>
+      <ul style="padding-left:8mm">
+        <li>Kênh kêu cứu vô hình có <b>bằng chứng toán học</b> thay lời hứa.</li>
+        <li>Pipeline 5 nhãn tiếng Việt tự xây, model kiểm định trung thực.</li>
+        <li>Nhúng 3KB vào mọi cổng học tập hiện có — <b>0đ, 5 phút/trường</b>, nhân rộng 10.000 trường.</li>
+      </ul>
+    </div>
+  </div>
+
+  <!-- ===== FOOTER ===== -->
+  <div class="footer">
+    <div>
+      <p><b>ĐỘI STEG-SHIELD TEAM</b> · GVHD: cô Lê Thị Nguyệt Châu · Data for Life 2026 — TOP 30</p>
+      <p class="src">GitHub: github.com/nguyenbaophuc27129-web/DTF_BLHD · Toàn bộ code + bằng chứng đo lường</p>
+    </div>
+    <div class="qrs">
+      <div><div class="qr"></div>Gian hàng số</div>
+      <div><div class="qr"></div>GitHub</div>
+      <div><div class="qr"></div>Video demo</div>
+    </div>
+  </div>
+
+</div>
+</body>
+</html>
