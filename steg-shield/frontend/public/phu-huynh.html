@@ -1,0 +1,117 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Cổng thông tin phụ huynh - THPT Dương Văn Thì</title>
+<style>
+:root{--bg:#f3f5fa;--card:#fff;--ink:#101828;--mut:#5b6b85;--line:#e1e6f0;--brand:#2b50c8;--soft:#e8eeff;--ok:#0b8f6a;--bad:#c62828;--warn:#b45309}
+@media(prefers-color-scheme:dark){:root{--bg:#0c1322;--card:#121b30;--ink:#e8edf8;--mut:#9aa8c2;--line:#233250;--brand:#7aa2ff;--soft:#182848;--ok:#38d4a2;--bad:#ff8a80;--warn:#fbbf24}}
+*{box-sizing:border-box}html,body{margin:0}
+body{font:15px/1.55 "Be Vietnam Pro",system-ui,"Segoe UI",Roboto,sans-serif;background:var(--bg);color:var(--ink)}
+button{font:inherit;color:inherit}
+:focus-visible{outline:3px solid var(--brand);outline-offset:2px}
+.top{position:sticky;top:0;z-index:5;display:flex;gap:12px;align-items:center;padding:12px 24px;background:var(--card);border-bottom:1px solid var(--line)}
+.logo{width:38px;height:38px;border-radius:11px;background:var(--brand);color:#fff;display:grid;place-items:center;font-weight:700;font-size:12px}
+.top b{display:block;font-size:15px;line-height:1.2}.top small{color:var(--mut);font-size:12px}
+.me{margin-left:auto;display:flex;gap:10px;align-items:center}.me small{color:var(--mut)}
+.av{width:34px;height:34px;border-radius:50%;background:var(--soft);color:var(--brand);display:grid;place-items:center;font-weight:700;font-size:12px}
+.x{border:1px solid var(--line);background:var(--card);border-radius:9px;padding:8px 14px;cursor:pointer;color:var(--bad)}
+.wrap{max-width:900px;margin:0 auto;padding:24px 16px 48px}
+h1{font-size:23px;margin:0 0 4px;letter-spacing:-.01em}.mut{color:var(--mut)}
+.row{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:16px;margin-top:18px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:20px}
+h2{font-size:16px;margin:0 0 10px}
+.li{display:flex;justify-content:space-between;gap:12px;padding:10px 0;border-top:1px solid var(--line)}.li:first-of-type{border-top:0}
+.tag{font-size:12px;padding:2px 9px;border-radius:99px;background:var(--soft);color:var(--brand);white-space:nowrap;align-self:center}
+.tag.ok{background:color-mix(in srgb,var(--ok) 14%,transparent);color:var(--ok)}
+table{width:100%;border-collapse:collapse}th,td{text-align:left;padding:9px 10px;border-top:1px solid var(--line);font-size:13.5px}th{color:var(--mut);font-weight:500;border-top:0}
+.notice{border:1.5px solid var(--line);border-radius:12px;padding:12px 16px;margin:10px 0}
+.foot{max-width:900px;margin:0 auto;padding:16px;color:var(--mut);font-size:12px}
+@media(max-width:640px){.me div{display:none}}
+</style>
+</head>
+<body>
+<header class="top">
+ <div class="logo">DVT</div>
+ <div><b>Cổng thông tin phụ huynh</b><small>THPT Dương Văn Thì · 161 Lã Xuân Oai, P. Tăng Nhơn Phú, TP. Thủ Đức</small></div>
+ <div class="me"><div><small id="phName">Phụ huynh</small></div><div class="av" id="phAv">PH</div><button class="x" id="btnLogout">Đăng xuất</button></div>
+</header>
+<main class="wrap">
+ <h1>Theo dõi con em</h1>
+ <p class="mut">Năm học 2026–2027 · Học kỳ I</p>
+ <div class="row">
+  <div class="card"><h2>Thông tin học sinh</h2>
+   <div class="li"><span>Họ và tên</span><b id="stName">Nguyễn Văn An</b></div>
+   <div class="li"><span>Lớp</span><b id="stClass">11A1</b></div>
+   <div class="li"><span>Xếp loại học lực HK I</span><span class="tag ok">Giỏi</span></div>
+   <div class="li"><span>Xếp loại hạnh kiểm</span><span class="tag ok">Tốt</span></div>
+   <div class="li"><span>Nghỉ học có phép / không phép</span><b>1 / 0 buổi</b></div>
+  </div>
+  <div class="card"><h2>Thông báo từ trường</h2>
+   <div class="li"><div><b>Họp phụ huynh HK I</b><br><span class="mut">Thứ Bảy, giờ 07:30 — hội trường trường</span></div><span class="tag">08/12</span></div>
+   <div class="li"><div><b>Kế hoạch thi học kỳ I</b><br><span class="mut">Kể từ 15/12 — lịch thi chi tiết gửi qua GVCN</span></div><span class="tag">Mới</span></div>
+   <div class="li"><div><b>Khám sức khỏe định kỳ</b><br><span class="mut">Đã hoàn thành cho toàn bộ khối 11</span></div><span class="tag ok">Xong</span></div>
+  </div>
+ </div>
+ <div class="card" style="margin-top:16px;overflow:auto"><h2>Bảng điểm học kỳ I</h2>
+  <table><tr><th>Môn</th><th>ĐG thường xuyên</th><th>ĐG giữa kỳ</th><th>ĐG cuối kỳ</th></tr>
+   <tr><td>Toán</td><td>8.5</td><td>7.0</td><td>8.25</td></tr>
+   <tr><td>Ngữ văn</td><td>8.0</td><td>7.5</td><td>8.0</td></tr>
+   <tr><td>Tiếng Anh</td><td>9.0</td><td>8.5</td><td>8.75</td></tr>
+   <tr><td>Vật lý</td><td>7.5</td><td>8.0</td><td>7.5</td></tr>
+   <tr><td>Hóa học</td><td>8.0</td><td>8.5</td><td>8.0</td></tr>
+   <tr><td>Sinh học</td><td>8.5</td><td>—</td><td>—</td></tr>
+  </table>
+  <p class="mut" style="font-size:13px">Điểm được cập nhật sau khi giáo viên nhập. Câu hỏi về điểm — liên hệ trực tiếp GVCN.</p>
+ </div>
+ <div class="card" style="margin-top:16px"><h2>Liên hệ</h2>
+  <div class="notice"><b>Điện thoại trường</b><br><span class="mut">028 2250 8887 (giờ hành chính)</span></div>
+  <div class="notice"><b>Tổng đài Quốc gia Bảo vệ Trẻ em</b><br><span class="mut">111 — miễn phí, hoạt động 24/7</span></div>
+ </div>
+</main>
+<div class="foot">Cổng thông tin phụ huynh — Trường THPT Dương Văn Thì · Bản mô phỏng phục vụ nghiên cứu; dữ liệu hiển thị là dữ liệu mẫu.</div>
+<script>
+try{const u=JSON.parse(sessionStorage.getItem('steg_user')||'null');
+ if(u&&u.name){document.getElementById('phName').textContent=u.name;
+  document.getElementById('phAv').textContent=u.name.split(/\s+/).slice(-2).map(w=>w[0]).join('').toUpperCase();
+  if(u.class){document.getElementById('stClass').textContent=u.class;}
+ }}catch(_){}
+document.getElementById('btnLogout').onclick=()=>{try{sessionStorage.removeItem('steg_user');localStorage.removeItem('steg_token');localStorage.removeItem('steg_user')}catch(_){}window.location.href='index.html'};
+
+/* Thông báo thật từ API (backend lọc sẵn: PH chỉ thấy THONG_BAO) — lỗi → giữ 3 mục tĩnh */
+(async function loadAnnouncements(){
+ const token=(localStorage.getItem('steg_token')||'');
+ if(!token)return;
+ try{
+  const r=await fetch('http://127.0.0.1:8000/api/posts',{headers:{Authorization:'Bearer '+token}});
+  if(!r.ok)return;
+  const d=await r.json();
+  const arr=Array.isArray(d)?d:(d&&d.posts);
+  if(!Array.isArray(arr)||arr.length===0)return;   /* trống → giữ fallback tĩnh */
+  /* Chọn đúng card "Thông báo từ trường" theo tiêu đề */
+  const tb=[...document.querySelectorAll('.card')].find(c=>{
+    const h=c.querySelector('h2'); return h&&h.textContent.trim()==='Thông báo từ trường';
+  });
+  if(!tb)return;
+  const old=tb.querySelector('h2'); if(!old)return;
+  tb.textContent='';
+  tb.appendChild(old);
+  arr.slice(0,6).forEach(p=>{
+   const li=document.createElement('div'); li.className='li';
+   const left=document.createElement('div');
+   const b=document.createElement('b'); b.textContent=p.title||'';
+   const mut=document.createElement('span'); mut.className='mut';
+   mut.textContent=(p.author_name||'')+(p.subject?' · '+p.subject:'');
+   left.appendChild(b); left.appendChild(document.createElement('br')); left.appendChild(mut);
+   const tag=document.createElement('span'); tag.className='tag';
+   const dt=p.created_at?new Date(p.created_at):null;
+   tag.textContent=dt&&!isNaN(dt)?`${String(dt.getDate()).padStart(2,'0')}/${String(dt.getMonth()+1).padStart(2,'0')}`:'Mới';
+   li.appendChild(left); li.appendChild(tag);
+   tb.appendChild(li);
+  });
+ }catch(_){/* API hỏng → 3 mục tĩnh cũ vẫn hiển thị */}
+})();
+</script>
+</body>
+</html>

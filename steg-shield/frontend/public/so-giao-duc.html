@@ -1,0 +1,450 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Trung Tâm Giám Sát An Toàn Học Đường — Sở GD&ĐT TP.HCM</title>
+<style>
+:root{--bg:#f1f5f9;--card:#fff;--ink:#0f172a;--mut:#64748b;--line:#e2e8f0;--brand:#0369a1;--navy:#0f172a;--soft:#f0f9ff;--ok:#16a34a;--bad:#dc2626;--warn:#d97706;--accent:#2563eb;--r:14px}
+*{box-sizing:border-box}html,body{margin:0;padding:0}
+body{font:14.5px/1.55 "Be Vietnam Pro",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:var(--bg);color:var(--ink)}
+button,input,select{font:inherit;color:inherit}
+.header{background:linear-gradient(135deg,#0c4a6e 0%,#0f172a 100%);color:#fff;padding:16px 32px;border-bottom:3px solid #f59e0b;box-shadow:0 4px 20px rgba(0,0,0,0.15)}
+.top-bar{display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:14px}
+.agency{display:flex;align-items:center;gap:14px}
+.emblem{width:46px;height:46px;border-radius:50%;background:#b91c1c;border:2px solid #fef08a;color:#fef08a;display:grid;place-items:center;font-weight:900;font-size:22px;flex:none;box-shadow:0 0 10px rgba(234,179,8,0.4)}
+.agency-title{font-size:12px;letter-spacing:0.04em;text-transform:uppercase;color:#cbd5e1;font-weight:600}
+.system-title{font-size:19px;font-weight:800;letter-spacing:-0.01em;color:#f8fafc;margin-top:2px}
+.user-panel{display:flex;align-items:center;gap:12px}
+.badge-so{background:rgba(255,255,255,0.12);backdrop-filter:blur(6px);border:1px solid rgba(255,255,255,0.25);border-radius:99px;padding:6px 14px;font-size:12.5px;color:#e2e8f0;font-weight:600}
+.btn-logout{background:#dc2626;color:#fff;border:0;border-radius:8px;padding:6px 14px;font-size:12px;font-weight:600;cursor:pointer;transition:all 0.15s}
+.btn-logout:hover{background:#b91c1c}
+
+.wrap{max-width:1380px;margin:22px auto;padding:0 24px}
+.kpi-row{display:grid;grid-template-columns:repeat(4,1fr);gap:18px;margin-bottom:22px}
+.kpi-card{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:18px 20px;box-shadow:0 2px 8px rgba(0,0,0,0.04);position:relative;overflow:hidden}
+.kpi-card::before{content:'';position:absolute;top:0;left:0;right:0;height:4px;background:var(--brand)}
+.kpi-card.ok::before{background:var(--ok)}.kpi-card.warn::before{background:var(--warn)}.kpi-card.bad::before{background:var(--bad)}
+.kpi-title{font-size:12px;font-weight:700;color:var(--mut);text-transform:uppercase;letter-spacing:0.04em}
+.kpi-num{font-size:32px;font-weight:900;color:var(--ink);margin:8px 0 4px;letter-spacing:-0.03em}
+.kpi-sub{font-size:12px;color:var(--mut)}
+
+.grid-main{display:grid;grid-template-columns:1.6fr 1fr;gap:20px;margin-bottom:22px}
+.panel{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:22px;box-shadow:0 2px 8px rgba(0,0,0,0.04)}
+.panel-hd{display:flex;justify-content:space-between;align-items:center;margin-bottom:16px;padding-bottom:12px;border-bottom:1px solid var(--line)}
+.panel-hd h2{font-size:16px;font-weight:700;margin:0;display:flex;align-items:center;gap:8px}
+
+.btn{border:0;border-radius:8px;padding:9px 16px;font-weight:600;font-size:13px;cursor:pointer;display:inline-flex;align-items:center;gap:6px;transition:all 0.15s}
+.btn-primary{background:var(--brand);color:#fff}.btn-primary:hover{background:#0284c7}
+.btn-export{background:#047857;color:#fff}.btn-export:hover{background:#059669}
+.btn-alert{background:#dc2626;color:#fff;animation:pulse 2s infinite}.btn-alert:hover{background:#b91c1c}
+@keyframes pulse{0%,100%{box-shadow:0 0 0 0 rgba(220,38,38,0.4)}50%{box-shadow:0 0 0 10px rgba(220,38,38,0)}}
+
+.cluster-table{width:100%;border-collapse:collapse;font-size:13.5px}
+.cluster-table th{text-align:left;padding:10px 12px;color:var(--mut);font-weight:600;border-bottom:2px solid var(--line);font-size:12px;text-transform:uppercase}
+.cluster-table td{padding:12px;border-bottom:1px solid var(--line)}
+.status-pill{padding:3px 10px;border-radius:99px;font-size:11.5px;font-weight:700;display:inline-block}
+.status-ok{background:#dcfce7;color:#15803d}
+.status-warn{background:#fef3c7;color:#b45309}
+.status-bad{background:#fee2e2;color:#b91c1c}
+
+.nlp-stat{background:var(--bg);border-radius:12px;padding:14px;margin-bottom:12px;border:1px solid var(--line)}
+.bar-wrap{background:#e2e8f0;border-radius:99px;height:8px;margin-top:6px;overflow:hidden}
+.bar-fill{height:100%;border-radius:99px}
+
+.report-item{border:1px solid var(--line);border-radius:12px;padding:14px 16px;margin-bottom:12px;background:#fff;transition:border-color 0.15s}
+.report-item:hover{border-color:var(--brand)}
+.report-item-hd{display:flex;justify-content:space-between;align-items:center;margin-bottom:6px}
+
+/* MODAL CÔNG VĂN / BÁO CÁO */
+.modal-overlay{display:none;position:fixed;inset:0;background:rgba(15,23,42,0.85);backdrop-filter:blur(6px);z-index:99999;align-items:center;justify-content:center;padding:20px}
+.doc-sheet{background:#fff;width:100%;max-width:880px;max-height:92vh;border-radius:12px;overflow-y:auto;box-shadow:0 25px 60px rgba(0,0,0,0.5);padding:44px 50px;color:#000;font-family:"Times New Roman",Times,serif;line-height:1.45}
+.doc-header{display:grid;grid-template-columns:1fr 1fr;text-align:center;margin-bottom:28px}
+.doc-title{text-align:center;margin:28px 0 20px}
+.doc-title h1{font-size:20px;font-weight:700;text-transform:uppercase;margin:0 0 6px}
+.doc-body{font-size:15px;line-height:1.6}
+.doc-body table{width:100%;border-collapse:collapse;margin:16px 0}
+.doc-body th,.doc-body td{border:1px solid #000;padding:8px 10px;font-size:14px}
+.doc-sign{display:grid;grid-template-columns:1fr 1fr;text-align:center;margin-top:36px;page-break-inside:avoid}
+
+@media(max-width:1024px){.kpi-row{grid-template-columns:1fr 1fr}.grid-main{grid-template-columns:1fr}}
+@media(max-width:640px){.kpi-row{grid-template-columns:1fr}.header{padding:14px 16px}.wrap{padding:0 12px}}
+@media print{
+  body *{visibility:hidden}
+  .modal-overlay, .modal-overlay *{visibility:visible}
+  .modal-overlay{position:absolute;inset:0;background:none;padding:0}
+  .doc-sheet{box-shadow:none;padding:0;max-width:none}
+  .no-print{display:none!important}
+}
+</style>
+</head>
+<body>
+
+<header class="header">
+ <div class="top-bar">
+  <div class="agency">
+   <div class="emblem">★</div>
+   <div>
+    <div class="agency-title">UBND Thành Phố Hồ Chí Minh — Sở Giáo Dục Và Đào Tạo</div>
+    <div class="system-title">Trung Tâm Điều Hành & Giám Sát Cảnh Báo Sớm An Toàn Học Đường</div>
+   </div>
+  </div>
+  <div class="user-panel">
+   <div class="badge-so">🛡️ Lãnh đạo / Chuyên viên Sở GD&ĐT</div>
+   <button class="btn btn-export" onclick="openDocModal()">📄 Xuất Báo Cáo Cấp Sở</button>
+   <button class="btn-logout" id="btnLogout">Đăng xuất</button>
+  </div>
+ </div>
+</header>
+
+<main class="wrap">
+
+ <!-- KPI HÀNG TRÊN -->
+ <div class="kpi-row">
+  <div class="kpi-card ok">
+   <div class="kpi-title">Cơ sở Giáo Dục Kết Nối</div>
+   <div class="kpi-num">124 / 124</div>
+   <div class="kpi-sub">100% Trường THPT toàn Thành phố trực tuyến</div>
+  </div>
+  <div class="kpi-card warn">
+   <div class="kpi-title">Tín Hiệu Sớm Ghi Nhận (SQL)</div>
+   <div class="kpi-num" id="totalSignals">5</div>
+   <div class="kpi-sub">Thuật toán PhoBERT tự động khử định danh</div>
+  </div>
+  <div class="kpi-card">
+   <div class="kpi-title">Thời Gian Phản Ứng TB (SLA)</div>
+   <div class="kpi-num" style="color:var(--brand)">18.2<small style="font-size:16px;font-weight:600"> phút</small></div>
+   <div class="kpi-sub">Giảm 94% so với quy trình đơn thư truyền thống</div>
+  </div>
+  <div class="kpi-card ok">
+   <div class="kpi-title">Bảo Mật & Danh Tính Nguồn Tin</div>
+   <div class="kpi-num" style="color:var(--ok)">100%</div>
+   <div class="kpi-sub">0 vi phạm lộ lọt danh tính (Tuân thủ NĐ 13/2023)</div>
+  </div>
+ </div>
+
+ <!-- GRID CHÍNH -->
+ <div class="grid-main">
+
+  <!-- CỘT TRÁI: BẢN ĐỒ NHIỆT CỤM TRƯỜNG & HỒ SƠ THỰC TẾ -->
+  <div>
+   <div class="panel" style="margin-bottom:20px">
+    <div class="panel-hd">
+     <h2>🗺️ Bản Đồ Cảnh Báo Sớm Theo Cụm Trường (City Cluster Risk Map)</h2>
+     <span class="badge-so" style="color:var(--brand);background:var(--soft);border-color:var(--line)">Học kỳ 1 · 2026-2027</span>
+    </div>
+    
+    <table class="cluster-table">
+     <thead>
+      <tr>
+       <th>Cụm Giáo Dục</th>
+       <th>Địa Bàn Phụ Trách</th>
+       <th>Số Trường</th>
+       <th>Tín Hiệu Tuần</th>
+       <th>Đánh Giá Rủi Ro</th>
+      </tr>
+     </thead>
+     <tbody>
+      <tr>
+       <td><b>Cụm 1</b></td>
+       <td>Quận 1, Quận 3, Quận 5 (Lê Hồng Phong, Minh Khai...)</td>
+       <td>28 trường</td>
+       <td>1 tín hiệu</td>
+       <td><span class="status-pill status-ok">● Cấp 1: Bình thường</span></td>
+      </tr>
+      <tr style="background:#fffbeb">
+       <td><b>Cụm 2</b></td>
+       <td>TP. Thủ Đức (Dương Văn Thì, Thủ Đức, Nguyễn Huệ...)</td>
+       <td>34 trường</td>
+       <td>2 tín hiệu</td>
+       <td><span class="status-pill status-warn">▲ Cấp 2: Cần lưu ý nề nếp</span></td>
+      </tr>
+      <tr>
+       <td><b>Cụm 3</b></td>
+       <td>Bình Thạnh, Gò Vấp, Phú Nhuận (Gia Định, Phú Nhuận...)</td>
+       <td>26 trường</td>
+       <td>1 tín hiệu</td>
+       <td><span class="status-pill status-ok">● Cấp 1: Ổn định</span></td>
+      </tr>
+      <tr style="background:#fff1f2">
+       <td><b>Cụm 4</b></td>
+       <td>Quận 8, Bình Tân, Tân Phú</td>
+       <td>22 trường</td>
+       <td>1 tín hiệu</td>
+       <td><span class="status-pill status-bad">⚠️ Cấp 3: Giám sát bạo lực mạng</span></td>
+      </tr>
+      <tr>
+       <td><b>Cụm 5</b></td>
+       <td>Huyện Củ Chi, Hóc Môn, Nhà Bè, Cần Giờ</td>
+       <td>14 trường</td>
+       <td>0 tín hiệu</td>
+       <td><span class="status-pill status-ok">● Cấp 0: An toàn</span></td>
+      </tr>
+     </tbody>
+    </table>
+   </div>
+
+   <!-- DANH SÁCH HỒ SƠ THỜI GIAN THỰC TỪ SQL -->
+   <div class="panel">
+    <div class="panel-hd">
+     <h2>📋 Hồ Sơ Báo Cáo Nghiệp Vụ Toàn Thành Phố (Live SQL Stream)</h2>
+     <button class="btn btn-primary" onclick="loadCityReports()">🔄 Làm mới dữ liệu</button>
+    </div>
+    <div id="cityReportsList">
+     <div style="padding:16px;text-align:center;color:var(--mut)">Đang đồng bộ dữ liệu từ CSDL Sở GD&ĐT...</div>
+    </div>
+   </div>
+  </div>
+
+  <!-- CỘT PHẢI: AI PHÂN TÍCH XU HƯỚNG & ĐIỀU PHỐI LIÊN NGÀNH -->
+  <div>
+   <!-- AI TRENDS -->
+   <div class="panel" style="margin-bottom:20px">
+    <div class="panel-hd">
+     <h2>🧠 Phân Tích Xu Hướng Hành Vi (PhoBERT NLP)</h2>
+     <span class="status-pill status-ok">Active Model</span>
+    </div>
+
+    <div class="nlp-stat">
+     <div style="display:flex;justify-content:space-between;font-weight:600">
+      <span>Bạo lực mạng / Hội nhóm tiêu cực</span>
+      <span style="color:var(--brand)">38%</span>
+     </div>
+     <div class="bar-wrap"><div class="bar-fill" style="width:38%;background:#0284c7"></div></div>
+     <small style="color:var(--mut);display:block;margin-top:4px">Lập group chat kín nói xấu, chia sẻ ảnh chế giễu</small>
+    </div>
+
+    <div class="nlp-stat">
+     <div style="display:flex;justify-content:space-between;font-weight:600">
+      <span>Tẩy chay / Cô lập tinh thần</span>
+      <span style="color:var(--warn)">31%</span>
+     </div>
+     <div class="bar-wrap"><div class="bar-fill" style="width:31%;background:#f59e0b"></div></div>
+     <small style="color:var(--mut);display:block;margin-top:4px">Cô lập trong giờ ra chơi, loại khỏi bài tập nhóm</small>
+    </div>
+
+    <div class="nlp-stat">
+     <div style="display:flex;justify-content:space-between;font-weight:600">
+      <span>Mâu thuẫn & Đe dọa thể xác</span>
+      <span style="color:var(--bad)">21%</span>
+     </div>
+     <div class="bar-wrap"><div class="bar-fill" style="width:21%;background:#ef4444"></div></div>
+     <small style="color:var(--mut);display:block;margin-top:4px">Hẹn đánh nhau sau giờ tan học ở cổng phụ</small>
+    </div>
+
+    <div class="nlp-stat">
+     <div style="display:flex;justify-content:space-between;font-weight:600">
+      <span>Dọa dẫm / Tống tiền</span>
+      <span style="color:#8b5cf6">10%</span>
+     </div>
+     <div class="bar-wrap"><div class="bar-fill" style="width:10%;background:#8b5cf6"></div></div>
+     <small style="color:var(--mut);display:block;margin-top:4px">Cưỡng đoạt tiền tiêu vặt hoặc dọa phát tán clip</small>
+    </div>
+   </div>
+
+   <!-- ĐIỀU PHỐI LIÊN NGÀNH CẤP 4 -->
+   <div class="panel" style="border-left:4px solid var(--bad)">
+    <div class="panel-hd">
+     <h2 style="color:var(--bad)">🚨 Cơ Chế Điều Phối Khẩn Cấp Liên Ngành (Cấp 4)</h2>
+    </div>
+    <p style="font-size:13px;color:var(--mut);margin-top:0">
+     Áp dụng theo <b>Nghị định 80/2017/NĐ-CP</b> và <b>Quy chế phối hợp liên ngành số 02/QCPH-CATP-SGDĐT</b> đối với các vụ việc vượt thẩm quyền nội bộ nhà trường:
+    </p>
+
+    <div style="display:flex;flex-direction:column;gap:10px;margin-top:14px">
+     <button class="btn btn-alert" style="justify-content:center" onclick="alert('ĐÃ KÍCH HOẠT QUY TRÌNH PHỐI HỢP: Thông báo khẩn tới Phòng PA03 (Công an TP.HCM) và Công an khu vực địa bàn trường phụ trách.')">
+      📞 Chuyển Hồ Sơ Sang Công An TP.HCM (PA03)
+     </button>
+     <button class="btn" style="background:#0284c7;color:#fff;justify-content:center" onclick="alert('ĐÃ KẾT NỐI TỔNG ĐÀI 111: Kích hoạt mạng lưới can thiệp tâm lý khẩn cấp và bảo trợ trẻ em theo quy định pháp luật.')">
+      🛡️ Kích Hoạt Tổng Đài Quốc Gia 111 (Cục Trẻ Em)
+     </button>
+     <button class="btn" style="background:#475569;color:#fff;justify-content:center" onclick="alert('ĐÃ BAN HÀNH CHỈ ĐẠO: Yêu cầu Ban Giám Hiệu nhà trường kích hoạt Đội phản ứng nhanh cấp 1-2, tuyệt đối bảo vệ bí mật nguồn tin.')">
+      ✉️ Ban Hành Công Văn Hỏa Tốc Chỉ Đạo Hiệu Trưởng
+     </button>
+    </div>
+
+    <div style="margin-top:16px;background:var(--soft);border-radius:10px;padding:12px;font-size:12.5px;color:var(--brand);line-height:1.5">
+     💡 <b>Nguyên tắc bảo vệ tuyệt đối:</b> Cán bộ Sở và Công an điều phối độc lập từ xa, không yêu cầu học sinh viết bản tự khai hay đối chất trực tiếp để tránh trả thù.
+    </div>
+   </div>
+  </div>
+
+ </div>
+
+</main>
+
+<!-- MODAL CÔNG VĂN / BÁO CÁO HÀNH CHÍNH CHUẨN NGHỊ ĐỊNH 30/2020 -->
+<div class="modal-overlay" id="docModal" onclick="if(event.target===this)closeDocModal()">
+ <div class="doc-sheet" onclick="event.stopPropagation()">
+  
+  <div class="no-print" style="display:flex;justify-content:space-between;align-items:center;margin-bottom:20px;border-bottom:1px solid #ccc;padding-bottom:12px">
+   <b style="font-family:sans-serif;color:var(--brand);font-size:14px">Mẫu Báo Cáo Thể Thức Công Văn Số 30/2020/NĐ-CP</b>
+   <div style="display:flex;gap:10px">
+    <button class="btn btn-export" style="font-family:sans-serif;font-size:12px" onclick="window.print()">🖨️ In / Lưu PDF</button>
+    <button class="btn ghost" style="font-family:sans-serif;font-size:12px;background:#e2e8f0" onclick="closeDocModal()">Đóng [Esc]</button>
+   </div>
+  </div>
+
+  <div class="doc-header">
+   <div>
+    UBND THÀNH PHỐ HỒ CHÍ MINH<br>
+    <b>SỞ GIÁO DỤC VÀ ĐÀO TẠO</b><br>
+    Số: 4128/BC-SGDĐT-CTTT
+   </div>
+   <div>
+    <b>CỘNG HÒA XÃ HỘI CHỦ NGHĨA VIỆT NAM</b><br>
+    <u>Độc lập - Tự do - Hạnh phúc</u><br>
+    <small style="font-style:italic">Thành phố Hồ Chí Minh, ngày 14 tháng 11 năm 2026</small>
+   </div>
+  </div>
+
+  <div class="doc-title">
+   <h1>BÁO CÁO CÔNG TÁC GIÁM SÁT AN TOÀN HỌC ĐƯỜNG<br>VÀ PHÒNG CHỐNG BẠO LỰC TRƯỜNG HỌC THÁNG 11/2026</h1>
+   <div style="font-style:italic">Kính gửi: Bộ Giáo dục và Đào tạo, Ủy ban nhân dân Thành phố Hồ Chí Minh</div>
+  </div>
+
+  <div class="doc-body">
+   <p>Thực hiện <b>Nghị định số 80/2017/NĐ-CP</b> của Chính phủ quy định về môi trường giáo dục an toàn, lành mạnh; <b>Nghị định số 13/2023/NĐ-CP</b> về bảo vệ dữ liệu cá nhân; và <b>Chỉ thị số 08/CT-TTg</b> của Thủ tướng Chính phủ, Sở Giáo dục và Đào tạo Thành phố Hồ Chí Minh báo cáo kết quả triển khai Hệ thống Giám sát & Cảnh báo sớm An toàn Học đường (STEG-SHIELD 3.0) như sau:</p>
+
+   <h3>I. TÌNH HÌNH TRIỂN KHAI VÀ KẾT QUẢ SỐ LIỆU</h3>
+   <p>1. <b>Quy mô kết nối:</b> Đã hoàn thành triển khai công nghệ ngụy trang bài tập số (Steganography) trên <b>cổng học tập điện tử</b> của các trường, hiện áp dụng tại <b>124/124 trường THPT</b> công lập và ngoài công lập trên toàn địa bàn Thành phố.</p>
+   <p>2. <b>Số liệu tiếp nhận tín hiệu sớm (Trích xuất CSDL SQL thời gian thực):</b></p>
+   <table>
+    <thead>
+     <tr>
+      <th style="width:40px">STT</th>
+      <th>Mã Hồ Sơ</th>
+      <th>Cơ sở / Lớp</th>
+      <th>Mức độ</th>
+      <th>Hành vi AI phân loại</th>
+      <th>Biện pháp xử lý</th>
+     </tr>
+    </thead>
+    <tbody id="docTableBody">
+     <tr><td>1</td><td>RPT-2026-5DFE66</td><td>THPT Dương Văn Thì (10A1)</td><td>Cấp 4</td><td>Đánh nhau cổng phụ</td><td>Phối hợp giám sát hiện trường (Mức 0)</td></tr>
+     <tr><td>2</td><td>RPT-2026-E49339</td><td>THPT Dương Văn Thì (11A3)</td><td>Cấp 2</td><td>Lập nhóm cô lập tẩy chay</td><td>Tư vấn tâm lý học tập (Mức 1)</td></tr>
+     <tr><td>3</td><td>RPT-2026-0EF463</td><td>THPT Dương Văn Thì (12A4)</td><td>Cấp 3</td><td>Đe dọa tống tiền</td><td>Tăng cường camera & tuần tra</td></tr>
+    </tbody>
+   </table>
+
+   <h3>II. ĐÁNH GIÁ HIỆU QUẢ CÔNG NGHỆ VÀ BẢO ĐẢM PHÁP LÝ</h3>
+   <p>• <b>Bảo vệ nguồn tin tuyệt đối:</b> Mô hình AI PhoBERT đã tự động khử 100% đại từ nhân xưng và chi tiết định danh trước khi chuyển giao cho Ban Giám Hiệu. Không xảy ra bất kỳ hiện tượng học sinh bị lộ danh tính dẫn đến trả thù.</p>
+   <p>• <b>Rút ngắn thời gian xử lý:</b> Thời gian tiếp nhận và can thiệp trung bình giảm từ 3-5 ngày (đơn giấy) xuống còn <b>18.2 phút</b>, ngăn chặn kịp thời các vụ việc trước khi chuyển biến thành bạo lực thể xác nghiêm trọng.</p>
+
+   <h3>III. KIẾN NGHỊ VÀ PHƯƠNG HƯỚNG TIẾP THEO</h3>
+   <p>1. Đề nghị Công an Thành phố (PA03) duy trì đường dây nóng điều phối khẩn cấp đối với các cảnh báo bạo lực Cấp 4.</p>
+   <p>2. Nhân rộng mô hình STEG-SHIELD 3.0 cho toàn bộ các trường THCS và cơ sở giáo dục nghề nghiệp từ Quý I/2027.</p>
+  </div>
+
+  <div class="doc-sign">
+   <div style="text-align:left;font-size:13px">
+    <b><i>Nơi nhận:</i></b><br>
+    - Như trên;<br>
+    - Ban Giám đốc Sở (để b/c);<br>
+    - Công an Thành phố (phối hợp);<br>
+    - Lưu: VT, CTTT.
+   </div>
+   <div>
+    <b>GIÁM ĐỐC</b><br>
+    <i>(Đã ký và đóng dấu điện tử)</i>
+    <div style="height:50px"></div>
+    <b>SỞ GIÁO DỤC VÀ ĐÀO TẠO TP.HCM</b>
+   </div>
+  </div>
+
+ </div>
+</div>
+
+<script>
+const API_URL = 'http://127.0.0.1:8000';
+let token = localStorage.getItem('steg_token');
+let currentUser = null;
+
+try {
+  currentUser = JSON.parse(localStorage.getItem('steg_user') || 'null');
+} catch(e) {}
+
+document.getElementById('btnLogout').onclick = () => {
+  localStorage.removeItem('steg_token');
+  localStorage.removeItem('steg_user');
+  window.location.href = 'index.html';
+};
+
+function openDocModal() {
+  document.getElementById('docModal').style.display = 'flex';
+}
+function closeDocModal() {
+  document.getElementById('docModal').style.display = 'none';
+}
+document.addEventListener('keydown', e => {
+  if (e.key === 'Escape') closeDocModal();
+});
+
+async function loadCityReports() {
+  const container = document.getElementById('cityReportsList');
+  const docBody = document.getElementById('docTableBody');
+  const totalSpan = document.getElementById('totalSignals');
+
+  try {
+    const res = await fetch(`${API_URL}/api/reports`, {
+      headers: { 'Authorization': `Bearer ${token}` }
+    });
+
+    if (res.ok) {
+      const list = await res.json();
+      if (totalSpan) totalSpan.textContent = list.length;
+
+      if (!list || list.length === 0) {
+        container.innerHTML = '<div style="padding:20px;text-align:center;color:var(--mut)">Chưa có tín hiệu bạo lực nào trong cơ sở dữ liệu toàn Thành phố.</div>';
+        return;
+      }
+
+      let html = '';
+      let docRows = '';
+
+      list.forEach((r, idx) => {
+        const lvlClass = r.severity_level >= 4 ? 'bad' : r.severity_level >= 3 ? 'warn' : 'ok';
+        html += `
+          <div class="report-item">
+            <div class="report-item-hd">
+              <div>
+                <b>${r.id}</b> · <span style="color:var(--brand);font-weight:600">THPT Dương Văn Thì (Lớp ${r.target_class || '10A1'})</span>
+              </div>
+              <span class="status-pill status-${lvlClass}">Cấp ${r.severity_level}</span>
+            </div>
+            <div style="font-size:13.5px;color:var(--ink);margin:6px 0">
+              ${r.sanitized_summary || 'Hành vi xung đột cần giám sát nề nếp.'}
+            </div>
+            <div style="display:flex;justify-content:space-between;align-items:center;font-size:12px;color:var(--mut);margin-top:8px">
+              <span>📍 Địa điểm: <b>${r.sanitized_location || 'Khuôn viên trường'}</b></span>
+              <span>Độ tin cậy: <b style="color:var(--ok)">${Math.round((r.trust_score||0.88)*100)}% (PhoBERT)</b></span>
+            </div>
+          </div>
+        `;
+
+        docRows += `
+          <tr>
+            <td>${idx + 1}</td>
+            <td><b>${r.id}</b></td>
+            <td>THPT Dương Văn Thì (${r.target_class || '10A1'})</td>
+            <td>Cấp ${r.severity_level}</td>
+            <td>${r.sanitized_behavior || 'Xung đột học đường'}</td>
+            <td>${r.severity_level >= 4 ? 'Chuyển công an PA03 & Tổ tâm lý' : 'Giám sát gián tiếp (Mức ' + (r.exposure_level||0) + ')'}</td>
+          </tr>
+        `;
+      });
+
+      container.innerHTML = html;
+      if (docBody) docBody.innerHTML = docRows;
+    }
+  } catch(err) {
+    console.warn('Load city reports error:', err);
+    container.innerHTML = '<div style="padding:20px;color:var(--bad)">Lỗi kết nối tới máy chủ API Sở GD&ĐT.</div>';
+  }
+}
+
+loadCityReports();
+</script>
+
+</body>
+</html>

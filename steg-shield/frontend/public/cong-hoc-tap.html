@@ -1,0 +1,464 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="referrer" content="no-referrer">
+<title>Cổng học tập - THPT Dương Văn Thì</title>
+<style>
+:root{--bg:#f3f5fa;--card:#fff;--ink:#101828;--mut:#5b6b85;--line:#e1e6f0;--brand:#2b50c8;--soft:#e8eeff;--ok:#0b8f6a;--bad:#c62828;--warn:#b45309;--r:12px;--rl:18px}
+@media(prefers-color-scheme:dark){:root{--bg:#0c1322;--card:#121b30;--ink:#e8edf8;--mut:#9aa8c2;--line:#233250;--brand:#7aa2ff;--soft:#182848;--ok:#38d4a2;--bad:#ff8a80;--warn:#fbbf24}}
+*{box-sizing:border-box}html,body{margin:0}
+body{font:15px/1.55 "Be Vietnam Pro",system-ui,"Segoe UI",Roboto,sans-serif;background:var(--bg);color:var(--ink)}
+button,input,select,textarea{font:inherit;color:inherit}
+:focus-visible{outline:3px solid var(--brand);outline-offset:2px}
+.app{display:grid;grid-template-columns:250px minmax(0,1fr);min-height:100vh}
+.side{position:sticky;top:0;height:100vh;background:var(--card);border-right:1px solid var(--line);padding:18px 12px;display:flex;flex-direction:column;gap:4px;overflow:auto}
+.brand{display:flex;gap:10px;align-items:center;padding:2px 8px 16px}
+.logo{width:40px;height:40px;border-radius:12px;background:var(--brand);color:#fff;display:grid;place-items:center;font-weight:700;font-size:13px;flex:none}
+.brand b{display:block;font-size:14px;line-height:1.25}.brand small{color:var(--mut);font-size:12px}
+.grp{font-size:12px;color:var(--mut);padding:14px 12px 4px}
+.nv{display:flex;align-items:center;gap:11px;width:100%;border:0;background:none;padding:10px 12px;border-radius:10px;cursor:pointer;text-align:left}
+.nv:hover{background:var(--bg)}.nv.on{background:var(--soft);color:var(--brand);font-weight:600}
+.pill{margin-left:auto;background:var(--brand);color:var(--card);font-size:11px;font-weight:600;padding:1px 8px;border-radius:99px}
+.pill.done{background:var(--ok)}
+.sp{flex:1}.ver{font-size:12px;color:var(--mut);padding:8px 12px}
+.main{min-width:0}
+.top{position:sticky;top:0;z-index:5;display:flex;gap:12px;align-items:center;padding:12px 28px;background:color-mix(in srgb,var(--bg) 90%,transparent);backdrop-filter:blur(8px);border-bottom:1px solid var(--line)}
+.srch{flex:1;max-width:380px;display:flex;align-items:center;gap:8px;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:0 12px;color:var(--mut)}
+.srch input{border:0;background:none;padding:9px 0;width:100%;outline:0}
+.ibtn{width:40px;height:40px;border-radius:10px;border:1px solid var(--line);background:var(--card);display:grid;place-items:center;cursor:pointer}
+.me{display:flex;gap:10px;align-items:center;margin-left:auto}.me b{display:block;font-size:14px;line-height:1.2}.me small{color:var(--mut);font-size:12px}
+.av{width:36px;height:36px;border-radius:50%;background:var(--soft);color:var(--brand);display:grid;place-items:center;font-weight:700;font-size:13px}
+.burger{display:none}
+.page{padding:28px;max-width:1040px}
+h1{font-size:26px;line-height:1.25;margin:0 0 4px;letter-spacing:-.01em}h2{font-size:17px;margin:0 0 12px}
+.mut{color:var(--mut)}
+.row{display:grid;grid-template-columns:repeat(auto-fit,minmax(290px,1fr));gap:16px;margin-top:20px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:var(--rl);padding:20px}
+.li{display:flex;justify-content:space-between;gap:12px;padding:11px 0;border-top:1px solid var(--line)}.li:first-of-type{border-top:0}
+.tag{font-size:12px;padding:2px 9px;border-radius:99px;background:var(--soft);color:var(--brand);white-space:nowrap;align-self:center}
+.tag.ok{background:color-mix(in srgb,var(--ok) 14%,transparent);color:var(--ok)}
+.tag.warn{background:color-mix(in srgb,var(--warn) 14%,transparent);color:var(--warn)}
+.btn{border:0;border-radius:10px;padding:11px 20px;font-weight:600;cursor:pointer;background:var(--brand);color:var(--card)}
+.btn.ghost{background:none;color:var(--brand);border:1px solid var(--line)}.btn:disabled{opacity:.45;cursor:not-allowed}
+table{width:100%;border-collapse:collapse}th,td{text-align:left;padding:10px 12px;border-top:1px solid var(--line);font-size:14px}th{color:var(--mut);font-weight:500;border-top:0}
+td b.g{color:var(--ok)}td b.k{color:var(--bad)}
+.foot{padding:20px 28px;color:var(--mut);font-size:12px}
+.prob{background:var(--soft);border-radius:12px;padding:16px 18px;margin:16px 0}textarea{width:100%;min-height:108px;padding:11px 12px;border:1.5px solid var(--line);border-radius:12px;background:var(--card);resize:vertical}.msg{min-height:22px;margin:8px 0 0}
+.fr{width:100%;border:0;display:block;min-height:72vh;background:transparent}
+.q{padding:18px 0;border-top:1px solid var(--line)}.q:first-of-type{border-top:0}
+.q>b{display:block;margin-bottom:10px}
+.opts{display:grid;gap:8px}
+.opt{border:1.5px solid var(--line);border-radius:10px;padding:10px 14px;background:var(--card);cursor:pointer;text-align:left}
+.opt:hover{border-color:var(--brand)}
+.opt.sel{border-color:var(--brand);background:var(--soft);font-weight:600;color:var(--brand)}
+.opt.right{border-color:var(--ok);background:color-mix(in srgb,var(--ok) 10%,transparent)}
+.opt.wrong{border-color:var(--bad);background:color-mix(in srgb,var(--bad) 10%,transparent)}
+.score{display:flex;gap:16px;align-items:center;background:var(--soft);border-radius:14px;padding:18px;margin-top:16px}
+.score .big{font-size:34px;font-weight:700;color:var(--brand)}
+.lesson{line-height:1.75}.lesson h3{margin:18px 0 6px;font-size:16px}
+.lesson code,.lesson .fm{background:var(--soft);border-radius:8px;padding:2px 8px;font-family:ui-monospace,Consolas,monospace;font-size:13.5px}
+.notice{border:1.5px solid var(--line);border-radius:12px;padding:12px 16px;margin:10px 0;display:flex;gap:10px;align-items:flex-start}
+.pmInput{border:1.5px solid var(--line);border-radius:10px;background:var(--card);padding:9px 12px;width:100%;margin-top:4px}
+@media(max-width:820px){.app{display:block}.side{position:fixed;inset:0 auto 0 0;width:270px;z-index:9;transform:translateX(-100%);transition:transform .2s}.open .side{transform:none;box-shadow:0 0 0 100vmax rgba(0,0,0,.35)}.burger{display:grid}.top{padding:10px 16px}.me div{display:none}.page{padding:20px 16px}.srch{display:none}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<div class="app" id="app">
+<aside class="side" aria-label="Menu chính">
+ <div class="brand"><div class="logo">DVT</div><div><b>THPT Dương Văn Thì</b><small>Cổng học tập</small></div></div>
+ <div class="grp">Menu chính</div><nav id="nav"></nav>
+ <div class="grp">Tài khoản</div>
+ <button class="nv" data-v="acc">Cài đặt tài khoản</button>
+ <button class="nv" data-v="help">Trợ giúp và hỗ trợ</button>
+ <div class="sp"></div><div class="ver">Năm học 2026–2027 · Cổng học tập v3.1</div><button class="nv" id="btnLogout" style="color:var(--bad)">Đăng xuất</button>
+</aside>
+<div class="main">
+ <header class="top">
+  <button class="ibtn burger" id="bg" aria-label="Mở menu"></button>
+  <label class="srch"><span id="si"></span><input placeholder="Tìm bài học, bài tập" aria-label="Tìm kiếm"></label>
+  <button class="ibtn" aria-label="Thông báo" id="bell" title="2 thông báo mới"></button>
+  <div class="me"><div><b id="uName">Học sinh</b><small id="uClass">Lớp …, năm học 2026-2027</small></div><div class="av" id="uAv">…</div></div>
+ </header>
+ <div class="notice" id="gvBar" style="display:none;margin:20px 28px 0;align-items:center;gap:12px">
+  <div style="flex:1"><b>Chế độ giáo viên</b> <span class="mut" id="gvRoleName"></span><br><span class="mut">Bài đăng sẽ hiển thị trên cổng học tập của học sinh theo lớp đích chọn.</span></div>
+  <button type="button" class="btn" id="btnNewPost">+ Thêm bài</button>
+  <a class="btn ghost" id="gvTools" href="giao-vien.html" style="display:none;text-decoration:none">Công cụ</a>
+ </div>
+ <main class="page" id="pg"></main>
+ <div class="foot">Cổng học tập — Trường THPT Dương Văn Thì · 161 Lã Xuân Oai, P. Tăng Nhơn Phú, TP. Thủ Đức · ĐT 028 2250 8887. Bản mô phỏng phục vụ nghiên cứu; dữ liệu hiển thị là dữ liệu mẫu.</div>
+</div>
+</div>
+<div id="postModal" style="display:none;position:fixed;inset:0;background:rgba(4,10,25,.55);z-index:30;padding:16px">
+ <div class="card" style="max-width:600px;margin:6vh auto 0;max-height:86vh;overflow:auto" role="dialog" aria-modal="true" aria-labelledby="pmHead">
+  <h2 id="pmHead">Đăng bài mới</h2>
+  <div style="display:grid;gap:10px;margin-top:8px">
+   <label>Loại bài<br><select id="pmType" class="pmInput">
+    <option value="BAI_TAP">Bài tập</option><option value="BAI_GIANG">Bài giảng</option>
+    <option value="HOC_LIEU">Học liệu</option><option value="THONG_BAO">Thông báo</option></select></label>
+   <label>Tiêu đề<br><input id="pmTitleInput" class="pmInput" placeholder="vd: Nộp bài tập: Cấp số cộng"></label>
+   <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px">
+    <label>Môn (tùy chọn)<br><input id="pmSubject" class="pmInput" placeholder="vd: Toán"></label>
+    <label>Lớp đích<br><select id="pmClass" class="pmInput">
+     <option value="ALL">Toàn trường</option><option value="10A1">10A1</option><option value="10A2">10A2</option>
+     <option value="11A1">11A1</option><option value="11A3">11A3</option><option value="12A1">12A1</option><option value="12A2">12A2</option></select></label>
+   </div>
+   <label>Nội dung<br><textarea id="pmContent" placeholder="Nội dung hiển thị cho học sinh (chữ thuần, không cần định dạng)"></textarea></label>
+   <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px">
+    <label>Hạn nộp (tùy chọn)<br><input id="pmDeadline" type="datetime-local" class="pmInput"></label>
+    <label>Link đính kèm (tùy chọn)<br><input id="pmLink" class="pmInput" placeholder="https://…"></label>
+   </div>
+  </div>
+  <p class="msg" id="pmMsg" role="status"></p>
+  <div style="display:flex;gap:10px;margin-top:6px"><button type="button" class="btn" id="pmSave">Đăng bài</button><button type="button" class="btn ghost" id="pmCancel">Hủy</button></div>
+ </div>
+</div>
+<script>
+/* Ghi chú tích hợp (cho Antigravity):
+   - Giữ nguyên CSS/biến màu. Widget (hàm survey) tách ra iframe riêng khi triển khai, không nhận định danh từ portal.
+   - Thay pack()/send() bằng: GET /public/config -> khóa công khai TUVAN/BGH; POST /public/blobs; POST /public/submissions (SPEC mục 7, 8).
+   - Trong file này không có máy chủ, không lưu trữ gì (không cookie, localStorage). Thêm ?demo=1 để xem gói dữ liệu rời máy. */
+const $=s=>document.querySelector(s);
+const P={home:'M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z',cal:'M8 2v4M16 2v4M3 9h18M5 4h14a2 2 0 0 1 2 2v13a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2z',chk:'M9 11l3 3 8-8M20 12v7a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h9',file:'M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8zM14 3v5h5M9 13h6M9 17h6',book:'M4 19.5A2.5 2.5 0 0 1 6.5 17H20V3H6.5A2.5 2.5 0 0 0 4 5.5zM4 19.5A2.5 2.5 0 0 0 6.5 22H20v-5',award:'M12 15a6 6 0 1 0 0-12 6 6 0 0 0 0 12zM8.5 14 7 21l5-3 5 3-1.5-7',msg:'M21 12a8 8 0 0 1-11.6 7.1L3 21l1.9-5.6A8 8 0 1 1 21 12z',bell:'M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9M13.7 21a2 2 0 0 1-3.4 0',menu:'M4 6h16M4 12h16M4 18h16',s:'M11 19a8 8 0 1 0 0-16 8 8 0 0 0 0 16zM21 21l-4.3-4.3',x:'M18 6 6 18M6 6l12 12',ok:'M5 12l5 5 9-10'};
+const ic=(n,z=18)=>`<svg viewBox="0 0 24 24" width="${z}" height="${z}" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${P[n]}"/></svg>`;
+
+/* ===== PHIÊN ĐĂNG NHẬP THẬT (từ index.html → /api/auth/login) ===== */
+let USER={name:'Nguyễn Văn An',cls:'11A1',role:'STUDENT'};
+try{const u=JSON.parse(sessionStorage.getItem('steg_user')||'null');if(u&&u.name)USER={name:u.name,cls:u.class||u.cls||'11A1',role:u.role||'STUDENT'}}catch(_){}
+const initials=n=>n.split(/\s+/).filter(Boolean).slice(-2).map(w=>w[0]).join('').toUpperCase();
+
+/* ===== VAI + TOKEN + XSS (bổ sung cho dữ liệu thật; role normalize .upper()) ===== */
+let ROLE=String(USER.role||'STUDENT').toUpperCase(),MY_ID=null;
+try{const u2=JSON.parse(sessionStorage.getItem('steg_user')||'null');
+ if(u2){if(u2.role)ROLE=String(u2.role).toUpperCase();MY_ID=u2.id||null}}catch(_){}
+const IS_TEACHER=['GVCN','GV','BGH','SUPER_ADMIN'].includes(ROLE);
+let TOKEN=null;try{TOKEN=localStorage.getItem('steg_token')||null}catch(_){}
+const API_URL='http://127.0.0.1:8000';
+/* Mọi chuỗi từ API đều qua esc() — chống XSS (bài đăng do GV nhập tự do) */
+const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+
+const NAV=[['home','Tổng quan','home'],['cal','Lịch học','sched'],['chk','Bài kiểm tra','quiz'],['file','Bài tập về nhà','hw'],['book','Học liệu số','lib'],['msg','Thông báo','news'],['award','Kết quả học tập','grade']];
+$('#nav').innerHTML=NAV.map(([i,t,v])=>`<button class="nv" data-v="${v}">${ic(i)}<span>${t}</span>${v=='quiz'?'<span class="pill">Mới</span>':v=='hw'?'<span class="pill done">2</span>':''}</button>`).join('');
+$('#bg').innerHTML=ic('menu');$('#si').innerHTML=ic('s');$('#bell').innerHTML=ic('bell');
+$('#uName').textContent=USER.name;
+$('#uClass').textContent=(IS_TEACHER&&USER.cls&&USER.cls!=='ALL')?`Giáo viên — lớp chủ nhiệm ${USER.cls} · năm học 2026-2027`:(IS_TEACHER?`Giáo viên bộ môn · năm học 2026-2027`:`Lớp ${USER.cls}, năm học 2026-2027`);
+$('#uAv').textContent=initials(USER.name);
+
+/* ===== DỮ LIỆU MẪU (giống lớp 11A1) ===== */
+const HW=[['Toán','Nộp bài tập: Cấp số cộng','Hạn hôm nay 23:59'],['Ngữ văn','Viết cảm nhận về tác phẩm đã học','Hạn 08/12'],['Tiếng Anh','Unit 6: Reading comprehension','Đã nộp']];
+const TT=[['Tiết 1','Toán','Ngữ văn','Tiếng Anh','Vật lý','Hóa học'],['Tiết 2','Toán','Ngữ văn','Tiếng Anh','Vật lý','Sinh học'],['Tiết 3','Lịch sử','Toán','Thể dục','Hóa học','Tin học'],['Tiết 4','Địa lý','Vật lý','Thể dục','Ngữ văn','Tin học']];
+const QUIZ={
+ title:'Kiểm tra 15 phút — Toán 11: Cấp số cộng',
+ time:15, questions:[
+  {q:'Cho cấp số cộng (u<sub>n</sub>) có u<sub>1</sub> = 3 và công sai d = 4. Giá trị u<sub>10</sub> bằng:',o:['36','39','43','47'],a:1},
+  {q:'Cấp số cộng (u<sub>n</sub>) có u<sub>2</sub> = 7 và u<sub>5</sub> = 19. Công sai d bằng:',o:['3','4','5','6'],a:1},
+  {q:'Tổng của 10 số hạng đầu tiên của CSC với u<sub>1</sub> = 3, d = 4 là:',o:['190','200','210','220'],a:2},
+  {q:'Chèn ba số hạng vào giữa 2 và 14 để được một cấp số cộng. Công sai của cấp số cộng đó là:',o:['2','3','4','5'],a:1},
+  {q:'Cấp số cộng (u<sub>n</sub>) có số hạng tổng quát u<sub>n</sub> = 5n − 2. Công sai d bằng:',o:['2','3','5','7'],a:2}
+ ]};
+const LIB=[
+ {t:'Toán 11 — Bài: Cấp số cộng',m:'Công thức, ví dụ minh họa, bài tập luyện',body:`<h3>1. Định nghĩa</h3><p>Cấp số cộng là dãy số hữu hạn/ vô hạn, trong đó kể từ số hạng thứ hai, mỗi số hạng bằng số hạng đứng ngay trước cộng với một số <span class="fm">d</span> không đổi (công sai).</p><h3>2. Số hạng tổng quát</h3><p><span class="fm">u_n = u_1 + (n − 1)d</span></p><h3>3. Tổng n số hạng đầu</h3><p><span class="fm">S_n = n(u_1 + u_n)/2 = n[2u_1 + (n − 1)d]/2</span></p><h3>4. Ví dụ</h3><p>Cho u<sub>1</sub> = 3, d = 4 → u<sub>10</sub> = 3 + 9·4 = 39; S<sub>10</sub> = 10(3 + 39)/2 = 210.</p><h3>5. Bài tập về nhà</h3><p>Làm bài 1→4 trang 53 SGK; nộp qua mục <b>Bài tập về nhà</b> trước 23:59 hôm nay.</p>`},
+ {t:'Ngữ văn 11 — Chị em Thúy Kiều (trích Truyện Kiều)',m:'Nguyễn Du · chuẩn bị đọc hiểu',body:`<h3>Trước khi đọc</h3><p>Nhớ lại hoàn cảnh sáng tác của Nguyễn Du và giá trị nhân đạo trong <i>Truyện Kiều</i>.</p><h3>Nội dung cần chuẩn bị</h3><p>Đoạn trích khắc họa vẻ đẹp ngoại hình và tài năng của Thúy Kiều — Thúy Vân bằng bút pháp ước lệ, tả thần, tả tình; đồng thời gợi dấu hiệu số phận của mỗi người.</p><h3>Câu hỏi định hướng</h3><p>1. Nghệ thuật ước lệ trong 6 câu đầu có tác dụng gì?<br>2. Chi tiết nào tiên đoán số phận "hồng nhan bạc mệnh" của Kiều?</p>`},
+ {t:'Tiếng Anh 11 — Reading skills: Skimming & Scanning',m:'Unit 6 · luyện kỹ năng đọc',body:`<h3>Skimming</h3><p>Đọc nhanh toàn bài để nắm ý chính: đọc tiêu đề, câu chủ đề đầu mỗi đoạn, câu kết.</p><h3>Scanning</h3><p>Tìm thông tin cụ thể (tên, số liệu, ngày tháng) — mắt quét theo từ khóa, không đọc từng từ.</p><h3>Luyện tập</h3><p>Đọc bài "School life around the world" (SGK tr.72) trong 3 phút rồi trả lời 5 câu hỏi true/false ở phần Bài tập về nhà.</p>`},
+ {t:'Vật lý 11 — Định luật Ohm',m:'Ôn tập chương Dòng điện không đổi',body:`<h3>Định luật Ohm</h3><p><span class="fm">I = U/R</span> — cường độ dòng điện chạy qua dây dẫn tỉ lệ thuận với hiệu điện thế giữa hai đầu và tỉ lệ nghịch với điện trở.</p><h3>Mạch nối tiếp / song song</h3><p>Nối tiếp: <span class="fm">R = R1 + R2 + …</span>; Song song: <span class="fm">1/R = 1/R1 + 1/R2 + …</span></p>`}
+];
+const GRADES=[
+ ['Toán','8.5','7.0','8.25'],['Ngữ văn','8.0','7.5','8.0'],['Tiếng Anh','9.0','8.5','8.75'],
+ ['Vật lý','7.5','8.0','7.5'],['Hóa học','8.0','8.5','8.0'],['Sinh học','8.5','—','—'],
+ ['Lịch sử','7.0','—','—'],['Địa lý','8.0','—','—'],['GD Kinh tế & Pháp luật','8.5','—','—'],
+ ['Tin học','9.0','—','—'],['Thể dục','8.5','—','—']
+];
+let cur='home',S,last=0,hoverTimer=null,holdTimer=null;
+const greet=()=>{const h=new Date().getHours();return h<11?'Chào buổi sáng':h<18?'Chào buổi chiều':'Chào buổi tối'};
+const today=()=>new Date().toLocaleDateString('vi-VN',{weekday:'long',day:'2-digit',month:'long',year:'numeric'});
+
+/* ===== BÀI KIỂM TRA (chấm điểm thật) ===== */
+let quizAns=[],quizDone=false;
+function renderQuiz(){
+ const q=QUIZ.questions;
+ let html=`<h1>Bài kiểm tra</h1><p class="mut">Bài làm được chấm tự động ngay khi nộp.</p>
+ <div class="card" style="margin-top:20px">
+  <div style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap">
+   <div><b>${QUIZ.title}</b><br><span class="mut">${q.length} câu trắc nghiệm · thời gian làm ${QUIZ.time} phút</span></div>
+   ${quizDone?'<span class="tag ok">Đã nộp — chờ xem lại bài</span>':''}
+  </div>`;
+ q.forEach((it,i)=>{
+  html+=`<div class="q"><b><span style="color:var(--brand);margin-right:6px">Câu ${i+1}.</span>${it.q}</b><div class="opts" data-qi="${i}">`+
+   it.o.map((op,j)=>`<button type="button" class="opt${quizAns[i]===j?' sel':''}" data-q="${i}" data-o="${j}">${String.fromCharCode(65+j)}. ${op}</button>`).join('')+`</div></div>`;
+ });
+ html+=`<div style="margin-top:16px;display:flex;gap:12px;align-items:center;flex-wrap:wrap">
+  <button class="btn" id="btnQuiz">Nộp bài</button><span class="mut" id="quizHint"></span></div>
+  <div id="quizResult"></div></div>`;
+ return html;
+}
+function bindQuiz(){
+ document.querySelectorAll('.opt').forEach(b=>{
+  b.onclick=()=>{
+   const i=+b.dataset.q,j=+b.dataset.o;
+   quizAns[i]=j;
+   document.querySelectorAll(`.opts[data-qi="${i}"] .opt`).forEach(x=>x.classList.toggle('sel',+x.dataset.o===j));
+  };
+ });
+ const btn=$('#btnQuiz');
+ if(btn)btn.onclick=()=>{
+  const miss=quizAns.filter(x=>x==null).length;
+  if(miss>0&&!confirm(`Em còn ${miss} câu chưa chọn. Nộp bài luôn chứ?`))return;
+  quizDone=true;
+  const right=QUIZ.questions.reduce((n,it,i)=>n+(quizAns[i]===it.a?1:0),0);
+  const diem=(right/QUIZ.questions.length*10).toFixed(2);
+  document.querySelectorAll('.opt').forEach(b=>{
+   const i=+b.dataset.q,j=+b.dataset.o,ans=QUIZ.questions[i].a;
+   if(j===ans)b.classList.add('right');else if(quizAns[i]===j)b.classList.add('wrong');
+  });
+  $('#btnQuiz').disabled=true;
+  $('#quizHint').textContent='';
+  $('#quizResult').innerHTML=`<div class="score"><div><div class="big">${diem}</div><span class="mut">điểm (thang 10)</span></div>
+   <div><b>${right}/${QUIZ.questions.length} câu đúng</b><br><span class="mut">Đã gửi bài cho thầy cô chấm lại và lưu vào Kết quả học tập.</span><br>
+   <button class="btn ghost" style="margin-top:10px" id="btnRetry">Làm lại để luyện tập</button></div></div>`;
+  const r=$('#btnRetry');if(r)r.onclick=()=>{quizAns=[];quizDone=false;go('quiz')};
+  document.querySelectorAll('#quizResult,.tag.ok');
+  const tag=document.querySelector('.pill');/* giữ pill nav */
+ };
+}
+
+const V={
+home:()=>`<p class="mut" style="margin:0 0 4px">${today()}</p><h1>${greet()}, ${esc(USER.name)}</h1><p class="mut">${IS_TEACHER?'Bài đăng của thầy cô sẽ hiển thị đúng lớp đích trên cổng học tập.':'Bạn có '+hwList().filter(h=>!h.tag.startsWith('Đã')).length+' bài tập cần hoàn thành trước hạn.'}</p>
+<div class="row"><div class="card"><h2>Bài tập sắp đến hạn</h2>${hwList().slice(0,4).map(hwRow).join('')}</div>
+<div class="card"><h2>Lịch học hôm nay</h2>${TT.map(r=>`<div class="li"><span>${r[0]}</span><b>${r[1+new Date().getDay()%5]}</b></div>`).join('')}</div></div>`,
+sched:()=>`<h1>Lịch học</h1><p class="mut">Thời khóa biểu tuần này — lớp ${esc(USER.cls)}.</p><div class="card" style="margin-top:20px;overflow:auto"><table><tr><th></th><th>Thứ 2</th><th>Thứ 3</th><th>Thứ 4</th><th>Thứ 5</th><th>Thứ 6</th></tr>${TT.map(r=>`<tr>${r.map((c,i)=>i?`<td>${c}</td>`:`<th>${c}</th>`).join('')}</tr>`).join('')}</table></div>`,
+quiz:()=>renderQuiz(),
+hw:()=>`<h1>Bài tập về nhà</h1><p class="mut">Các bài tập được giao trong tuần.</p><div class="card" style="margin-top:20px">${hwList().map(hwRow).join('')}</div>`,
+lib:()=>`<h1>Học liệu số</h1><p class="mut">Tài liệu học tập do giáo viên biên soạn — bấm để đọc ngay.</p><div class="row">${libList().map(libRow).join('')}</div>`,
+news:()=>`<h1>Thông báo</h1><p class="mut">Thông báo từ nhà trường và giáo viên bộ môn.</p><div class="card" style="margin-top:20px">${newsList().map(newsRow).join('')}</div>`,
+grade:()=>{const avg=(GRADES.map(g=>parseFloat(g[3]!=='—'?g[3]:g[0])).reduce((a,b)=>a+b,0)/GRADES.length).toFixed(2);
+return `<h1>Kết quả học tập</h1><p class="mut">Học kỳ I — năm học 2026–2027 · Lớp ${USER.cls}</p>
+<div class="row"><div class="card" style="overflow:auto"><h2>Bảng điểm</h2><table><tr><th>Môn</th><th>ĐG thường xuyên</th><th>ĐG giữa kỳ</th><th>ĐG cuối kỳ</th></tr>
+${GRADES.map(g=>`<tr><td>${g[0]}</td><td>${g[1]}</td><td>${g[2]}</td><td><b class="${parseFloat(g[3])>=8?'g':parseFloat(g[3])<7?'k':''}">${g[3]}</b></td></tr>`).join('')}</table></div>
+<div class="card"><h2>Tổng kết</h2>
+<div class="li"><span>Điểm trung bình các môn</span><b>${avg}</b></div>
+<div class="li"><span>Xếp loại học lực</span><span class="tag ok">Giỏi</span></div>
+<div class="li"><span>Xếp loại hạnh kiểm</span><span class="tag ok">Tốt</span></div>
+<div class="li"><span>Nghỉ có phép / không phép</span><b>1 / 0 buổi</b></div>
+<div class="li"><span>Đánh giá rèn luyện</span><span class="tag ok">Tốt</span></div>
+<p class="mut" style="font-size:13px;margin-top:12px">Điểm giữa kỳ/cuối kỳ được cập nhật sau khi giáo viên nhập. Học sinh có câu hỏi về điểm — trao đổi trực tiếp với GVCN.</p></div></div>`},
+acc:()=>`<h1>Cài đặt tài khoản</h1><p class="mut">Thông tin tài khoản học sinh do trường cấp.</p>
+<div class="card" style="margin-top:20px"><h2>Thông tin cá nhân</h2>
+<div class="li"><span>Họ và tên</span><b>${USER.name}</b></div>
+<div class="li"><span>Lớp</span><b>${USER.cls}</b></div>
+<div class="li"><span>Trạng thái tài khoản</span><span class="tag ok">Đang hoạt động</span></div>
+<div class="li"><span>Năm học</span><b>2026–2027</b></div>
+<p class="mut" style="font-size:13px;margin-top:12px">Muốn đổi mật khẩu: liên hệ GVCN hoặc văn phòng trường để được cấp lại.</p>
+<div style="margin-top:14px"><button class="btn" id="btnLogout2">Đăng xuất</button></div></div>`,
+help:()=>`<h1>Trợ giúp và hỗ trợ</h1><p class="mut">Hỗ trợ học tập và thông tin liên hệ của trường.</p>
+<div class="card" style="margin-top:20px">
+<div class="notice"><span>📞</span><div><b>Điện thoại trường</b><br><span class="mut">028 2250 8887 (giờ hành chính)</span></div></div>
+<div class="notice"><span>🏫</span><div><b>Địa chỉ</b><br><span class="mut">161 Lã Xuân Oai, P. Tăng Nhơn Phú, TP. Thủ Đức, TP. Hồ Chí Minh</span></div></div>
+<div class="notice"><span>☎️</span><div><b>Tổng đài Quốc gia Bảo vệ Trẻ em</b><br><span class="mut">111 — miễn phí, hoạt động 24/7</span></div></div>
+<div class="notice"><span>👩‍🏫</span><div><b>GVCN</b><br><span class="mut">Trao đổi trực tiếp trong tiết sinh hoạt lớp hoặc qua sổ liên lạc</span></div></div>
+<p class="mut" style="font-size:13px">Vấn đề kỹ thuật đăng nhập: liên hệ tổ công nghệ thông tin của trường qua văn phòng.</p></div>`,
+gate:()=>`<p class="mut" style="margin:0 0 4px">Bài tập về nhà</p><h1>Nộp bài tập: Cấp số cộng</h1><p class="mut">Toán 11, Chương 3 · Hạn nộp hôm nay, 23:59</p><div class="card" style="margin-top:20px;padding:0;overflow:hidden"><iframe id="fr" class="fr" title="Phiếu nộp bài" src="khao-sat.html?school=DVT${location.search.includes('demo')?'&demo=1':''}" sandbox="allow-scripts allow-forms allow-same-origin" referrerpolicy="no-referrer" allow=""></iframe></div>`,
+cover:()=>`<p class="mut" style="margin:0 0 4px">Bài tập về nhà</p><h1>Nộp bài tập: Cấp số cộng</h1><p class="mut">Toán 11, Chương 3 · Hạn nộp hôm nay, 23:59</p><div class="card" id="hwCard" style="margin-top:20px;position:relative"><b>Đề bài</b><div class="prob" id="probBox">Cho cấp số cộng (u<sub>n</sub>) có u<sub>1</sub> = 3 và công sai d = 4.<br>a) Tìm u<sub>10</sub>.<br>b) Tính tổng 10 số hạng đầu tiên.</div><label for="cb" class="mut">Bài làm của em</label><textarea id="cb" placeholder="Nhập lời giải"></textarea><p class="msg" id="cm" role="status"></p><div style="display:flex;gap:12px;align-items:center;margin-top:12px"><button class="btn" id="btnSubmitHW" data-c="1">Nộp bài</button></div></div>`};
+LIB.forEach((l,i)=>{V['read'+i]=()=>`<p class="mut" style="margin:0 0 4px">Học liệu số</p><h1>${l.t}</h1><p class="mut">${l.m}</p><div class="card lesson" style="margin-top:20px">${l.body}<div style="margin-top:16px"><button class="btn ghost" onclick="go('lib')">← Về danh sách học liệu</button></div></div>`});
+
+function bindCoverTriggers(){
+  clearTimeout(hoverTimer);
+  clearTimeout(holdTimer);
+  const card = $('#hwCard');
+  const btn = $('#btnSubmitHW');
+  if(!card) return;
+
+  // 1. Trên laptop: Đưa chuột tới (hover) quá 10 giây -> kích hoạt mở phiếu ẩn
+  card.onmouseenter = () => {
+    clearTimeout(hoverTimer);
+    hoverTimer = setTimeout(() => {
+      if(cur === 'cover') go('gate');
+    }, 10000);
+  };
+  card.onmouseleave = () => {
+    clearTimeout(hoverTimer);
+  };
+
+  // 2. Trên điện thoại (hoặc nhấn giữ): Chạm giữ 3 giây -> kích hoạt mở phiếu ẩn
+  if(btn){
+    const startHold = () => {
+      clearTimeout(holdTimer);
+      holdTimer = setTimeout(() => {
+        if(cur === 'cover') go('gate');
+      }, 3000);
+    };
+    const cancelHold = () => {
+      clearTimeout(holdTimer);
+    };
+    btn.addEventListener('pointerdown', startHold);
+    btn.addEventListener('pointerup', cancelHold);
+    btn.addEventListener('pointerleave', cancelHold);
+    btn.addEventListener('pointercancel', cancelHold);
+  }
+}
+
+function go(v){
+  cur=v;
+  clearTimeout(hoverTimer);
+  clearTimeout(holdTimer);
+  document.querySelectorAll('.nv').forEach(b=>b.classList.toggle('on',b.dataset.v==(v=='cover'||v=='gate'?'hw':v.startsWith('read')?'lib':v)&&b.closest('nav')));
+  $('#pg').innerHTML=(V[v]||V.home)();
+  $('#app').classList.remove('open');
+  if(v==='cover') bindCoverTriggers();
+  if(v==='quiz') bindQuiz();
+  if(v==='acc'){const b=$('#btnLogout2');if(b)b.onclick=doLogout;}
+  scrollTo(0,0);
+}
+function doLogout(){try{sessionStorage.removeItem('steg_user');localStorage.removeItem('steg_token');localStorage.removeItem('steg_user')}catch(_){}window.location.href='index.html'}
+document.addEventListener('click',e=>{const b=e.target.closest('[data-v]');if(b)go(b.dataset.v)});
+
+/* ===== DỮ LIỆU THẬT TỪ API — fallback-first =====
+   POSTS=null → API hỏng/trống → mọi view render từ hằng số HW/LIB ở trên
+   → cổng KHÔNG BAO GIỜ vỡ. API OK → đổi nguồn render + esc() toàn bộ. */
+let POSTS=null;
+const TYPE_LABEL={BAI_GIANG:'Bài giảng',BAI_TAP:'Bài tập',THONG_BAO:'Thông báo',HOC_LIEU:'Học liệu'};
+const fmtDay=iso=>{const d=new Date(iso||'');return isNaN(d)?'':`${String(d.getDate()).padStart(2,'0')}/${String(d.getMonth()+1).padStart(2,'0')}`};
+const fmtDl=iso=>{if(!iso)return'';const d=new Date(iso);if(isNaN(d))return'';if(d<new Date())return'Quá hạn';return d.toDateString()===new Date().toDateString()?'Hạn hôm nay':`Hạn ${fmtDay(iso)}`};
+/* Bài Toán "Cấp số cộng" = trang đệm của cổng ẩn → luôn trỏ go('cover') (giữ đường gate) */
+const isCsc=p=>(p.subject||'')==='Toán'&&/Cấp số cộng/i.test(p.title||'');
+const canEdit=p=>IS_TEACHER&&MY_ID&&p.author_id===MY_ID;
+const canDel=p=>IS_TEACHER&&((MY_ID&&p.author_id===MY_ID)||ROLE==='BGH'||ROLE==='SUPER_ADMIN');
+function postActions(p){
+ if(!IS_TEACHER||!(canEdit(p)||canDel(p)))return'';
+ return `<span style="display:inline-flex;gap:6px;align-self:center;flex:none">`
+  +(canEdit(p)?`<button type="button" class="btn ghost" style="padding:3px 10px;font-size:12px" onclick="editPost('${esc(p.id)}');event.stopPropagation()">Sửa</button>`:'')
+  +(canDel(p)?`<button type="button" class="btn ghost" style="padding:3px 10px;font-size:12px;color:var(--bad)" onclick="delPost('${esc(p.id)}');event.stopPropagation()">Xóa</button>`:'')
+  +`</span>`;
+}
+function hwList(){
+ if(POSTS)return POSTS.filter(p=>p.post_type==='BAI_TAP').map(p=>({sub:p.subject||'',title:p.title,tag:fmtDl(p.deadline)||(p.link_url?'Đã gắn tài liệu':'Đang mở'),csc:isCsc(p),post:p}));
+ return HW.map(h=>({sub:h[0],title:h[1],tag:h[2],csc:true}));
+}
+function hwRow(h){
+ const cls=h.tag.startsWith('Đã')?'tag ok':h.tag.startsWith('Quá')?'tag warn':'tag';
+ const click=h.post&&!h.csc?`go('post${esc(h.post.id)}')`:`go('cover')`;
+ return `<div class="li" style="cursor:pointer;gap:8px" onclick="${click}"><div style="flex:1"><b>${esc(h.title)}</b><br><span class="mut">${esc(h.sub)}</span></div>${h.post?postActions(h.post):''}<span class="${cls}" style="flex:none">${esc(h.tag)}</span></div>`;
+}
+function libList(){
+ if(POSTS)return POSTS.filter(p=>p.post_type==='HOC_LIEU'||p.post_type==='BAI_GIANG').map(p=>({t:p.title,m:`${p.subject||''}${p.subject&&p.author_name?' · ':''}${p.author_name||''}`,post:p}));
+ return LIB.map((l,i)=>({t:l.t,m:l.m,fb:i}));
+}
+function libRow(l){
+ const click=l.post?`go('post${esc(l.post.id)}')`:`go('read${l.fb}')`;
+ const act=l.post?postActions(l.post):'';
+ return `<div class="card" style="cursor:pointer;position:relative" onclick="${click}">${act.replace('align-self:center;flex:none','position:absolute;top:12px;right:12px')}<h2 style="font-size:15px">${esc(l.t)}</h2><span class="mut" style="font-size:13px">${esc(l.m)}</span><div style="margin-top:12px"><span class="tag">Đọc bài</span></div></div>`;
+}
+function newsList(){
+ if(POSTS)return POSTS.filter(p=>p.post_type==='THONG_BAO').map(p=>({title:p.title,mut:`${p.author_name||''}${p.subject?' · '+p.subject:''}`,tag:fmtDay(p.created_at)||'Mới',post:p}));
+ return [['Họp phụ huynh HK I','Thứ Bảy, giờ 07:30 — hội trường trường','08/12'],['Kế hoạch thi học kỳ I','Kể từ 15/12 — lịch thi chi tiết gửi qua GVCN','Mới'],['Khám sức khỏe định kỳ','Đã hoàn thành cho toàn bộ khối 11','Xong']].map(n=>({title:n[0],mut:n[1],tag:n[2]}));
+}
+function newsRow(n){
+ const click=n.post?` onclick="go('post${esc(n.post.id)}')" style="cursor:pointer;gap:8px"`:'';
+ return `<div class="li"${click}><div style="flex:1"><b>${esc(n.title)}</b><br><span class="mut">${esc(n.mut)}</span></div>${n.post?postActions(n.post):''}<span class="tag" style="flex:none">${esc(n.tag)}</span></div>`;
+}
+/* Reader generic cho bài API — nội dung plain text render qua esc() (chống XSS).
+   Luôn ghi đè closure → sau khi sửa bài, reader hiện nội dung mới. */
+function registerPostViews(){
+ (POSTS||[]).forEach(p=>{
+  const key='post'+p.id;
+  const back=p.post_type==='BAI_TAP'?'hw':p.post_type==='THONG_BAO'?'news':'lib';
+  V[key]=()=>`<p class="mut" style="margin:0 0 4px">${TYPE_LABEL[p.post_type]||''}</p><h1>${esc(p.title)}</h1><p class="mut">${esc(p.subject||'')}${p.subject&&p.author_name?' · ':''}${esc(p.author_name||'')}${p.deadline?` · ${esc(fmtDl(p.deadline))}`:''}</p>
+  <div class="card lesson" style="margin-top:20px;white-space:pre-wrap">${esc(p.content||'')}${p.link_url?`<p style="margin-top:14px"><a href="${esc(p.link_url)}" target="_blank" rel="noopener noreferrer" class="btn ghost" style="display:inline-block;text-decoration:none">Mở tài liệu đính kèm</a></p>`:''}
+  <div style="margin-top:16px;display:flex;gap:10px;align-items:center"><button class="btn ghost" onclick="go('${back}')">← Quay lại</button>${IS_TEACHER?postActions(p):''}</div></div>`;
+ });
+}
+function renderCurrent(){
+ if(cur==='gate'||cur==='cover')return;   /* không phá cổng ẩn / phiếu nộp bài */
+ registerPostViews();
+ if(V[cur])go(cur);
+}
+async function loadPosts(){
+ if(!TOKEN)return;
+ try{
+  const r=await fetch(`${API_URL}/api/posts`,{headers:{Authorization:'Bearer '+TOKEN}});
+  if(!r.ok)return;                        /* lỗi → im lặng giữ fallback */
+  const d=await r.json();
+  const arr=Array.isArray(d)?d:(d&&d.posts);
+  if(Array.isArray(arr)&&arr.length>0){POSTS=arr;renderCurrent()}
+ }catch(_){/* API không phản hồi → giữ fallback, cổng không vỡ */}
+}
+/* Chế độ giáo viên: soạn / sửa / xóa bài */
+let editingId=null;
+function openPostForm(p){
+ editingId=p?p.id:null;
+ $('#pmHead').textContent=p?'Sửa bài đăng':'Đăng bài mới';
+ $('#pmSave').textContent=p?'Lưu thay đổi':'Đăng bài';
+ $('#pmType').value=p?p.post_type:'BAI_TAP';
+ $('#pmTitleInput').value=p?p.title:'';
+ $('#pmSubject').value=p?(p.subject||''):'';
+ $('#pmClass').value=p?p.target_class:(ROLE==='GVCN'&&USER.cls&&USER.cls!=='ALL'?USER.cls:'ALL');
+ $('#pmContent').value=p?(p.content||''):'';
+ $('#pmDeadline').value=p&&p.deadline?toLocalInput(p.deadline):'';
+ $('#pmLink').value=p?(p.link_url||''):'';
+ $('#pmMsg').textContent='';
+ $('#postModal').style.display='block';
+}
+function toLocalInput(iso){const d=new Date(iso);if(isNaN(d))return'';const z=n=>String(n).padStart(2,'0');return `${d.getFullYear()}-${z(d.getMonth()+1)}-${z(d.getDate())}T${z(d.getHours())}:${z(d.getMinutes())}`}
+async function editPost(id){const p=(POSTS||[]).find(x=>x.id===id);if(p)openPostForm(p)}
+async function delPost(id){
+ if(!confirm('Xóa bài đăng này khỏi cổng học tập?'))return;
+ try{const r=await fetch(`${API_URL}/api/posts/${id}`,{method:'DELETE',headers:{Authorization:'Bearer '+TOKEN}});
+  if(r.ok)await loadPosts()}catch(_){}
+}
+(function initTeacherUI(){
+ $('#pmCancel').onclick=()=>{$('#postModal').style.display='none'};
+ $('#pmSave').onclick=async()=>{
+  const body={
+   post_type:$('#pmType').value,
+   title:$('#pmTitleInput').value.trim(),
+   content:$('#pmContent').value,
+   subject:$('#pmSubject').value.trim(),
+   target_class:$('#pmClass').value||'ALL',
+   deadline:$('#pmDeadline').value||null,
+   link_url:$('#pmLink').value.trim()||null
+  };
+  if(!body.title){$('#pmMsg').textContent='Cần nhập tiêu đề.';return}
+  $('#pmSave').disabled=true;$('#pmMsg').textContent='Đang lưu…';
+  try{
+   const r=await fetch(editingId?`${API_URL}/api/posts/${editingId}`:`${API_URL}/api/posts`,{
+    method:editingId?'PATCH':'POST',
+    headers:{'Content-Type':'application/json',Authorization:'Bearer '+TOKEN},
+    body:JSON.stringify(body)
+   });
+   const d=await r.json().catch(()=>({}));
+   if(!r.ok){$('#pmMsg').textContent=(d&&d.detail)||'Không lưu được bài.';$('#pmSave').disabled=false;return}
+   $('#postModal').style.display='none';$('#pmSave').disabled=false;
+   await loadPosts();
+  }catch(_){$('#pmMsg').textContent='Lỗi kết nối máy chủ.';$('#pmSave').disabled=false}
+ };
+ if(IS_TEACHER){
+  $('#gvBar').style.display='flex';
+  $('#gvRoleName').textContent=`— ${USER.name} (${ROLE}${USER.cls&&USER.cls!=='ALL'?', chủ nhiệm '+USER.cls:''})`;
+  $('#btnNewPost').onclick=()=>openPostForm(null);
+  if(ROLE==='GVCN')$('#gvTools').style.display='inline-block';
+ }
+})();
+loadPosts();
+$('#bg').onclick=()=>$('#app').classList.toggle('open');
+$('#btnLogout').onclick=doLogout;
+/* Cổng ẩn (phiếu nộp bài) chạy trong iframe riêng (khao-sat.html). Portal chỉ truyền ?school=, không truyền bất kỳ định danh nào.
+   Khi triển khai: đặt widget ở tên miền con khác và kiểm tra thêm e.origin bên dưới. */
+function quick(){try{history.replaceState(null,'',location.pathname+location.search)}catch(_){}go('cover')}
+addEventListener('message',e=>{const f=$('#fr');if(!f||e.source!==f.contentWindow)return;const d=e.data||{};
+ if(d.type=='steg:quit')quick();else if(d.type=='steg:h'&&+d.h>0)f.style.height=Math.min(Math.max(+d.h,420),4000)+'px'});
+addEventListener('keydown',e=>{
+ if((e.ctrlKey&&e.shiftKey&&e.key.toUpperCase()==='X')||(e.key=='Escape'&&cur=='gate')){
+   const t=Date.now();
+   if(e.ctrlKey||t-last<1000){quick();e.preventDefault();}
+   last=t;
+ }
+});
+document.addEventListener('click',e=>{if(e.target.closest('[data-c]')){const t=$('#cb');$('#cm').textContent=t&&t.value.trim()?'Đã lưu bài làm.':'Em chưa nhập bài làm.'}});
+/* Vào cổng ẩn: giữ 2 giây lên logo trường hoặc ảnh đại diện, hoặc mở bằng QR (#nop-bai). Không có PIN chung. */
+let ht;document.querySelectorAll('.logo,.me .av').forEach(el=>{el.style.touchAction='manipulation';el.style.userSelect='none';el.addEventListener('contextmenu',e=>e.preventDefault());
+ el.addEventListener('pointerdown',()=>{ht=setTimeout(()=>go('gate'),2000)});['pointerup','pointerleave','pointercancel'].forEach(t=>el.addEventListener(t,()=>clearTimeout(ht)))});
+go(location.hash=='#nop-bai'?'gate':'home');
+</script>
+</body>
+</html>
