@@ -86,6 +86,45 @@ File bằng chứng: `tools/so_lieu_bench.md` (tự sinh, có ngày + cấu hìn
 
 ---
 
+## 2.1 STEGANALYSIS — PSNR/SSIM (đo 01/12/2026, `tools/bench_steganalysis.py`, LSB sao y bench_zk)
+
+| Ảnh cover | PSNR (RGB) | SSIM (RGB) |
+|---|---|---|
+| Canvas bài tập (cover chuẩn demo, payload thật 573B) | **74,22 dB** | **0,999991** |
+| Ảnh nhiễu RGB ngẫu nhiên (xấu nhất thực tế) | **74,23 dB** | **1,000000** |
+| Màn hình ứng dụng giả lập (gradient + dòng chữ) | **74,16 dB** | **0,999990** |
+| Nhúng ĐẦY 100% dung lượng 115.192B (xấu nhất lý thuyết) | **51,15 dB** (≈ trần lý thuyết LSB 51,14) | 0,996 |
+
+**Cách nói với BGK:** *"PSNR 74 dB, SSIM 0,99999 — lệch tối đa ±1 trên mỗi byte RGB, mắt người
+và so sánh histogram không phân biệt được. Kể cả nhúng đầy 100% ảnh thì PSNR vẫn 51,15 dB,
+vượt ngưỡng 40 dB của giấu tin học thuật."* ⚠️ KHÔNG nói "SSIM > 0,999 ở mọi trường hợp" —
+trường hợp đầy 100% là 0,996 (vẫn gần tuyệt đối). File: `tools/so_lieu_steganalysis.md`.
+
+## 2.2 AI CÓ ĐỐI CHỨNG — Rule-based vs PhoBERT (đo 01/12/2026, `tools/bench_ai_doi_chung.py`)
+
+Cùng **1 tập test 166 câu** (đúng tập run 3):
+
+| Bộ máy | Macro-F1 (5 nhãn 0-4) | Accuracy | Ghi chú |
+|---|---|---|---|
+| Bộ lọc từ khóa rule-based (106 từ) | **0,1541** | 0,1386 | đo 01/12, 23 ms/câu, engine thật `ai_engine.py` |
+| PhoBERT-base fine-tuned (run 3) | **0,7453** | 0,7410 | Colab 02/11, metrics.json gốc |
+| → Chênh lệch | **+59 điểm F1** | | lý do phải train AI |
+
+- Nhị phân "có tín hiệu bạo lực hay không": Recall **100%** · Precision **69,9%** → từ khóa
+  KHÔNG bỏ sót tin nhưng báo nhầm ~30% câu bình thường và không phân biệt được mức 1/2.
+- KHÔNG có số "PhoBERT-base không tinh chỉnh = X%" (MLM không phân loại được nhãn 0-4 trực tiếp —
+  nói lý do kiến trúc, không bịa số).
+- "Chỉnh cấp theo AI" trong backend = rule-based + PhoBERT HF API chỉ khi đặt `HF_MODEL_ID`,
+  chỉ nâng cấp không hạ cấp (`ai_engine.py:180-188`). File: `tools/so_lieu_ai_doi_chung.md`.
+
+## 2.3 Chính sách gắn kèm (có văn bản nguồn)
+
+| Văn bản | Dùng ở đâu |
+|---|---|
+| **QĐ 3442/QĐ-SGDĐT (16/10/2023)** — Sở GD&ĐT TP.HCM, Bộ tiêu chí Trường học Hạnh phúc: 18 tiêu chí/3 nhóm; Sở tinh gọn còn 9 tiêu chí (Thanh Niên 09/2026) | slide "Công cụ đo thực chất" + Q&A nhân rộng; STEG-SHIELD = bảng dữ liệu thực cho tiêu chí "Môi trường an toàn" |
+
+---
+
 ## 3. CẤM DÙNG — các số đã từng bị ghi SAI trong tài liệu
 
 | Số sai đã xuất hiện | Sai ở đâu | Số đúng |
@@ -96,6 +135,8 @@ File bằng chứng: `tools/so_lieu_bench.md` (tự sinh, có ngày + cấu hìn
 | "84% học sinh không dám lên tiếng", "92%" | `CHUAN_DAU_RA_SAN_PHAM_DFL2026.md`, `QUY_TRINH_5_BUOC...` (đã sửa) | dùng bảng 1.5 có nguồn |
 | CM `[38,8,4,0,0...]`, F1 lớp `[76.8,77.8,...]` | script biểu đồ cũ (đã sửa 21/11) | `[38,2,6,2,2...]`, `[73.79,...]` |
 | AES-NI "3–5 mili-giây" | `CHIENTHUAT_4TANG` → sửa thành "vài mili-giây" hoặc dùng số đo bench | đo bằng bench |
+| "SSIM > 0,999 ở MỌI trường hợp" | (phòng ngừa 01/12) | payload thật 0,99999 · đầy 100% ảnh = 0,996 — nói đủ 2 số |
+| "server PhoBERT đọc nội dung tố cáo" | hồ sơ PDF cũ (mâu thuẫn ZK) | nhãn định tuyến do CLIENT gửi sẵn (`frontend/lib/preTriage.ts`); AI tinh chỉnh chỉ chạy SAU khi BGH decode |
 
 **Quy tắc 3 câu khi BGK hỏi số:**
 1. Mọi số đều sinh từ file bằng chứng trong repo `DTF_BLHD` — mở file cho xem ngay.

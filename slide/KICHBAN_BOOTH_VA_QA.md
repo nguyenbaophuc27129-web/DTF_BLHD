@@ -131,9 +131,62 @@ tại VN khi triển khai thật). Tự hủy 90 ngày sau hồ sơ đã giải 
 → "Ba học sinh lớp 12 + GVHD, từ tháng 9/2026. Toàn bộ code, data, biên bản kiểm định mở
 trên GitHub DTF_BLHD — BGK có thể xem lịch sử commit là hành trình làm thật."
 
+**Q17. Dữ liệu mã hóa rồi thì AI PhoBERT trên server lấy đâu ra chữ để phân loại?** (đòn kỹ thuật gay nhất — hỏi thẳng kiến trúc)
+→ "Thưa anh/chị, gói tin gửi lên gồm 2 phần TÁCH BIỆT: (1) ảnh Stego chứa toàn bộ bằng chứng
+đã mã hóa AES-256 — server HOÀN TOÀN MÙ; và (2) nhãn mức độ rủi ro (Cấp 1–4) do bộ pre-triage
+chạy ngay trên TRÌNH DUYỆT học sinh (`frontend/lib/preTriage.ts`, cùng từ khóa với backend)
+tính ra TRƯỚC KHI mã hóa, gửi kèm metadata để server điều phối cảnh báo <60 giây mà không
+chạm vào nội dung. PhoBERT tinh chỉnh chỉ chạy SAU KHI BGH đã mở khóa client-side — công đoạn
+con người có thẩm quyền, có audit — và server chỉ LƯU KẾT QUẢ nhãn, không lưu plaintext."
+
+**Q18. Mã bảo mật trường bị một em chụp màn hình gửi ra ngoài thì sao — giải mã hết cả trường à?**
+→ "Đúng — đây là đánh đổi của khóa chia sẻ cấp trường, công bố trung thực: mã chỉ phổ biến
+NỘI BỘ, BGH xoay mã qua `key_version` như đổi khóa tủ; và giải mã chỉ được nội dung, vẫn còn
+tầng thẩm quyền + audit khi xem trên dashboard. Lộ trình V3: mã hóa lai RSA-OAEP — khóa công
+khai của trường nhúng trong web, khóa phiên ngẫu nhiên mỗi báo cáo."
+
+**Q19. Học sinh dùng hệ thống ẩn danh để VU KHỐNG bạn bè/thầy cô thì xử lý sao?**
+→ "4 lớp chống: (1) Trust-Score + shadow-ban theo vân tay thiết bị — spam bị cô lập tàng hình
+(`main.py:956-967`); (2) mọi thao tác có audit log bất biến; (3) chế độ 'Chỉ ghi nhận' — tin
+không kèm bằng chứng chỉ được THEO DÕI, không kích hành động nào; (4) AI gộp mẫu hình lặp
+(pattern_count) + BGH xác minh thực địa trước khi xử lý — hệ thống cung cấp tín hiệu, người
+quyết định."
+
+**Q20. Hẹn đánh nhau ngoài cổng — công an phường tiếp nhận kiểu gì cho đúng quy trình?**
+→ "Cấp 4 được điều phối email + SMS cho BGH <60 giây kèm SHA-256 chứng cứ (bằng chứng nguyên
+vẹn theo NIST SP 800-86). BGH vừa gọi trực ban công an phường vừa xuất hồ sơ đã hash — đúng
+Thông tư liên tịch phối hợp nhà trường–công an theo NĐ 80/2017. Lộ trình V3: xuất Phiếu tin
+báo điện tử chuẩn hóa 1 click (OpenAPI sẵn tại `/docs` của API)."
+
+**Q21. Nạn nhân ẩn danh hoàn toàn thì nhận phản hồi/lời khuyên bảo vệ bằng cách nào?**
+→ "Mỗi báo cáo có SHA-256 — đó chính là MÃ TRA CỢC của em. Ném mã vào trang công khai
+`/verify` (rate 20/phút, chỉ metadata) → thấy trạng thái: Đã tiếp nhận → Đang xử lý → Đã xử
+lý, kèm lời nhắn hướng dẫn an toàn của Tổ tư vấn KHÔNG kèm danh tính ai. Lộ trình V3: hộp
+thư phản hồi 2 chiều đầy đủ."
+
+**Q22. Phát hiện xong rồi — làm sao tránh em bị trả đũa/kỳ thị?**
+→ "Quy trình 5 nguyên tắc an toàn nạn nhân: tách tin khỏi hành động; biện pháp ít lộ đi trước
+(quan sát, điều lịch); không đối chất ban đầu; nạn nhân định tốc độ; THEO DÕI TRẢ ĐŨA mốc
+3/7/30 ngày trên dashboard. Đăng ký tâm lý định kỳ chỉ đóng hồ sơ khi em xác nhận an toàn."
+
+**Q23. Video 15MB thì nhúng LSB kiểu gì — ảnh có phình to không?**
+→ "Hệ thống KHÔNG nhúng video — và không thể tràn âm thầm: widget tính trước dung lượng,
+payload vượt capacity là TỪ CHỐI ngay tại máy học sinh (`stego.ts:54-56`), server chặn ảnh
+>3MB. Luồng hiện tại: văn bản + ảnh + ghi âm nén. Tệp lớn (video) là lộ trình V3: mã hóa
+thành .enc lưu object storage, chỉ nhúng URL + khóa vào ảnh stego."
+
+**Q24. Gắn thế nào với bộ tiêu chí Trường học Hạnh phúc của Sở GD&ĐT TP.HCM?**
+→ "Sở ban hành QĐ 3442/QĐ-SGDĐT (16/10/2023) — 18 tiêu chí, nay tinh gọn còn 9 để đi vào
+thực chất. Tiêu chí về môi trường an toàn và chăm sóc tinh thần hiện chấm bằng cảm tính trên
+giấy — STEG-SHIELD cung cấp bảng dữ liệu THỰC (tỷ lệ báo cáo, SLA, xu hướng 14 ngày, heatmap
+lớp) để BGH và Sở đo bằng số. Đây là 'công cụ đo thực chất', không thêm biểu mẫu."
+
 ### KHÔNG ĐƯỢC NÓI (danh sách đỏ)
 - Mọi số không có trong `02_SO_CHUAN_DUY_NHAT.md` (đặc biệt "84%", "92%", "0.812").
 - "Chúng em đã làm X" với thứ chưa code xong (OTP 2FA, Shamir) — nói "đang phát triển, lộ trình Q1/2027".
 - "Tuyệt đối an toàn / không bao giờ lộ" — nói "bằng chứng toán học giảm rủi ro xuống tối đa,
   kèm quy trình con người". Không tuyệt đối hóa.
 - Gọi hệ thống là "giám sát" — luôn là "tiếp nhận tự nguyện".
+- Nói "attention map" — mô hình có XAI là key_phrases TÔ ĐỎ client-side, không có attention thật.
+- Nói "SSIM > 0,999 ở mọi trường hợp" — payload thật 0,99999, nhúng đầy 100% ảnh là 0,996 (02_SO_CHUAN mục 2.1).
+- Nói "server AI đọc nội dung tố cáo" — nhãn định tuyến do CLIENT gửi (`preTriage.ts`), xem Q17.
