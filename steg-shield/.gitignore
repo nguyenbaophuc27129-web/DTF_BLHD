@@ -28,5 +28,10 @@ Thumbs.db
 *.bin
 checkpoints/
 
-# SQLite local (seed máy cài — dữ liệu demo thật, KHÔNG đẩy lên git)
+# SQLite local (seed máy cài — dữ liệu demo thật, KHÔNG đẩy lên git;
+# clone mới: lần chạy backend đầu tự tạo + seed)
 *.db
+*.db.*
+
+# Runtime evidence (ảnh stego học sinh gửi) — KHÔNG đẩy lên git
+storage/
