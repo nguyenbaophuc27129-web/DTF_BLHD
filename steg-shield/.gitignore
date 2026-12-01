@@ -27,3 +27,6 @@ Thumbs.db
 *.pt
 *.bin
 checkpoints/
+
+# SQLite local (seed máy cài — dữ liệu demo thật, KHÔNG đẩy lên git)
+*.db

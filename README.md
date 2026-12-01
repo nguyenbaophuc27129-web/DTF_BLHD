@@ -17,6 +17,7 @@ DFL_TOP30/
 ├── khao-sat/                      ← 5 thang đo + script tổng hợp khảo sát (self-test PASS)
 ├── slide/                         ← kịch bản booth 5 phút + ngân hàng 16 câu Q&A
 ├── video/                         ← kịch bản clip demo 3 phút
+├── bo-cai/                        ← BỘ CÀI THÍ ĐIỂM đóng gói: quy trình trường mới + checklist nghiệm thu + preflight
 └── tools/                         ← bench số liệu (đã chạy 29/11) + script sync từ thư mục cũ
 ```
 
