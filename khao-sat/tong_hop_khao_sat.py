@@ -233,11 +233,15 @@ def tu_test():
     headers = [
         "Dấu thời gian",
         "Nếu gặp bạo lực học đường, em sẽ báo qua Google Form ẩn danh của trường",
-        "Nếu có kênh ẩn hoàn toàn giấu trong cổng học tập, em sẽ báo",
+        "Nếu trường có một kênh ẩn giấu trong cổng học tập (màn hình chỉ hiển thị nội dung bài tập, "
+        "nội dung báo cáo được mã hóa ngay trên thiết bị của em trước khi gửi đi, hệ thống không lưu "
+        "thông tin nhận dạng người gửi), em sẽ báo",
         "Tôi tin nội dung báo cáo qua kênh ẩn đó sẽ không bao giờ bị lộ.",
         "Nguyên nhân lớn nhất khiến em không báo bạo lực học đường là gì?",
         "Em muốn kênh báo cáo có thêm gì?",
         "Em đang học khối nào?",
+        "Em truy cập cổng học tập của trường (trang web/e-learning mà trường phát bài tập) "
+        "thường xuyên như thế nào?",
         "Hiện nay thông tin chủ yếu đến qua kênh nào? (chọn nhiều)",
     ]
     m1 = ["Tôi sẽ gửi ngay"] * 60 + ["Cân nhắc"] * 40 + ["Có thể không gửi"] * 70 + ["Chắc chắn không gửi"] * 30
@@ -246,10 +250,12 @@ def tu_test():
     m4 = [random.choice(REASONS) for _ in range(200)]
     m5 = [""] * 195 + ["thêm nút ghi âm", "giao diện nhanh hơn", "nhắc SLA qua zalo", "thêm mã QR lớp", "cập nhật kết quả xử lý"]
     m_khoi = ["Khối 10"] * 70 + ["Khối 11"] * 60 + ["Khối 12"] * 70
+    m_cong = (["Gần như mỗi ngày"] * 40 + ["Vài lần một tuần"] * 60 + ["Vài lần một tháng"] * 50
+              + ["Gần như không bao giờ"] * 30 + ["Em không biết cổng học tập là gì"] * 20)
     m_kenh = (["Bạn học kể lại"] * 80 + ["Bạn học kể lại, Phụ huynh phản ánh"] * 60
               + ["Học sinh trực tiếp trình bày"] * 40 + ["Gần như không có tín hiệu nào"] * 20)
     rows = [headers] + [
-        ["2026-11-30", m1[i], m2[i], m3[i], m4[i], m5[i], m_khoi[i], m_kenh[i]] for i in range(200)
+        ["2026-11-30", m1[i], m2[i], m3[i], m4[i], m5[i], m_khoi[i], m_cong[i], m_kenh[i]] for i in range(200)
     ]
     path = os.path.join(os.path.dirname(__file__), "_tu_test_khao_sat.csv")
     with open(path, "w", newline="", encoding="utf-8") as f:
@@ -263,10 +269,13 @@ def tu_test():
     assert abs(kq["p2"] - p2_dung) < 1e-6, f"p2 {kq['p2']} != {p2_dung}"
     assert abs(kq["delta"] - (p2_dung - p1_dung)) < 1e-6, "delta sai"
     assert kq["n"] == 200
-    # cột trắc nghiệm bổ sung phải được chấm đúng
-    assert len(kq["cot_khac"]) == 2, f"cot_khac={len(kq['cot_khac'])}"
+    # cột trắc nghiệm bổ sung phải được chấm đúng (khối + câu sàng lọc cổng học tập + kênh)
+    assert len(kq["cot_khac"]) == 3, f"cot_khac={len(kq['cot_khac'])}"
     khoi = next(d for t, d, m in kq["cot_khac"] if "khối nào" in t.lower())
     assert khoi == {"Khối 10": 70, "Khối 11": 60, "Khối 12": 70}, f"khoi={khoi}"
+    cong = next(d for t, d, m in kq["cot_khac"] if "cổng học tập" in t.lower())
+    assert cong["Gần như mỗi ngày"] == 40 and cong["Vài lần một tuần"] == 60, f"cổng {cong}"
+    assert sum(cong.values()) == 200, f"cổng {cong}"
     tieu_de_kenh, kenh, kenh_nhieu = next((t, d, m) for t, d, m in kq["cot_khac"] if "kênh nào" in t.lower())
     assert kenh_nhieu is True, "phải nhận ra câu chọn nhiều"
     assert kenh["Bạn học kể lại"] == 140, f"kênh {kenh}"

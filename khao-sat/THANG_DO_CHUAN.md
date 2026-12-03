@@ -1,4 +1,10 @@
-# THANG ĐO CHUẨN — STEG-SHIELD (bản 29/11/2026)
+# THANG ĐO CHUẨN — STEG-SHIELD (bản 03/12/2026)
+
+> **Thay đổi bản 03/12** (chuẩn hóa theo IEEE/APA, trước khi gửi khảo sát):
+> câu "kênh ẩn" viết trung lập theo cơ chế (bỏ mồi "hoàn toàn", "kể cả admin");
+> thang câu panic / báo mầm mống / mức cần thiết cân bằng 5 mức;
+> bộ HS thêm câu sàng lọc truy cập cổng học tập (Câu 2) và thông báo hotline 111
+> + phòng tham vấn ở trang cảm ơn; thêm dòng đồng thuận tự nguyện ở mô tả form.
 
 > Mục đích: mọi con số "hiệu quả" nói với BGK phải đến từ một thang đo có định nghĩa rõ,
 > có quy trình thu thập, có cách tính — không phải nhận định suông.
@@ -13,8 +19,9 @@
 
 - Q1. *Nếu em chứng kiến hoặc gặp bạo lực học đường, em sẽ báo qua Google Form ẩn danh của trường*
   → C: Tôi sẽ gửi ngay / Cân nhắc / Có thể không gửi / Chắc chắn không gửi
-- Q2. *Nếu có một kênh ẩn hoàn toàn giấu trong cổng học tập (màn hình chỉ hiện bài tập, nội dung
-  mã hóa ngay trên máy em, kể cả admin cũng không đọc được), em sẽ báo*
+- Q2. *Nếu trường có một kênh ẩn giấu trong cổng học tập (màn hình chỉ hiển thị nội dung bài tập,
+  nội dung báo cáo được mã hóa ngay trên thiết bị của em trước khi gửi đi, hệ thống không lưu
+  thông tin nhận dạng người gửi), em sẽ báo*
   → C: Tôi sẽ gửi ngay / Cân nhắc / Có thể không gửi / Chắc chắn không gửi
 - Q3. *"Tôi tin nội dung báo cáo qua kênh ẩn đó sẽ không bao giờ bị lộ danh tính."*
   → Likert 5: Hoàn toàn đồng ý — Đồng ý — Trung lập — Không đồng ý — Hoàn toàn không đồng ý
@@ -97,7 +104,8 @@ chờ pilot thật"; KHÔNG dùng số mô phỏng như số thật.
   (2) quá trình xử lý chậm (baseline thời gian — đối chứng giá trị SLA + AI phân cấp),
   (3) vòng lặp nghiệp vụ khép kín (% GV sẵn sàng xử lý báo cáo ẩn danh có audit).
 - Câu 9 (% GV đánh giá "rất cần + cần") là **con số BGH muốn xem trước khi ký duyệt**.
-- Bộ câu hỏi HS điền sẵn: `BO_CAU_HOI_HS_GOOGLE_FORM.md` (10 câu, gồm 5 câu lõi TD1 nguyên văn).
+- Bộ câu hỏi HS điền sẵn: `BO_CAU_HOI_HS_GOOGLE_FORM.md` (11 câu, gồm 5 câu lõi TD1 nguyên văn
+  + câu sàng lọc truy cập cổng học tập + thông báo hotline 111 sau khi nộp).
 - Cả 2 file CSV đều tổng hợp bằng cùng một script `tong_hop_khao_sat.py` (chấm cả câu chọn nhiều).
 
 ---
