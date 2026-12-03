@@ -1,0 +1,12 @@
+# Bí mật + dữ liệu phiếu — KHÔNG commit
+.env
+
+# Bài học commit 3a98ddc (steg-shield): db chứa test users bị commit rồi biến mất sạch
+*.db
+*.sqlite
+*.sqlite3
+
+# Python
+__pycache__/
+*.pyc
+.pytest_cache/

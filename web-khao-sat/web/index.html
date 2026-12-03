@@ -1,0 +1,167 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="referrer" content="no-referrer">
+<title>STEG-SHIELD — Báo cáo bạo lực học đường ẩn danh bằng toán học</title>
+<link rel="stylesheet" href="/assets/site.css">
+</head>
+<body>
+<main class="wrap-wide">
+
+  <!-- ================= HERO ================= -->
+  <div class="hero">
+    <div class="logo">STEG-SHIELD · DATA FOR LIFE 2026</div>
+    <h1>Ẩn danh bằng toán học,<br>không bằng lời hứa.</h1>
+    <p class="tag">Kênh báo cáo bạo lực học đường giấu trong cổng bài tập: nội dung được
+      mã hóa AES-256-GCM ngay trên thiết bị học sinh, rồi chìm vào ảnh bằng giấu tin LSB.
+      Server không bao giờ thấy nội dung dạng rõ — chỉ Ban giám hiệu có khóa mới đọc được.</p>
+    <div class="cta-row">
+      <a class="btn accent" href="/khao-sat.html" style="text-decoration:none">Làm khảo sát 3 phút →</a>
+      <a class="btn secondary" href="#bang-chung" style="text-decoration:none">Xem bằng chứng</a>
+    </div>
+
+    <!-- live counter (realtime từ server khảo sát) -->
+    <div class="counter" id="counter">
+      <div class="nums">
+        <div class="num"><b id="cTotal">—</b><span>phiếu đã nộp</span></div>
+        <div class="num"><b id="cHS">—</b><span>học sinh</span></div>
+        <div class="num"><b id="cGV">—</b><span>giáo viên</span></div>
+        <div class="num"><b id="cDelta">—</b><span>Delta A/B (điểm %)</span></div>
+        <div class="num"><b id="cChung">—</b><span>từng chứng kiến tại trường</span></div>
+      </div>
+      <div class="live" id="cLive">● Đang kết nối số liệu realtime…</div>
+    </div>
+  </div>
+
+  <!-- ================= VẤN ĐỀ ================= -->
+  <section class="block" id="van-de">
+    <h2>Đây không phải chuyện của ai đó ở đâu đó</h2>
+    <div class="grid c3">
+      <div class="stat-card"><b>32%</b>
+        học sinh bị bắt nạt ở trường ít nhất 1 lần/tháng (~1/3)
+        <span class="src">UNESCO, <i>Behind the numbers</i>, 2019</span></div>
+      <div class="stat-card"><b>21%</b>
+        thanh thiếu niên Việt Nam từng bị bắt nạt trên mạng — trong đó
+        <b style="font-size:24px">75%</b> không biết đường dây trợ giúp
+        <span class="src">UNICEF U-Report Việt Nam, 2019</span></div>
+      <div class="stat-card"><b>19,9%</b>
+        học sinh Việt Nam bị bắt nạt vài lần mỗi tháng
+        <span class="src">PISA (OECD), 2018</span></div>
+      <div class="stat-card" style="border-color:var(--accent)"><b>Tại trường chúng em: __%</b>
+        <span class="src">Đang khảo sát 03/12 — con số này tự động cập nhật khi đủ phiếu
+        (câu 3: % từng chứng kiến) · xem tại <a href="/khao-sat.html">khảo sát</a></span></div>
+    </div>
+    <p class="mut" style="margin-top:12px">Vấn đề không phải trẻ không muốn nói — mà là kênh nói hiện tại
+      yêu cầu trẻ phải tin <b>lời hứa</b> ẩn danh. Chúng em đo điều đó bằng thí nghiệm A/B, không bằng khẩu hiệu.</p>
+  </section>
+
+  <!-- ================= GIẢI PHÁP ================= -->
+  <section class="block" id="giai-phap">
+    <h2>Giải pháp 3 bước — mỗi bước có số đo kèm theo</h2>
+    <div class="card" style="padding-top:16px">
+      <div class="steps-list">
+        <li><b>1 · Giấu tin LSB trong ảnh bài tập.</b> Học sinh gửi đúng như nộp bài —
+          báo cáo nằm trong các bit cuối của ảnh (PSNR <b>74,22 dB</b>, SSIM <b>0,99999</b> —
+          mắt người và so sánh histogram không phân biệt được; kể cả nhúng đầy 100% dung lượng
+          ảnh thì PSNR vẫn <b>51,15 dB</b>, vượt ngưỡng giấu tin học thuật 40 dB).</li>
+        <li><b>2 · Mã hóa trên thiết bị, trước khi rời máy.</b> AES-256-GCM với khóa phái sinh
+          PBKDF2 <b>150.000 vòng</b> từ mã bảo mật trường — nội dung chỉ tồn tại dạng rõ trên máy
+          học sinh. Toàn bộ quá trình mất <b>~110 mili-giây</b>, gói tin gửi lên chỉ <b>~3 KB</b>
+          (dung lượng chứa tối đa 1 ảnh: 115.192 byte).</li>
+        <li><b>3 · Ban giám hiệu giải mã khi cần.</b> AI phân cấp mức độ 0–4 theo Nghị định
+          80/2017, SLA đếm ngược L1 24h · L2 48h · L3 48h · L4 24h, email BGH khẩn cấp &lt; 60 giây.
+          Nhấn giữ <b>3 ngón 800ms</b> (hoặc Ctrl+Shift+X) để thoát hiểm panic mode —
+          màn hình đổi sang trang bài tập tức thì.</li>
+      </div>
+    </div>
+  </section>
+
+  <!-- ================= BẰNG CHỨNG ================= -->
+  <section class="block" id="bang-chung">
+    <h2>Bằng chứng — mọi số đều có file đo trong repo</h2>
+    <div class="grid c2">
+      <div class="stat-card"><b>F1 0,7453</b> PhoBERT-base fine-tuned trên 1.658 câu tiếng Việt thật
+        (test 166) — cùng tập test, bộ lọc từ khóa chỉ đạt <b>0,1541</b>: chênh 59 điểm F1,
+        lý do phải dùng AI thay vì từ khóa.
+        <span class="src">metrics.json run3 · bench AI đối chứng 01/12</span></div>
+      <div class="stat-card"><b>59/59 pytest</b> backend · 40/40 vitest frontend · tsc 0 lỗi
+        <span class="src">BAO_CAO_KIEM_DINH_21_11.md</span></div>
+      <div class="stat-card"><b>ZK 10/10 + 11/11 PASS</b> chuỗi kiểm định zero-knowledge:
+        end-to-end từ widget HS tới giải mã BGH
+        <span class="src">check_widget_zk.py · check_teacher_decode.py</span></div>
+      <div class="stat-card"><b>~0đ/năm</b> chi phí vận hành — Railway + Vercel + Supabase free tier
+        <span class="src">DEPLOYMENT.md</span></div>
+    </div>
+  </section>
+
+  <!-- ================= FAQ ================= -->
+  <section class="block" id="faq">
+    <h2>Câu hỏi thường gặp</h2>
+    <div class="card" style="padding-top:10px">
+      <div class="faq-item"><b>Sao server không biết nội dung mà vẫn xử lý được vụ việc?</b>
+        <p class="mut">Server nhận metadata cấu trúc (cấp độ, lớp, khu vực) do client gửi sẵn.
+          Nội dung tố cáo được mã hóa — chỉ BGH có khóa trường mới giải mã đọc khi xử lý hồ sơ.</p></div>
+      <div class="faq-item"><b>Nếu học sinh bị giật máy giữa chừng thì sao?</b>
+        <p class="mut">Đó chính là lý do có panic mode: giữ 3 ngón 800ms (hoặc Ctrl+Shift+X) —
+          màn hình đổi ngay sang trang bài tập, nội dung đã gửi bị giấu đi.</p></div>
+      <div class="faq-item"><b>Sao không dùng Google Form ẩn danh?</b>
+        <p class="mut">Chúng em đo bằng khảo sát A/B: mức sẵn sàng gửi qua form so với kênh có mã hóa
+          thật (Delta). Form hứa ẩn danh; kênh này chứng minh ẩn danh bằng toán học — số Delta
+          đang hiện ở counter đầu trang.</p></div>
+      <div class="faq-item"><b>Dữ liệu học sinh lưu bao lâu?</b>
+        <p class="mut">Tự hủy 90 ngày sau khi hồ sơ chuyển trạng thái Resolved — theo định hướng
+          Nghị định 13/2023 về bảo vệ dữ liệu cá nhân.</p></div>
+      <div class="faq-item"><b>Trẻ nào đang cần giúp ngay thì làm gì?</b>
+        <p class="mut">Gọi <b>Tổng đài Quốc gia Bảo vệ Trẻ em 111</b> — hoạt động 24/7, miễn phí.
+          Hệ thống này để nhà trường xử lý lâu dài, không thay thế hỗ trợ khẩn cấp.</p></div>
+      <div class="faq-item"><b>Chi phí một trường trả bao nhiêu?</b>
+        <p class="mut">~0đ/năm khi chạy trên free tier (Railway + Vercel + Supabase) — thiết kế cho
+          trường công, không phí bản quyền.</p></div>
+    </div>
+  </section>
+
+</main>
+
+<footer>
+  <div class="wrap-wide">
+    <b style="color:var(--ink)">Cần hỗ trợ tâm lý ngay?</b>
+    Tổng đài Quốc gia Bảo vệ Trẻ em <b style="color:var(--ink)">111</b> (24/7, miễn phí) ·
+    Phòng Tham vấn tâm lý của trường: phòng ___, SĐT ___.
+    <p style="margin-top:10px">STEG-SHIELD — dự án dự thi Data for Life 2026.
+    Xem demo sản phẩm đầy đủ (chạy máy local, cần bật demo): <a href="http://localhost:3001/">localhost:3001</a>
+    — nếu link không mở được tức demo chưa bật, liên hệ nhóm dự án.</p>
+  </div>
+</footer>
+
+<script>
+/* Live counter — poll 5s; lỗi → "—" (không số giả) */
+const setTxt = (id, v) => { const el = document.getElementById(id); if (el) el.textContent = v; };
+function fmtNum(v) { return v === null || v === undefined ? "—" : String(v); }
+function fmtPct(v, suffix) {
+  if (v === null || v === undefined) return "—";
+  return (suffix ? (v > 0 ? "+" : "") : "") + v + "%";
+}
+async function poll() {
+  try {
+    const r = await fetch("/api/public/summary", { cache: "no-store" });
+    if (!r.ok) throw new Error(r.status);
+    const d = await r.json();
+    setTxt("cTotal", fmtNum(d.n_total));
+    setTxt("cHS", fmtNum(d.n_hs));
+    setTxt("cGV", fmtNum(d.n_gv));
+    setTxt("cDelta", d.delta === null || d.delta === undefined ? "—" : (d.delta > 0 ? "+" : "") + d.delta);
+    setTxt("cChung", d.pct_chung_kien === null || d.pct_chung_kien === undefined ? "—" : d.pct_chung_kien + "%");
+    setTxt("cLive", "● Realtime — cập nhật mỗi 5 giây");
+  } catch (_) {
+    setTxt("cTotal", "—"); setTxt("cHS", "—"); setTxt("cGV", "—");
+    setTxt("cDelta", "—"); setTxt("cChung", "—");
+    setTxt("cLive", "○ Chưa kết nối được server số liệu");
+  }
+}
+poll();
+setInterval(poll, 5000);
+</script>
+</body>
+</html>

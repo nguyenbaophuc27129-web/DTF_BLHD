@@ -1,0 +1,6 @@
+# OPTIONAL — chỉ để xuất file SPSS .sav.
+# Không có 2 gói này thì mọi tính năng còn lại vẫn chạy: CSV + codebook + analysis.R + .sps
+# luôn hoạt động (đó là đường chính theo plan). Cài best-effort:
+#   pip install -r requirements-export.txt
+pandas>=2.0
+pyreadstat>=1.2

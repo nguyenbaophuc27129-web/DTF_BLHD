@@ -1,0 +1,11 @@
+# web-khao-sat — phụ thuộc LÕI (chạy được 100% tính năng trừ file .sav)
+# Pin bcrypt==4.0.1 — bài học steg-shield: bcrypt 4.1+ phá passlib 1.7.4
+fastapi>=0.110
+uvicorn>=0.29
+sqlalchemy>=2.0
+python-dotenv>=1.0
+pyjwt>=2.8
+passlib[bcrypt]==1.7.4
+bcrypt==4.0.1
+pytest>=8.0
+httpx>=0.27

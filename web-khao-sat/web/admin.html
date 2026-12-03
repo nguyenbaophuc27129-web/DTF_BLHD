@@ -1,0 +1,321 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="referrer" content="no-referrer">
+<title>Dashboard khảo sát — STEG-SHIELD (admin)</title>
+<link rel="stylesheet" href="/assets/site.css">
+<script src="/assets/chart.umd.min.js"></script>
+</head>
+<body>
+<header class="bar"><span>Khảo sát 03/12 — <b>STEG-SHIELD dashboard</b></span>
+  <span><span id="who" class="mut" style="margin-right:10px"></span>
+  <button id="btnLogout" class="btn small secondary" style="display:none">Đăng xuất</button></span></header>
+
+<main class="wrap-wide">
+  <!-- ============ LOGIN ============ -->
+  <div id="loginBox" class="card login-box">
+    <h2 style="margin-top:16px">Đăng nhập admin</h2>
+    <p class="mut">Danh sách chỉ dành cho nhóm dự án / BGH — không công khai.</p>
+    <label for="email">Email</label>
+    <input type="text" id="email" autocomplete="username">
+    <label for="password">Mật khẩu</label>
+    <input type="password" id="password" autocomplete="current-password">
+    <p class="err" id="loginErr" role="alert"></p>
+    <button class="btn" id="btnLogin">Đăng nhập</button>
+  </div>
+
+  <!-- ============ DASHBOARD ============ -->
+  <div id="dash" style="display:none">
+    <div class="kpis" id="kpis"></div>
+
+    <div class="charts c2" style="margin-top:14px">
+      <div class="chartbox">
+        <h3>Đòn chốt A/B — % sẵn sàng báo cáo (câu 4 vs câu 5, HS)</h3>
+        <div class="chartwrap"><canvas id="chAB"></canvas></div>
+        <p class="mut" style="font-size:12.5px;margin:6px 0 0">Delta = B − A (điểm %). Đỏ xám = Google Form
+          (lời hứa), cam = kênh ẩn STEG-SHIELD (toán học).</p>
+      </div>
+      <div class="chartbox">
+        <h3>Phân bố câu — chọn câu để xem</h3>
+        <select id="selQuestion" style="width:100%;padding:11px 12px;border:1.5px solid var(--line);border-radius:12px;background:var(--card);font-size:14px"></select>
+        <div class="chartwrap" style="margin-top:10px"><canvas id="chDist"></canvas></div>
+      </div>
+      <div class="chartbox" style="grid-column:1/-1">
+        <h3>Số phiếu theo ngày (múi giờ VN, UTC+7)</h3>
+        <div class="chartwrap"><canvas id="chTime"></canvas></div>
+      </div>
+    </div>
+
+    <div class="chartbox" style="margin-top:14px">
+      <h3>Crosstab — khối × A/B (HS01 × HS04/HS05)</h3>
+      <div style="overflow-x:auto"><table class="tbl" id="tblCross"></table></div>
+    </div>
+
+    <div class="chartbox" style="margin-top:14px">
+      <h3>Góp ý tự do (HS11 + GV10)</h3>
+      <div id="gopy" class="mut" style="font-size:13.5px">Chưa có góp ý.</div>
+    </div>
+
+    <div class="chartbox" style="margin-top:14px">
+      <h3>Xuất dữ liệu cho SPSS / R</h3>
+      <p class="mut" style="font-size:13px;margin-bottom:4px">.sav cần pyreadstat (tùy chọn) —
+        CSV + .sps luôn hoạt động: mở SPSS chạy file .sps, nó tự đọc CSV. Chạy analysis.R
+        để có prop.test Delta / chisq khối / t.test niềm tin.</p>
+      <div class="export-row" id="exportRow"></div>
+      <p class="err" id="exportErr"></p>
+    </div>
+
+    <div id="chartWarn" class="warnbox" style="margin-top:14px">
+      ⚠️ Không tải được Chart.js (<code>web/assets/chart.umd.min.js</code>) — dashboard vẫn hiện số,
+      nhưng thiếu biểu đồ. Tải file dist/chart.umd.min.js từ Chart.js v4 GitHub releases vào
+      thư mục assets (bước thủ công duy nhất, cho hội trường không có mạng).
+    </div>
+    <p class="mut" style="margin-top:10px;font-size:12px" id="lastSync"></p>
+  </div>
+</main>
+
+<script>
+const $ = s => document.querySelector(s);
+const esc = s => String(s).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const dash = '/api';
+let TOKEN = localStorage.getItem('ks_token') || '';
+let META_HS = null, META_GV = null;
+let charts = { ab: null, dist: null, time: null };
+let pollTimer = null;
+
+/* ---------- helpers ---------- */
+function headers() { return TOKEN ? { 'Authorization': 'Bearer ' + TOKEN } : {}; }
+function fmtV(v, suffix) {
+  if (v === null || v === undefined) return '—';
+  return (typeof v === 'number' ? (suffix ? (v > 0 ? '+' : '') + v : v) : v) + (suffix ? (suffix === '+' ? '' : suffix) : '');
+}
+
+/* ---------- login / logout ---------- */
+function showLogin() {
+  TOKEN = ''; localStorage.removeItem('ks_token');
+  $('#loginBox').style.display = ''; $('#dash').style.display = 'none';
+  $('#btnLogout').style.display = 'none'; $('#who').textContent = '';
+  if (pollTimer) { clearInterval(pollTimer); pollTimer = null; }
+}
+function showDash() {
+  $('#loginBox').style.display = 'none'; $('#dash').style.display = '';
+  $('#btnLogout').style.display = '';
+  loadMeta();
+}
+$('#btnLogin').onclick = async () => {
+  $('#loginErr').textContent = '';
+  try {
+    const r = await fetch(dash + '/auth/login', {
+      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ email: $('#email').value.trim(), password: $('#password').value })
+    });
+    if (r.status === 401) { $('#loginErr').textContent = 'Email hoặc mật khẩu chưa đúng.'; return; }
+    if (!r.ok) { $('#loginErr').textContent = 'Lỗi đăng nhập (mã ' + r.status + ').'; return; }
+    const d = await r.json();
+    TOKEN = d.access_token; localStorage.setItem('ks_token', TOKEN);
+    $('#who').textContent = d.admin_email;
+    showDash();
+  } catch (_) { $('#loginErr').textContent = 'Không kết nối được server.'; }
+};
+$('#password').addEventListener('keydown', e => { if (e.key === 'Enter') $('#btnLogin').click(); });
+$('#btnLogout').onclick = showLogin;
+
+/* ---------- câu hỏi (để nhãn biểu đồ theo option chuẩn) ---------- */
+async function loadMeta() {
+  try {
+    const [h, g] = await Promise.all([
+      fetch(dash + '/survey/questions?role=hs').then(r => r.json()),
+      fetch(dash + '/survey/questions?role=gv').then(r => r.json()),
+    ]);
+    META_HS = h; META_GV = g;
+    const sel = $('#selQuestion');
+    sel.innerHTML = [...h.questions, ...g.questions]
+      .map(q => `<option value="${q.code}">${q.code} — ${esc(q.text.slice(0, 80))}${q.text.length > 80 ? '…' : ''}</option>`)
+      .join('');
+    sel.onchange = () => renderAll(LAST_STATS, true);
+  } catch (_) { /* không chặn dashboard khi thiếu meta */ }
+  pollStats();
+  if (!pollTimer) pollTimer = setInterval(pollStats, 5000); // realtime poll 5s
+}
+
+/* ---------- poll stats ---------- */
+let LAST_STATS = null;
+async function pollStats() {
+  let d;
+  try {
+    const r = await fetch(dash + '/admin/stats', { headers: headers(), cache: 'no-store' });
+    if (r.status === 401) { showLogin(); return; }
+    if (!r.ok) return;
+    d = await r.json();
+  } catch (_) { return; }
+  LAST_STATS = d;
+  renderAll(d, false);
+  $('#lastSync').textContent = 'Cập nhật lúc ' + new Date().toLocaleTimeString('vi-VN') + ' — tự làm mới mỗi 5 giây.';
+}
+
+/* ---------- render ---------- */
+function renderAll(d, onlyDist) {
+  if (!d) return;
+  if (!onlyDist) renderKpis(d);
+  renderAB(d);
+  renderDist(d);
+  renderTime(d);
+  renderCross(d);
+  renderGopy(d);
+}
+
+function renderKpis(d) {
+  const w = d.willing, t = d.trust, h = d.hs_headlines, g = d.gv_headlines;
+  const kpi = (v, k, n, cls) =>
+    `<div class="kpi"><span class="v ${cls || ''}">${v}</span><span class="k">${k}</span>${n ? `<span class="n">${n}</span>` : ''}</div>`;
+  $('#kpis').innerHTML = [
+    kpi(fmtV(d.n_total), 'Tổng phiếu', `HS ${d.n_hs} · GV ${d.n_gv}`),
+    kpi(w.delta === null || w.delta === undefined ? '—' : (w.delta > 0 ? '+' : '') + w.delta,
+        'DELTA A/B (điểm %)', `A = ${fmtV(w.p1)}% · B = ${fmtV(w.p2)}% (n=${w.n1}/${w.n2})`, 'big'),
+    kpi(t ? fmtV(t.mean.toFixed(2)) : '—', 'Niềm tin HS06 (thang 5)',
+        t ? `SD ${t.sd.toFixed(2)} · ${t.norm_0_100}/100 · n=${t.n}` : ''),
+    kpi(fmtV(h.chung_kien_pct, '%'), 'HS từng chứng kiến', 'câu 3, trừ "Chưa từng"'),
+    kpi(fmtV(h.cong_tuan_pct, '%'), 'HS vào cổng ≥1 lần/tuần', 'câu 2 — sàng lọc kênh'),
+    kpi(fmtV(h.panic_can_pct, '%'), 'Panic cần thiết (top 2)', 'câu 9'),
+    kpi(fmtV(h.mam_mong_pct, '%'), 'Sẵn sàng báo mầm mống (top 2)', 'câu 10'),
+    kpi(fmtV(g.zero_tin_hieu_pct, '%'), 'GV nhận 0 tín hiệu', 'GV câu 2 — "trường mù" dữ liệu'),
+    kpi(fmtV(g.ready_pct, '%'), 'GV sẵn sàng xử lý ẩn danh (top 2)', 'GV câu 7'),
+    kpi(fmtV(g.can_pct, '%'), 'GV cho rằng rất cần + cần', 'GV câu 9'),
+  ].join('');
+}
+
+function renderAB(d) {
+  const w = d.willing;
+  if (typeof Chart === 'undefined') { $('#chartWarn').style.display = ''; return; }
+  const ctx = document.getElementById('chAB');
+  charts.ab && charts.ab.destroy();
+  charts.ab = new Chart(ctx, {
+    type: 'bar',
+    data: {
+      labels: ['Cánh A — Google Form ẩn danh', 'Cánh B — Kênh ẩn STEG-SHIELD'],
+      datasets: [{
+        data: [w.p1 ?? null, w.p2 ?? null],
+        backgroundColor: ['#94A3B8', '#F97316'],
+        borderRadius: 10,
+      }]
+    },
+    options: {
+      responsive: true, maintainAspectRatio: false,
+      scales: { y: { min: 0, max: 100, ticks: { callback: v => v + '%' } } },
+      plugins: { legend: { display: false }, tooltip: { callbacks: { label: c => (c.parsed.y ?? '—') + '%' } } }
+    }
+  });
+}
+
+function renderDist(d) {
+  if (typeof Chart === 'undefined') return;
+  const code = $('#selQuestion').value;
+  const dist = d.distributions && d.distributions[code];
+  const ctx = document.getElementById('chDist');
+  charts.dist && charts.dist.destroy();
+  if (!dist || !dist.counts) {
+    charts.dist = new Chart(ctx, { type: 'bar', data: { labels: [], datasets: [] },
+      options: { responsive: true, maintainAspectRatio: false } });
+    return;
+  }
+  const labels = dist.counts.map(c => c.option.length > 34 ? c.option.slice(0, 33) + '…' : c.option);
+  charts.dist = new Chart(ctx, {
+    type: 'doughnut',
+    data: {
+      labels,
+      datasets: [{ data: dist.counts.map(c => c.count),
+        backgroundColor: ['#F97316', '#2b50c8', '#38d4a2', '#94A3B8', '#7c3aed', '#e11d48'] }]
+    },
+    options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { position: 'bottom', labels: { boxWidth: 12, font: { size: 11 } } } } }
+  });
+}
+
+function renderTime(d) {
+  if (typeof Chart === 'undefined') return;
+  const tl = d.timeline || [];
+  const ctx = document.getElementById('chTime');
+  charts.time && charts.time.destroy();
+  charts.time = new Chart(ctx, {
+    type: 'line',
+    data: {
+      labels: tl.map(r => r.date),
+      datasets: [
+        { label: 'HS', data: tl.map(r => r.hs), borderColor: '#F97316', backgroundColor: 'rgba(249,115,22,.15)', fill: true, tension: .25 },
+        { label: 'GV', data: tl.map(r => r.gv), borderColor: '#2b50c8', backgroundColor: 'rgba(43,80,200,.12)', fill: true, tension: .25 },
+      ]
+    },
+    options: { responsive: true, maintainAspectRatio: false,
+      scales: { y: { beginAtZero: true, ticks: { precision: 0 } } } }
+  });
+}
+
+function renderCross(d) {
+  const rows = d.crosstab_khoi || [];
+  const has = rows.some(r => r.n > 0);
+  $('#tblCross').innerHTML = `<thead><tr>
+      <th>Khối</th><th>n</th><th>% sẵn sàng qua Form (A)</th>
+      <th>% sẵn sàng qua kênh ẩn (B)</th><th>Delta</th></tr></thead><tbody>` +
+    rows.map(r => `<tr><td>${esc(r.khoi)}</td><td>${r.n}</td>
+      <td>${r.p_form === null ? '—' : r.p_form + '%'} (n=${r.n_form})</td>
+      <td>${r.p_kenh === null ? '—' : r.p_kenh + '%'} (n=${r.n_kenh})</td>
+      <td style="font-weight:700;color:var(--accent)">${r.delta === null ? '—' : (r.delta > 0 ? '+' : '') + r.delta}</td></tr>`).join('') +
+    (!has ? '<tr><td colspan="5" class="mut">Chưa có phiếu học sinh nào.</td></tr>' : '') + '</tbody>';
+}
+
+function renderGopy(d) {
+  const hs = (d.distributions && d.distributions.HS11_GOPY) || { texts: [] };
+  const gv = (d.distributions && d.distributions.GV10_GOPY) || { texts: [] };
+  const li = t => '<li>' + esc(t) + '</li>';
+  const sec = (title, list) => `<p style="margin:8px 0 4px"><b>${title}</b> (n=${list.length})</p>
+    ${list.length ? '<ul>' + list.map(li).join('') + '</ul>' : '<p class="mut">Chưa có.</p>'}`;
+  $('#gopy').innerHTML = sec('HS11 — Em muốn kênh báo cáo có thêm gì?', hs.texts || []) +
+                         sec('GV10 — Góp ý thêm cho dự án', gv.texts || []);
+}
+
+/* ---------- export 5 nút ---------- */
+const EXPORTS = [
+  ['sav', '.sav (SPSS) — cần pyreadstat'],
+  ['csv', 'CSV (Excel mở được tiếng Việt)'],
+  ['codebook', 'Codebook.md'],
+  ['r', 'analysis.R (prop/chisq/t.test)'],
+  ['sps', '.sps syntax (SPSS luôn chạy được)'],
+];
+$('#exportRow').innerHTML = EXPORTS.map(([k, label]) =>
+  `<button class="btn small secondary" data-kind="${k}">${label}</button>`).join('');
+document.querySelectorAll('#exportRow .btn').forEach(b => {
+  b.onclick = async () => {
+    $('#exportErr').textContent = '';
+    try {
+      const r = await fetch(`${dash}/admin/export/${b.dataset.kind}`, { headers: headers() });
+      if (r.status === 401) { showLogin(); return; }
+      if (!r.ok) {
+        const d = await r.json().catch(() => ({}));
+        $('#exportErr').textContent = (d.detail && d.detail.message) || ('Lỗi xuất file (mã ' + r.status + ').');
+        return;
+      }
+      const blob = await r.blob();
+      const dis = r.headers.get('Content-Disposition') || '';
+      const m = dis.match(/filename="?([^";]+)"?/);
+      const name = m ? m[1] : 'khao_sat_export';
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url; a.download = name; document.body.appendChild(a); a.click();
+      a.remove(); URL.revokeObjectURL(url);
+    } catch (_) { $('#exportErr').textContent = 'Không tải được file — kiểm tra kết nối.'; }
+  };
+});
+
+/* ---------- boot ---------- */
+if (TOKEN) {
+  fetch(dash + '/admin/stats', { headers: headers() })
+    .then(r => { if (r.ok) { $('#who').textContent = 'đã đăng nhập'; showDash(); } else showLogin(); })
+    .catch(showLogin);
+} else {
+  showLogin();
+}
+if (typeof Chart === 'undefined') $('#chartWarn').style.display = '';
+</script>
+</body>
+</html>

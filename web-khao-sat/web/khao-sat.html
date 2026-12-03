@@ -1,0 +1,205 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="referrer" content="no-referrer">
+<title>Khảo sát ẩn danh — STEG-SHIELD</title>
+<link rel="stylesheet" href="/assets/site.css">
+</head>
+<body>
+<main class="wrap" id="m">
+  <div class="hero" style="padding-top:28px">
+    <h1>Khảo sát ẩn danh</h1>
+    <p class="tag">Đang tải bộ câu hỏi…</p>
+  </div>
+</main>
+
+<script>
+const $ = s => document.querySelector(s);
+const esc = s => String(s).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+/* Message gốc dùng **đậm** (markdown) — render sang <strong> khi hiển thị */
+const md = s => esc(s).replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>');
+
+let ROLE = null;        // 'hs' | 'gv'
+let META = null;        // {consent, trigger_warning, confirm_message, questions}
+let ANSWERS = {};       // {code: giá trị}
+let SELECTED = {};      // code → Set option (radio giữ riêng để click lại chọn được)
+
+function renderPicker() {
+  $('#m').innerHTML = `
+    <div class="hero" style="padding-top:28px">
+      <div class="logo" style="font-weight:700;letter-spacing:.04em;font-size:14px;color:var(--accent);border:1.5px solid var(--accent);border-radius:99px;display:inline-block;padding:6px 18px;margin-bottom:18px">STEG-SHIELD · KHẢO SÁT 03/12</div>
+      <h1>Khảo sát ẩn danh — 3 phút</h1>
+      <p class="tag">Không thu email, không lưu danh tính, không có câu nào nhận dạng cá nhân.
+      Em chọn nhóm phù hợp để bắt đầu.</p>
+    </div>
+    <div class="roles">
+      <button type="button" class="rolecard" data-role="hs">
+        <span class="big" aria-hidden="true">🎒</span><b>Em là học sinh</b>
+        <span class="mut">11 câu · toàn trường khối 10–12 · ẩn danh tuyệt đối</span>
+      </button>
+      <button type="button" class="rolecard" data-role="gv">
+        <span class="big" aria-hidden="true">📘</span><b>Thầy/cô là giáo viên</b>
+        <span class="mut">10 câu · GV + BGH + GVCN + tổ tư vấn · ẩn danh</span>
+      </button>
+    </div>
+    <p class="mut" style="margin-top:14px;font-size:13px">
+      Cần hỗ trợ tâm lý ngay? Gọi <b>Tổng đài Quốc gia Bảo vệ Trẻ em 111</b> (24/7, miễn phí).</p>
+  `;
+  document.querySelectorAll('.rolecard').forEach(b => {
+    b.onclick = () => { ROLE = b.dataset.role; loadQuestions(); };
+  });
+}
+
+async function loadQuestions() {
+  $('#m').innerHTML = '<p class="mut">Đang tải bộ câu hỏi…</p>';
+  try {
+    const r = await fetch(`/api/survey/questions?role=${ROLE}`, { cache: 'no-store' });
+    if (!r.ok) throw new Error('HTTP ' + r.status);
+    META = await r.json();
+    ANSWERS = {}; SELECTED = {};
+    renderForm();
+  } catch (e) {
+    $('#m').innerHTML = `
+      <h1>Không tải được bộ câu hỏi</h1>
+      <p class="mut">Server khảo sát chưa chạy hoặc có lỗi kết nối. Em thử tải lại trang giúp nhóm.</p>
+      <button class="btn" onclick="renderPicker()">Quay lại</button>`;
+  }
+}
+
+function renderForm() {
+  const q = META.questions;
+  const head = `
+    <div class="hd" style="margin-bottom:6px"><h1>${ROLE === 'hs' ? 'Khảo sát học sinh' : 'Khảo sát giáo viên'}</h1>
+      <button class="x" style="border:1px solid var(--line);background:var(--card);border-radius:10px;padding:8px 16px;cursor:pointer" onclick="switchRole()">Đổi nhóm</button></div>
+    <div class="consent"><b>Đồng thuận tham gia</b><br>${md(META.consent)}</div>
+    ${META.trigger_warning ? `<div class="warnbox">⚠️ ${md(META.trigger_warning)}</div>` : ''}
+  `;
+  const body = q.map((item, i) => {
+    const num = `<span>Câu ${i + 1}.</span>`;
+    const req = item.required ? '' : ' <span class="mut">(không bắt buộc)</span>';
+    if (item.type === 'freetext') {
+      return `<div class="qn" data-code="${item.code}">
+        <b>${num}${esc(item.text)}${req}</b>
+        <textarea maxlength="2000" data-code="${item.code}" placeholder="Gõ câu trả lời (tối đa 2000 ký tự)"></textarea>
+      </div>`;
+    }
+    if (item.type === 'multiselect') {
+      const chips = item.options.map(o =>
+        `<button type="button" class="o" data-code="${item.code}" data-val="${esc(o)}" aria-pressed="false">${esc(o)}</button>`
+      ).join('');
+      return `<div class="qn" data-code="${item.code}">
+        <b>${num}${esc(item.text)}${req}</b>
+        <p class="note">Chọn được nhiều mục.</p>
+        <div class="chips">${chips}</div>
+      </div>`;
+    }
+    const chips = item.options.map(o =>
+      `<button type="button" class="o" data-code="${item.code}" data-val="${esc(o)}" role="radio" aria-checked="false">${esc(o)}</button>`
+    ).join('');
+    return `<div class="qn" data-code="${item.code}">
+      <b>${num}${esc(item.text)}${req}</b>
+      <div class="chips" role="radiogroup" aria-label="${esc(item.text)}">${chips}</div>
+    </div>`;
+  }).join('');
+  $('#m').innerHTML = `
+    ${head}
+    <form id="fs" onsubmit="return false">
+      <div class="card" style="padding:6px 22px 16px">${body}</div>
+      <p class="err" id="formErr" role="alert"></p>
+      <button class="btn accent" id="btnSubmit">Nộp phiếu ẩn danh</button>
+      <p class="mut" style="font-size:12.5px;margin-top:10px">Nộp phiếu là hoàn toàn tự nguyện —
+      không có thông tin nào nhận dạng em.</p>
+    </form>`;
+  bindForm();
+}
+
+function bindForm() {
+  document.querySelectorAll('.o[data-code]').forEach(btn => {
+    btn.onclick = () => {
+      const code = btn.dataset.code, val = btn.dataset.val;
+      const q = META.questions.find(x => x.code === code);
+      if (q.type === 'multiselect') {
+        if (!ANSWERS[code]) ANSWERS[code] = [];
+        const i = ANSWERS[code].indexOf(val);
+        if (i >= 0) { ANSWERS[code].splice(i, 1); btn.setAttribute('aria-pressed', 'false'); }
+        else { ANSWERS[code].push(val); btn.setAttribute('aria-pressed', 'true'); }
+      } else {
+        const on = btn.getAttribute('aria-checked') === 'true';
+        document.querySelectorAll(`.o[data-code="${code}"]`)
+          .forEach(b => b.setAttribute('aria-checked', 'false'));
+        if (on) { delete ANSWERS[code]; }
+        else { ANSWERS[code] = val; btn.setAttribute('aria-checked', 'true'); }
+      }
+      $('#formErr').textContent = '';
+    };
+  });
+  document.querySelectorAll('textarea[data-code]').forEach(t => {
+    t.oninput = () => {
+      const v = t.value.trim();
+      if (v) ANSWERS[t.dataset.code] = v; else delete ANSWERS[t.dataset.code];
+    };
+  });
+  $('#btnSubmit').onclick = submit;
+}
+
+function switchRole() { ROLE = null; META = null; renderPicker(); }
+
+async function submit() {
+  const errEl = $('#formErr'), btn = $('#btnSubmit');
+  errEl.textContent = '';
+  /* validate client — khớp quy tắc validate_answers phía server */
+  const missing = META.questions.filter(q => q.required && !ANSWERS[q.code]).map(q => q.code);
+  if (missing.length) {
+    const first = document.querySelector(`.qn[data-code="${missing[0]}"]`);
+    first && first.scrollIntoView({ block: 'center' });
+    errEl.textContent = `Còn ${missing.length} câu bắt buộc chưa trả lời (câu số ` +
+      missing.map(c => META.questions.findIndex(q => q.code === c) + 1).join(', ') + ').';
+    return;
+  }
+  btn.disabled = true; btn.textContent = 'Đang nộp…';
+  try {
+    const r = await fetch('/api/survey/submit', {
+      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ role: ROLE, answers: ANSWERS })
+    });
+    if (r.ok) {
+      const d = await r.json();
+      renderThanks(d.confirm_message || '');
+      return;
+    }
+    const d = await r.json().catch(() => ({}));
+    if (r.status === 422 && d.detail && d.detail.invalid) {
+      const codes = Object.keys(d.detail.invalid);
+      errEl.textContent = 'Có lựa chọn không hợp lệ ở câu: ' +
+        codes.map(c => META.questions.findIndex(q => q.code === c) + 1).join(', ') +
+        ' — em kiểm tra lại (đừng sửa URL hoặc tự gửi dữ liệu khác nhé).';
+    } else if (r.status === 429) {
+      errEl.textContent = (d.detail && d.detail.message) ||
+        'Quá nhiều lượt nộp từ máy này. Đợi 1 phút rồi thử lại.';
+    } else {
+      errEl.textContent = 'Có lỗi khi nộp (mã ' + r.status + '). Thử lại giúp nhóm nhé.';
+    }
+  } catch (_) {
+    errEl.textContent = 'Không kết nối được server. Kiểm tra mạng rồi nộp lại.';
+  }
+  btn.disabled = false; btn.textContent = 'Nộp phiếu ẩn danh';
+}
+
+function renderThanks(confirmMessage) {
+  $('#m').innerHTML = `
+    <div class="ok-icon" aria-hidden="true">
+      <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12l5 5 9-10"/></svg>
+    </div>
+    <h1>Đã nhận phiếu. Cảm ơn ${ROLE === 'hs' ? 'em' : 'thầy/cô'} rất nhiều.</h1>
+    <div class="helpbox"><b>Thông tin hỗ trợ sau khi nộp:</b><br>${md(confirmMessage)}</div>
+    <p class="mut">Phiếu đã được ghi nhận ẩn danh — không ai biết ai đã trả lời gì.</p>
+    <a class="btn secondary" href="/" style="text-decoration:none;display:inline-block">Về trang chủ</a>`;
+  window.scrollTo({ top: 0 });
+}
+
+renderPicker();
+</script>
+</body>
+</html>
