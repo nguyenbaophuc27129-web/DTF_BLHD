@@ -59,9 +59,20 @@ class FakeDB:
         return self.users.get(email.lower())
 
     def get_users_by_roles(self, school_id, roles):
+        # Quy chuẩn vai qua alias — khớp canon_role của DatabaseService:
+        # route dùng bộ chuẩn uppercase (BGH, TTL...), dữ liệu/test cũ dùng
+        # bộ chữ lowercase (principal, psychologist...) — cả hai phải khớp nhau.
+        canon = {
+            "principal": "BGH", "psychologist": "TTL", "admin": "SUPER_ADMIN",
+            "gvcn": "GVCN", "gv": "GV", "bgh": "BGH", "ttl": "TTL",
+            "super_admin": "SUPER_ADMIN", "so_gddt": "SO_GDDT",
+        }
+        wanted = {canon.get(r.lower(), r.upper()) for r in roles}
         return [
             u for u in self.users.values()
-            if u["school_id"] == school_id and u["role"] in roles and u.get("is_active")
+            if u["school_id"] == school_id
+            and canon.get(u["role"].lower(), u["role"].upper()) in wanted
+            and u.get("is_active")
         ]
 
     # reports
@@ -81,17 +92,92 @@ class FakeDB:
             None,
         )
 
-    def list_reports(self, school_id, status=None, level=None, limit=100):
+    def get_report_by_tracking_code(self, code):
+        norm = (code or "").upper().strip()
+        return next(
+            (r for r in self.reports.values()
+             if (r.get("tracking_code") or "").upper() == norm),
+            None,
+        )
+
+    def list_reports(self, school_id, target_class=None, role="BGH",
+                     status=None, level=None, limit=100):
+        # Quy chuẩn vai — khớp canon_role của DatabaseService (bộ uppercase
+        # chuẩn + bộ chữ cũ lowercase trong dữ liệu cũ).
+        canon = {
+            "principal": "BGH", "psychologist": "TTL", "admin": "SUPER_ADMIN",
+            "gvcn": "GVCN", "gv": "GV", "bgh": "BGH", "ttl": "TTL",
+            "super_admin": "SUPER_ADMIN", "so_gddt": "SO_GDDT",
+        }
+        role_canon = canon.get((role or "").lower(), (role or "").upper())
         out = [r for r in self.reports.values() if r["school_id"] == school_id]
+        if role_canon == "GVCN" and target_class and target_class != "ALL":
+            out = [r for r in out if r.get("target_class") == target_class]
         if status:
             out = [r for r in out if r["status"] == status]
         if level:
             out = [r for r in out if r["level"] == level]
-        return out
+        return out[:limit]
 
     def update_report(self, rid, fields):
         if rid in self.reports:
             self.reports[rid].update(fields)
+
+    def list_sla_breached(self, now=None):
+        """Phiếu quá SLA chưa resolved/false_alarm, chưa escalated (ISO string so được)."""
+        now = now or datetime.utcnow().isoformat()
+        out = []
+        for r in self.reports.values():
+            due = r.get("sla_due_at")
+            if not due or r.get("sla_escalated"):
+                continue
+            if (r.get("status") or "").lower() in ("resolved", "false_alarm"):
+                continue
+            if str(due) < str(now):
+                out.append(r)
+        return out
+
+    def supervisor_stats(self):
+        """Tổng hợp LIÊN TRƯỜNG metadata-only — Sở GD&ĐT giám sát nhiều trường."""
+        now = datetime.utcnow().isoformat()
+        school_names = {s["id"]: s["name"] for s in self.schools.values()}
+        by_level = {str(i): 0 for i in range(1, 5)}
+        by_status = {}
+        per_school = {}
+        breached = 0
+        for r in self.reports.values():
+            lvl = str(r.get("level") or 1)
+            by_level[lvl] = by_level.get(lvl, 0) + 1
+            st = r.get("status") or "pending"
+            by_status[st] = by_status.get(st, 0) + 1
+            entry = per_school.setdefault(r["school_id"], {
+                "school_id": r["school_id"],
+                "name": school_names.get(r["school_id"], "—"),
+                "total": 0,
+                "by_level": {str(i): 0 for i in range(1, 5)},
+                "sla_escalated": 0,
+                "sla_overdue": 0,
+            })
+            entry["total"] += 1
+            entry["by_level"][lvl] = entry["by_level"].get(lvl, 0) + 1
+            overdue = (
+                r.get("sla_due_at")
+                and str(r["sla_due_at"]) < str(now)
+                and (r.get("status") or "").lower() not in ("resolved", "false_alarm")
+            )
+            if r.get("sla_escalated"):
+                entry["sla_escalated"] += 1
+            if overdue:
+                entry["sla_overdue"] += 1
+            if r.get("sla_escalated") or overdue:
+                breached += 1
+        return {
+            "total": len(self.reports),
+            "by_level": by_level,
+            "by_status": by_status,
+            "sla_breached": breached,
+            "schools": list(per_school.values()),
+        }
 
     # posts (cổng học tập) — chữ ký khớp DatabaseService.
     # LƯU Ý CỐ Ý: role nhận vào KHÔNG được normalize ở đây — endpoint (app.main)
@@ -205,6 +291,14 @@ def seed_fake_db() -> FakeDB:
             "created_at": datetime.now(timezone.utc).isoformat(),
         }
     db.users["gvcn@test.vn"]["assigned_class"] = "11A3"
+    # Tổ Tư vấn Tâm lý (vai chuẩn TTL) — nhận điều phối Cấp 2/3
+    db.users["ttl@test.vn"] = {
+        "id": "user-ttl", "school_id": "school-1", "email": "ttl@test.vn",
+        "password_hash": hash_password("matkhau-dung"),
+        "full_name": "TTL TEST", "role": "TTL", "assigned_class": "ALL",
+        "is_active": True,
+        "created_at": datetime.now(timezone.utc).isoformat(),
+    }
 
     # Tài khoản dùng cho test posts (cổng học tập)
     db.users["bgh@test.vn"] = {
@@ -245,16 +339,20 @@ def fake_db(monkeypatch):
 @pytest.fixture(autouse=True)
 def _reset_rate_limiters():
     """Limiter và trust_manager là state toàn cục — reset mỗi test để không nhiễm chéo."""
-    from app.services.ratelimit import challenge_limiter, submit_limiter, verify_limiter
+    from app.services.ratelimit import (
+        challenge_limiter, submit_limiter, track_limiter, verify_limiter,
+    )
     from app.services.trust import trust_manager
     submit_limiter.reset()
     challenge_limiter.reset()
     verify_limiter.reset()
+    track_limiter.reset()
     trust_manager.reset()
     yield
     submit_limiter.reset()
     challenge_limiter.reset()
     verify_limiter.reset()
+    track_limiter.reset()
     trust_manager.reset()
 
 

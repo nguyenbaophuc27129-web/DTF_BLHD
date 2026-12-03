@@ -163,6 +163,7 @@ class ReportSubmitResponse(BaseModel):
     id: str
     status: ReportStatus
     level: Optional[int] = None
+    tracking_code: Optional[str] = None  # cầu truy vết 2 chiều — học sinh lưu mã này
     dispatched_to: List[str] = []
     created_at: datetime
 

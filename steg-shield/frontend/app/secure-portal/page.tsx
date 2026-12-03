@@ -46,6 +46,7 @@ export default function SecurePortalPage() {
   const [gate, setGate] = useState<GateSuccess | null>(null)
   const [schoolName, setSchoolName] = useState('')
   const [reportId, setReportId] = useState<string | null>(null)
+  const [trackingCode, setTrackingCode] = useState<string | null>(null)
   const [dispatchedTo, setDispatchedTo] = useState<string[]>([])
   const [error, setError] = useState<string | null>(null)
   const [queuedCount, setQueuedCount] = useState(0)
@@ -128,6 +129,7 @@ export default function SecurePortalPage() {
       try {
         const result = await api.submitReportZK(zkPayload)
         setReportId(result.id)
+        setTrackingCode(result.tracking_code)
         setDispatchedTo(result.dispatched_to)
         setStep('success')
       } catch (err: any) {
@@ -278,9 +280,22 @@ export default function SecurePortalPage() {
                 <p className="text-green-300 mb-4">
                   Bằng chứng của bạn đã được mã hóa và trao tận tay bộ phận phụ trách.
                 </p>
-                <p className="text-white/70 mb-4">
-                  Mã báo cáo:{' '}
-                  <span className="font-mono font-bold">{reportId?.slice(0, 8).toUpperCase()}</span>
+                {trackingCode && (
+                  <div className="bg-white/10 border border-green-500/50 rounded-lg px-4 py-3 mb-4">
+                    <p className="text-green-200 text-xs mb-1">
+                      MÃ TRUY VẾT — ghi lại để theo dõi tiến độ mà vẫn ẩn danh:
+                    </p>
+                    <p className="font-mono text-2xl font-bold tracking-widest text-white">
+                      {trackingCode}
+                    </p>
+                    <p className="text-green-300/80 text-xs mt-1.5">
+                      Dùng mã này tại trang “Tra cứu” để hỏi tiến độ xử lý —
+                      không cần đăng nhập, không lộ danh tính.
+                    </p>
+                  </div>
+                )}
+                <p className="text-white/60 text-xs mb-4">
+                  Mã hệ thống: <span className="font-mono">{reportId?.slice(0, 8).toUpperCase()}</span>
                 </p>
                 <div className="space-y-2 text-sm text-green-200 mb-6">
                   <p>

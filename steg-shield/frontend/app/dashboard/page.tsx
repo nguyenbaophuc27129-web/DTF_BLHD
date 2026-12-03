@@ -167,6 +167,8 @@ export default function DashboardPage() {
             <TrendingUp size={15} className="text-blue-500" />
             <p className="text-xs font-semibold text-slate-400 uppercase">
               Xu hướng 14 ngày · tổng {stats.total} báo cáo · AI nâng cấp {stats.escalated_count} vụ
+              {!!stats.sla_overdue && ` · SLA quá hạn ${stats.sla_overdue}`}
+              {!!stats.sla_escalated && ` · đã tự báo cấp trên ${stats.sla_escalated}`}
             </p>
           </div>
           <div className="flex items-end gap-1 h-16">
@@ -234,7 +236,12 @@ export default function DashboardPage() {
               <span className="text-xs text-slate-500 border border-slate-200 rounded-full px-3 py-1">
                 {STATUS_NEUTRAL[r.status] ?? STATUS_NEUTRAL.pending}
               </span>
-              {/* SLA countdown — hạn xử lý theo cấp (24h/48h) */}
+              {/* SLA Time-Lock Escrow — quá hạn chưa xong → hệ thống TỰ báo cấp trên (chống ém nhẹm) */}
+              {r.sla_escalated && (
+                <span className="shrink-0 text-[11px] font-bold bg-red-600 text-white border border-red-600 rounded-full px-2.5 py-1">
+                  ĐÃ TỰ BÁO CẤP TRÊN
+                </span>
+              )}
               {r.status !== 'resolved' && r.status !== 'false_alarm' && (
                 <span
                   className={`shrink-0 text-[11px] font-semibold border rounded-full px-2.5 py-1 ${

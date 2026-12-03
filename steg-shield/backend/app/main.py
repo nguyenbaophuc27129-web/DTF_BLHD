@@ -11,6 +11,7 @@ import base64
 import binascii
 import hashlib
 import re
+import secrets
 import uuid
 from datetime import datetime, timedelta
 from typing import Optional, List, Dict, Any
@@ -32,9 +33,9 @@ from app.services.ai_engine import ai_engine
 from app.services.auth_service import (
     create_access_token, get_current_user, verify_password,
 )
-from app.services.dispatcher import dispatch_report
+from app.services.dispatcher import dispatch_report, escalate_sla_breach
 from app.services.ratelimit import (
-    challenge_limiter, client_ip, submit_limiter, verify_limiter,
+    challenge_limiter, client_ip, submit_limiter, track_limiter, verify_limiter,
 )
 from app.services.steganography import steganography_service
 from app.services.trust import compute_device_fingerprint, trust_manager
@@ -876,6 +877,76 @@ async def analyze_report(evidence_data: dict):
 
 PNG_MAGIC = b"\x89PNG\r\n\x1a\n"
 
+# ===== SLA + CẦU TRUY VẾT 2 CHIỀU =====
+# SLA tự cam kết — khớp frontend/lib/sla.ts: Cấp 1:24h · 2:48h · 3:48h · 4:24h(khẩn)
+SLA_XU_LY_GIO = {1: 24, 2: 48, 3: 48, 4: 24}
+
+# Bảng nhãn trung tính — khớp frontend/lib/labels.ts (QUY_TRINH mục 4.2):
+# ai nhìn màn hình tra cứu cũng không đọc ra "báo cáo bạo lực".
+STATUS_NEUTRAL: Dict[str, str] = {
+    "pending": "Đang tiếp nhận thông tin",
+    "analyzing": "Đang xem xét thông tin",
+    "dispatched": "Đang theo dõi lớp học",
+    "monitoring": "Đang theo dõi lớp học",
+    "resolved": "Đã hoàn tất",
+    "false_alarm": "Đã hoàn tất",
+    "new": "Đang tiếp nhận thông tin",
+    "monitoring_upper": "Đang theo dõi lớp học",
+}
+
+# 6 ký tự dễ đọc — bỏ 0/O/1/I/L để học sinh đọc điện thoại cho nhau không nhầm
+_TRACK_ALPHABET = "23456789ABCDEFGHJKMNPQRSTUVWXYZ"
+_TRACK_RE = re.compile(r"^[2-9A-HJ-NP-Z]{3}-?[2-9A-HJ-NP-Z]{3}$")
+
+
+def _normalize_track_code(code: str) -> str:
+    norm = (code or "").upper().strip().replace(" ", "")
+    if not _TRACK_RE.match(norm):
+        raise HTTPException(400, "Mã truy vết gồm 6 ký tự, ví dụ DVT-904")
+    return norm if "-" in norm else f"{norm[:3]}-{norm[3:]}"
+
+
+def _new_tracking_code() -> str:
+    """Sinh mã truy vết 6 ký tự (VD: K7R-4XZ), đảm bảo không trùng phiếu khác."""
+    for _ in range(10):
+        trio = lambda: "".join(secrets.choice(_TRACK_ALPHABET) for _ in range(3))
+        code = f"{trio()}-{trio()}"
+        if not db_service.get_report_by_tracking_code(code):
+            return code
+    raise HTTPException(500, "Không sinh được mã truy vết — thử lại")
+
+
+def _parse_iso_dt(value: Any) -> Optional[datetime]:
+    if value is None or isinstance(value, datetime):
+        return value
+    try:
+        return datetime.fromisoformat(str(value))
+    except ValueError:
+        return None
+
+
+def _is_sla_overdue(report: Dict[str, Any], now: Optional[datetime] = None) -> bool:
+    due = _parse_iso_dt(report.get("sla_due_at"))
+    if not due:
+        return False
+    if (report.get("status") or "").lower() in ("resolved", "false_alarm"):
+        return False
+    return (now or datetime.utcnow()) > due
+
+
+def sla_sweep(background_tasks: Optional[BackgroundTasks] = None) -> Dict[str, Any]:
+    """
+    Time-Lock Escrow — quét phiếu quá hạn SLA chưa xong và TỰ ĐỘNG escalate
+    (báo BGH + ghi dispatch lên Sở GD&ĐT). Chạy mỗi lần dashboard đọc dữ liệu
+    → không cần cron; chạy tay thêm bằng POST /api/v1/sla/sweep.
+    """
+    breached = db_service.list_sla_breached(now=datetime.utcnow().isoformat())
+    for r in breached:
+        db_service.update_report(r["id"], {"sla_escalated": True})
+        r = {**r, "sla_escalated": True}
+        escalate_sla_breach(r, background_tasks)
+    return {"checked": len(breached), "escalated": len(breached)}
+
 
 def _parse_data_url_png(data_url: str) -> bytes:
     """Tách base64 từ data URL và kiểm tra đây là PNG hợp lệ."""
@@ -937,6 +1008,8 @@ async def submit_report(
     db_service.upload_evidence_png(storage_path, png_bytes)
 
     pre_level = req.pre_level or 1
+    tracking_code = _new_tracking_code()
+    sla_due_at = datetime.utcnow() + timedelta(hours=SLA_XU_LY_GIO.get(pre_level, 24))
     report = db_service.create_report({
         "id": report_id,
         "school_id": school["id"],
@@ -947,6 +1020,8 @@ async def submit_report(
         "status": "dispatched",
         "is_anonymous": True,
         "evidence_count": req.evidence_count,
+        "tracking_code": tracking_code,
+        "sla_due_at": sla_due_at,
         "client_meta": {
             **(req.client_meta or {}),
             "key_version": school["key_version"],
@@ -978,6 +1053,7 @@ async def submit_report(
         id=report_id,
         status=report["status"],
         level=pre_level,
+        tracking_code=tracking_code,
         dispatched_to=dispatch_info["target_roles"],
         created_at=report["created_at"],
     )
@@ -1091,9 +1167,10 @@ async def submit_feedback(
 @app.get("/api/v1/reports/stats")
 async def report_stats(user: dict = Depends(get_current_user)):
     """
-    Thống kê cho dashboard: số lượng theo cấp/trạng thái + xu hướng 14 ngày.
-    Tính từ reports của trường hiện tại (không lộ nội dung — chỉ metadata).
+    Thống kê cho dashboard: số lượng theo cấp/trạng thái + xu hướng 14 ngày
+    + số phiếu SLA quá hạn / đã tự escalate. Metadata only.
     """
+    sla_sweep()
     reports = db_service.list_reports(user["school_id"], limit=1000)
 
     by_level = {str(i): 0 for i in range(1, 5)}
@@ -1118,12 +1195,16 @@ async def report_stats(user: dict = Depends(get_current_user)):
         1 for r in reports
         if r.get("pre_level") is not None and (r.get("level") or 0) > r["pre_level"]
     )
+    sla_overdue = sum(1 for r in reports if _is_sla_overdue(r))
+    sla_escalated = sum(1 for r in reports if r.get("sla_escalated"))
 
     return {
         "total": len(reports),
         "by_level": by_level,
         "by_status": by_status,
         "escalated_count": escalated,
+        "sla_overdue": sla_overdue,
+        "sla_escalated": sla_escalated,
         "trend": trend,
     }
 
@@ -1176,6 +1257,127 @@ async def verify_report_public(sha256_hex: str, request: Request):
     }
 
 
+# ===== CẦU TRUY VẾT 2 CHIỀU (TWO-WAY ANONYMOUS BRIDGE) =====
+
+@app.get("/api/v1/track/{code}")
+async def track_report_public(code: str, request: Request):
+    """
+    Học sinh hỏi tiến độ bằng MÃ TRUY VẾT 6 ký tự (VD: K7R-4XZ) in trên biên nhận
+    — vẫn ẩn danh 100%: máy chủ không biết ai đang hỏi, chỉ trả metadata trung tính.
+
+    Trả về: nhãn trạng thái TRUNG TÍNH (không có chữ "bạo lực"), mức cấp đã
+    chuẩn hóa, số bằng chứng đã nhận, hạn SLA + đã tự báo cấp trên chưa (SLA vỡ).
+    """
+    norm = _normalize_track_code(code)
+    track_limiter.check(client_ip(request))
+
+    report = db_service.get_report_by_tracking_code(norm)
+    if not report:
+        db_service.audit(action="track_miss", detail={"code": norm}, ip=client_ip(request))
+        return {
+            "exists": False,
+            "message": "Không tìm thấy phiếu với mã này. Kiểm tra lại mã truy vết "
+                       "trên biên nhận lúc nộp.",
+        }
+
+    status_key = (report.get("status") or "pending").lower()
+    overdue = _is_sla_overdue(report)
+    db_service.audit(action="track_hit", report_id=report["id"], ip=client_ip(request))
+    return {
+        "exists": True,
+        "code": norm,
+        "status": status_key,
+        "status_label": STATUS_NEUTRAL.get(status_key, STATUS_NEUTRAL["pending"]),
+        "level": report.get("level"),
+        "evidence_count": report.get("evidence_count"),
+        "submitted_at": report.get("created_at"),
+        "sla_due_at": report.get("sla_due_at"),
+        "sla_overdue": overdue,
+        "sla_escalated": bool(report.get("sla_escalated")),
+        "message": "Phiếu ĐANG trong hệ thống. Nội dung vẫn được mã hóa — máy chủ "
+                   "không đọc được; chỉ tổ BGH có mã bảo mật trường mới giải mã khi xử lý.",
+    }
+
+
+class _TrackEvidenceBody(BaseModel):
+    image_sha256: str   # SHA-256 in trên biên nhận gốc — chứng minh đang giữ biên nhận
+    stego_image: str    # data URL PNG stego mới (mã hóa + nhúng như lúc nộp đầu)
+
+
+@app.post("/api/v1/track/{code}/evidence")
+async def add_evidence_by_tracking_code(
+    code: str, body: _TrackEvidenceBody, request: Request
+):
+    """
+    BỔ SUNG BẰNG CHỨNG vào phiếu đã nộp mà vẫn ẩn danh.
+
+    Điều kiện (cả hai phải đúng):
+      1. Có MÃ TRUY VẾT 6 ký tự của phiếu
+      2. Có SHA-256 của biên nhận gốc (trên phiếu biên nhận) — người lạ không có
+
+    Máy chủ vẫn KHÔNG giải mã gì — lưu thêm ảnh stego PNG vào kho riêng tư và
+    tăng bộ đếm bằng chứng cho BGH thấy vụ việc có thêm tư liệu.
+    """
+    norm = _normalize_track_code(code)
+    track_limiter.check(client_ip(request))
+
+    report = db_service.get_report_by_tracking_code(norm)
+    if not report:
+        raise HTTPException(404, "Không tìm thấy phiếu với mã truy vết này")
+
+    sha_norm = (body.image_sha256 or "").lower().strip()
+    if sha_norm != (report.get("image_sha256") or "").lower():
+        db_service.audit(action="track_evidence_rejected",
+                         report_id=report["id"], detail={"reason": "sha_mismatch"},
+                         ip=client_ip(request))
+        raise HTTPException(403, "SHA-256 không khớp biên nhận gốc — không thể bổ sung")
+
+    png_bytes = _parse_data_url_png(body.stego_image)
+    stamp = datetime.utcnow().strftime("%Y%m%d%H%M%S")
+    extra_path = f"{report['school_id']}/{report['id']}/extra_{stamp}.png"
+    db_service.upload_evidence_png(extra_path, png_bytes)
+
+    new_count = int(report.get("evidence_count") or 1) + 1
+    db_service.update_report(report["id"], {"evidence_count": new_count})
+    db_service.audit(action="track_evidence_add", report_id=report["id"],
+                     detail={"bytes": len(png_bytes), "evidence_count": new_count},
+                     ip=client_ip(request))
+    return {
+        "ok": True,
+        "evidence_count": new_count,
+        "message": "Đã nhận thêm bằng chứng. BGH sẽ thấy số bằng chứng tăng lên "
+                   "khi mở phiếu — bạn vẫn hoàn toàn ẩn danh.",
+    }
+
+
+# ===== SLA TIME-LOCK + GIÁM SÁT SỞ GD&ĐT =====
+
+@app.post("/api/v1/sla/sweep")
+async def run_sla_sweep(
+    background_tasks: BackgroundTasks, user: dict = Depends(get_current_user)
+):
+    """BGH quét SLA thủ công (thường đã tự chạy khi dashboard đọc dữ liệu)."""
+    if (user.get("role") or "").upper() not in ("BGH", "SUPER_ADMIN", "ADMIN", "PRINCIPAL"):
+        raise HTTPException(403, "Chỉ BGH / quản trị hệ thống")
+    return sla_sweep(background_tasks)
+
+
+@app.get("/api/v1/supervisor/stats")
+async def supervisor_stats(user: dict = Depends(get_current_user)):
+    """
+    Bảng giám sát LIÊN TRƯỜNG cho Sở GD&ĐT — READ-ONLY, CHỈ METADATA.
+
+    Phản hồi góp ý "Sở GD&ĐT giám sát nhiều trường, hạn chế trường ém nhẹm số
+    liệu": Sở thấy số lượng theo cấp/trạng thái + SLA của MỖI trường, nhưng
+    KHÔNG thấy nội dung phiếu, KHÔNG sửa/xóa được phiếu nào.
+    """
+    role = (user.get("role") or "").upper()
+    if role not in ("SO_GDDT", "SUPER_ADMIN", "ADMIN"):
+        raise HTTPException(403, "Chỉ Sở GD&ĐT / quản trị hệ thống")
+    sla_sweep()
+    return db_service.supervisor_stats()
+
+
 @app.get("/api/v1/reports/{report_id}")
 async def get_report(report_id: str, user: dict = Depends(get_current_user)):
     """
@@ -1211,19 +1413,39 @@ async def list_reports(
     level: Optional[int] = None,
     user: dict = Depends(get_current_user),
 ):
-    """Danh sách báo cáo của trường (dashboard)."""
+    """Danh sách báo cáo của trường (dashboard).
+
+    Phân quyền 3 tầng:
+      - BGH/SUPER_ADMIN: toàn trường + giải mã khi cần
+      - GV/GVCN/TTL: thấy metadata phiếu để tiếp nhận theo vai (decode là việc
+        của BGH — endpoint giải mã riêng đã chặn role)
+      - SO_GDDT/STUDENT/PHU_HUYNH: 403 — Sở GD&ĐT dùng bảng giám sát riêng
+        (/api/v1/supervisor/stats — chỉ số, không nội dung)
+    """
+    role = (user.get("role") or "").upper()
+    if role in ("SO_GDDT", "STUDENT", "PHU_HUYNH"):
+        raise HTTPException(
+            403,
+            "Tài khoản này không xem danh sách phiếu — Sở GD&ĐT dùng bảng giám "
+            "sát liên trường /api/v1/supervisor/stats",
+        )
+
+    sla_sweep()  # Time-Lock Escrow: tự escalate phiếu quá hạn trước khi hiện
     reports = db_service.list_reports(
-        school_id=user["school_id"], status=status_filter, level=level
+        school_id=user["school_id"], status=status_filter, level=level, limit=1000
     )
     db_service.audit(action="list_reports", user_id=user["id"])
     return [
         {
             "id": r["id"],
             "level": r["level"],
-            "pre_level": r["pre_level"],
+            "pre_level": r.get("pre_level"),
             "status": r["status"],
-            "evidence_count": r["evidence_count"],
-            "is_anonymous": r["is_anonymous"],
+            "evidence_count": r.get("evidence_count"),
+            "is_anonymous": r.get("is_anonymous", True),
+            "target_class": r.get("target_class"),
+            "sla_due_at": r.get("sla_due_at"),
+            "sla_escalated": bool(r.get("sla_escalated")),
             "created_at": r["created_at"],
         }
         for r in reports

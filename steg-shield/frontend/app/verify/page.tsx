@@ -8,19 +8,58 @@
  */
 'use client'
 
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import Link from 'next/link'
 import { motion } from 'framer-motion'
 import {
-  ShieldCheck, ShieldQuestion, Loader2, Fingerprint, Lock, ArrowLeft,
+  ShieldCheck, ShieldQuestion, Loader2, Fingerprint, Lock, ArrowLeft, Search,
 } from 'lucide-react'
-import { api, VerifyResponse } from '@/lib/api'
+import { api, TrackResponse, VerifyResponse } from '@/lib/api'
+
+type Mode = 'code' | 'hash'
 
 export default function VerifyPage() {
+  const [mode, setMode] = useState<Mode>('code')
+
+  // — Mã truy vết 2 chiều (biên nhận XXX-XXX) — hỏi tiến độ, vẫn ẩn danh
+  const [codeInput, setCodeInput] = useState('')
+  const [trackLoading, setTrackLoading] = useState(false)
+  const [trackResult, setTrackResult] = useState<TrackResponse | null>(null)
+  const [trackError, setTrackError] = useState<string | null>(null)
+
+  // — Mã SHA-256 (chứng minh tồn tại + toàn vẹn)
   const [hashInput, setHashInput] = useState('')
   const [loading, setLoading] = useState(false)
   const [result, setResult] = useState<VerifyResponse | null>(null)
   const [error, setError] = useState<string | null>(null)
+
+  // Mở từ portal kèm ?code=K7R-4XZ → điền sẵn
+  useEffect(() => {
+    const c = new URLSearchParams(window.location.search).get('code')
+    if (c) {
+      setCodeInput(c)
+      setMode('code')
+    }
+  }, [])
+
+  const handleTrack = async (e: React.FormEvent) => {
+    e.preventDefault()
+    setTrackResult(null)
+    setTrackError(null)
+    const norm = codeInput.trim().toUpperCase()
+    if (norm.length < 6 || norm.length > 7) {
+      setTrackError('Mã truy vết gồm 6 ký tự, ví dụ K7R-4XZ (có hoặc không có gạch ngang đều được).')
+      return
+    }
+    setTrackLoading(true)
+    try {
+      setTrackResult(await api.trackByCode(norm))
+    } catch (err: any) {
+      setTrackError(err.message)
+    } finally {
+      setTrackLoading(false)
+    }
+  }
 
   const handleVerify = async (e: React.FormEvent) => {
     e.preventDefault()
@@ -55,33 +94,119 @@ export default function VerifyPage() {
             </span>
             <h1 className="text-xl font-bold text-slate-800">Tra cứu báo cáo</h1>
           </div>
-          <p className="text-sm text-slate-500 mb-6">
-            Dán mã SHA-256 in trên màn hình biên nhận sau khi bạn gửi báo cáo.
+          <p className="text-sm text-slate-500 mb-4">
+            Học sinh dùng <b>mã truy vết</b> trên biên nhận để xem tiến độ (vẫn ẩn danh);
+            giám sát viên dùng <b>mã SHA-256</b> để chứng minh báo cáo tồn tại và không bị sửa.
           </p>
 
-          <form onSubmit={handleVerify} className="space-y-3">
-            <input
-              value={hashInput}
-              onChange={(e) => setHashInput(e.target.value)}
-              placeholder="Ví dụ: 9f86d081884c7d65…"
-              className="w-full px-4 py-3 border border-slate-300 rounded-xl font-mono text-sm focus:ring-2 focus:ring-blue-500 outline-none"
-              spellCheck={false}
-            />
+          {/* Tabs */}
+          <div className="flex gap-1 p-1 bg-slate-100 rounded-xl mb-5">
             <button
-              type="submit"
-              disabled={loading}
-              className="w-full py-3 bg-blue-600 hover:bg-blue-700 text-white font-semibold rounded-xl disabled:opacity-50 flex items-center justify-center gap-2"
+              type="button"
+              onClick={() => setMode('code')}
+              className={`flex-1 py-2 text-sm font-semibold rounded-lg transition ${
+                mode === 'code' ? 'bg-white text-blue-700 shadow-sm' : 'text-slate-500 hover:text-slate-700'
+              }`}
             >
-              {loading ? <Loader2 size={17} className="animate-spin" /> : <ShieldCheck size={17} />}
-              {loading ? 'Đang tra cứu…' : 'Tra cứu'}
+              Mã truy vết (học sinh)
             </button>
-          </form>
+            <button
+              type="button"
+              onClick={() => setMode('hash')}
+              className={`flex-1 py-2 text-sm font-semibold rounded-lg transition ${
+                mode === 'hash' ? 'bg-white text-blue-700 shadow-sm' : 'text-slate-500 hover:text-slate-700'
+              }`}
+            >
+              Mã SHA-256
+            </button>
+          </div>
 
-          {error && (
+          {mode === 'code' ? (
+            <form onSubmit={handleTrack} className="space-y-3">
+              <input
+                value={codeInput}
+                onChange={(e) => setCodeInput(e.target.value)}
+                placeholder="Ví dụ: K7R-4XZ"
+                className="w-full px-4 py-3 border border-slate-300 rounded-xl font-mono text-lg uppercase tracking-widest text-center focus:ring-2 focus:ring-blue-500 outline-none"
+                spellCheck={false}
+                maxLength={7}
+              />
+              <button
+                type="submit"
+                disabled={trackLoading}
+                className="w-full py-3 bg-blue-600 hover:bg-blue-700 text-white font-semibold rounded-xl disabled:opacity-50 flex items-center justify-center gap-2"
+              >
+                {trackLoading ? <Loader2 size={17} className="animate-spin" /> : <Search size={17} />}
+                {trackLoading ? 'Đang tra cứu…' : 'Xem tiến độ'}
+              </button>
+            </form>
+          ) : (
+            <form onSubmit={handleVerify} className="space-y-3">
+              <input
+                value={hashInput}
+                onChange={(e) => setHashInput(e.target.value)}
+                placeholder="Ví dụ: 9f86d081884c7d65…"
+                className="w-full px-4 py-3 border border-slate-300 rounded-xl font-mono text-sm focus:ring-2 focus:ring-blue-500 outline-none"
+                spellCheck={false}
+              />
+              <button
+                type="submit"
+                disabled={loading}
+                className="w-full py-3 bg-blue-600 hover:bg-blue-700 text-white font-semibold rounded-xl disabled:opacity-50 flex items-center justify-center gap-2"
+              >
+                {loading ? <Loader2 size={17} className="animate-spin" /> : <ShieldCheck size={17} />}
+                {loading ? 'Đang tra cứu…' : 'Tra cứu'}
+              </button>
+            </form>
+          )}
+
+          {mode === 'code' && trackError && (
+            <p className="mt-4 text-sm text-red-600 bg-red-50 border border-red-200 rounded-lg px-4 py-3">{trackError}</p>
+          )}
+          {mode === 'hash' && error && (
             <p className="mt-4 text-sm text-red-600 bg-red-50 border border-red-200 rounded-lg px-4 py-3">{error}</p>
           )}
 
-          {result && (
+          {mode === 'code' && trackResult && (
+            <motion.div
+              initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }}
+              className={`mt-5 rounded-xl border p-4 space-y-2 ${
+                trackResult.exists
+                  ? 'bg-green-50 border-green-200'
+                  : 'bg-slate-50 border-slate-200'
+              }`}
+            >
+              <p className={`flex items-center gap-2 font-semibold text-sm ${
+                trackResult.exists ? 'text-green-700' : 'text-slate-600'
+              }`}>
+                {trackResult.exists ? <ShieldCheck size={17} /> : <ShieldQuestion size={17} />}
+                {trackResult.exists ? 'Đã tìm thấy phiếu của bạn' : 'Không tìm thấy mã này'}
+              </p>
+              {trackResult.exists && (
+                <p className="text-sm text-slate-600 space-y-1">
+                  <span className="block">Trạng thái: <b>{trackResult.status_label}</b></span>
+                  {trackResult.submitted_at && (
+                    <span className="block">Thời điểm nộp: <b>{new Date(trackResult.submitted_at).toLocaleString('vi-VN')}</b></span>
+                  )}
+                  {typeof trackResult.evidence_count === 'number' && (
+                    <span className="block">Số bằng chứng đã nộp: <b>{trackResult.evidence_count}</b></span>
+                  )}
+                  {trackResult.sla_due_at && (
+                    <span className="block">
+                      Hạn xử lý cam kết:{' '}
+                      <b>{new Date(trackResult.sla_due_at).toLocaleString('vi-VN')}</b>
+                      {trackResult.sla_overdue && (
+                        <em className="text-orange-600"> — đã quá hạn, hệ thống đã tự báo cấp trên</em>
+                      )}
+                    </span>
+                  )}
+                </p>
+              )}
+              <p className="text-xs text-slate-500">{trackResult.message}</p>
+            </motion.div>
+          )}
+
+          {mode === 'hash' && result && (
             <motion.div
               initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }}
               className={`mt-5 rounded-xl border p-4 space-y-2 ${
@@ -116,7 +241,8 @@ export default function VerifyPage() {
               Vì sao không xem được nội dung? Vì máy chủ <b>không lưu nội dung</b> —
               bằng chứng được mã hóa AES-256 và giấu trong ảnh ngay trên máy người gửi
               (zero-knowledge). Chỉ người nắm mã bảo mật trường mới giải mã được.
-              Mã này chỉ chứng minh: báo cáo tồn tại, đúng thời điểm, không bị sửa.
+              Mã truy vết và SHA-256 chỉ chứng minh: báo cáo tồn tại, tiến độ ra sao,
+              không bị sửa — mà không tiết lộ ai là người gửi.
             </p>
           </div>
         </div>

@@ -24,8 +24,8 @@ def test_submit_ok_dispatches_and_stores(client, fake_db):
     data = res.json()
     assert data["status"] == "dispatched"
     assert data["level"] == 4
-    # L4 → principal + admin
-    assert set(data["dispatched_to"]) == {"principal", "admin"}
+    # L4 → BGH + SUPER_ADMIN (báo động đỏ đa điểm nhận kiểu PCCC)
+    assert set(data["dispatched_to"]) == {"BGH", "SUPER_ADMIN"}
 
     # Ảnh stego đã lên bucket riêng tư (fake), DB chỉ có metadata
     assert len(fake_db.uploads) == 1
@@ -34,14 +34,17 @@ def test_submit_ok_dispatches_and_stores(client, fake_db):
     report = list(fake_db.reports.values())[0]
     assert report["image_sha256"] == hashlib.sha256(png).hexdigest()
     assert report["pre_level"] == 4
+    assert report["tracking_code"]  # biên nhận có mã truy vết 2 chiều
+    assert report["sla_due_at"]     # Cấp 4 → deadline 24h khẩn
     # KHÔNG có cột plaintext nào trong DB
     assert "messages" not in report and "evidence" not in report
 
-    # Dispatch record + notification cho từng user L4
+    # Dispatch record + notification cho TẤT CẢ user vai BGH/SUPER_ADMIN:
+    # seed có principal(canon BGH) + admin(canon SUPER_ADMIN) + bgh(BGH) = 3
     assert len(fake_db.dispatches) == 1
-    notified_roles = {u["role"] for u in fake_db.get_users_by_roles("school-1", ["principal", "admin"])}
-    assert notified_roles == {"principal", "admin"}
-    assert len(fake_db.notifications) == 2
+    notified = fake_db.get_users_by_roles("school-1", ["principal", "admin"])
+    assert {u["id"] for u in notified} == {"user-principal", "user-admin", "user-bgh"}
+    assert len(fake_db.notifications) == 3
     assert fake_db.notifications[0]["type"] == "emergency_alert"
 
     # Audit ghi nhận submit
@@ -49,11 +52,13 @@ def test_submit_ok_dispatches_and_stores(client, fake_db):
 
 
 def test_submit_l3_emails_queued(client, fake_db):
-    """L3 → email BackgroundTask cho gvcn + principal (SMTP chưa cấu hình → chỉ log)."""
+    """L3 → BGH + GVCN + TTL (góp ý Phó Hiệu trưởng: BGH chủ trì, TTL đồng hành).
+    Seed khớp theo canon: principal+bgh (BGH) + gvcn (GVCN) + psychologist+ttl
+    (TTL) = 5 user cùng nhận — không phụ thuộc 1 người."""
     res, _, _ = _submit_valid(client, fake_db, pre_level=3)
     assert res.status_code == 200
-    assert set(res.json()["dispatched_to"]) == {"gvcn", "principal"}
-    assert len(fake_db.notifications) == 2
+    assert set(res.json()["dispatched_to"]) == {"BGH", "GVCN", "TTL"}
+    assert len(fake_db.notifications) == 5
 
 
 def test_submit_wrong_challenge_403(client, fake_db):

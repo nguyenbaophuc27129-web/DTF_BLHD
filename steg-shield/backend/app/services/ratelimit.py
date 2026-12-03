@@ -50,6 +50,10 @@ challenge_limiter = RateLimiter(max_requests=5, window_seconds=60)
 # không nhằm chống dò (không gian 2^256 không dò nổi) mà chống spam.
 verify_limiter = RateLimiter(max_requests=20, window_seconds=60)
 
+# Cầu truy vết 2 chiều /track (mã 6 ký tự): 10 lần / phút / IP — không gian dò
+# 31^6 ≈ 887 triệu tổ hợp + giới hạn này = brute-force vô vọng.
+track_limiter = RateLimiter(max_requests=10, window_seconds=60)
+
 
 def client_ip(request: Request) -> str:
     """IP thật của client (sau proxy cần đọc X-Forwarded-For — Railway tự set)."""

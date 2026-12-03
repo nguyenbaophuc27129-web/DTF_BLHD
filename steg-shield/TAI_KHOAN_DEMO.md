@@ -22,7 +22,8 @@
 | GVCN 10A1 | `gv10a1@duongvanthi.edu.vn` | `Gvcn@2026` | Cô Nguyễn Thu Trang |
 | GVCN 11A3 | `gv11a3@duongvanthi.edu.vn` | `Gvcn@2026` | Thầy Trần Hoàng Nam |
 | BGH | `bgh@duongvanthi.edu.vn` | `Bgh@2026` | Thầy Lê Văn Hùng (Hiệu Trưởng) |
-| Sở GD&ĐT | `sogddt@hcm.edu.vn` | `SoGDDT@2026` | |
+| Tổ Tư vấn Tâm lý (TTL) | `tuvan@duongvanthi.edu.vn` | `Tuvan@2026` | Nhận điều phối Cấp 2/3 (feedback góp ý Phó Hiệu trưởng) |
+| Sở GD&ĐT | `sogddt@hcm.edu.vn` | `SoGDDT@2026` | Chỉ xem bảng giám sát tổng hợp liên trường, không xem phiếu lẻ |
 | Admin hệ thống | `admin@stegshield.edu.vn` | `Admin@2026` | SUPER_ADMIN |
 
 ## 3. BGH + 6 GVCN (mới — mật khẩu `Dvt@2026`)

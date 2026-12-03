@@ -9,3 +9,5 @@ passlib[bcrypt]==1.7.4
 bcrypt==4.0.1
 pytest>=8.0
 httpx>=0.27
+# Driver Postgres — chỉ cần khi deploy free dài hạn (Supabase/Neon), xem DEPLOY_MIEN_PHI.md
+psycopg[binary]>=3.1

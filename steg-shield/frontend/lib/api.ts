@@ -16,6 +16,8 @@ export interface SubmitZKResult {
   id: string
   status: string
   level: number | null
+  /** Mã truy vết 2 chiều (VD "K7R-4XZ") — học sinh lưu để hỏi tiến độ vẫn ẩn danh */
+  tracking_code: string | null
   dispatched_to: string[]
   created_at: string
 }
@@ -27,6 +29,9 @@ export interface ReportListItem {
   status: string
   evidence_count: number
   is_anonymous: boolean
+  target_class?: string | null
+  sla_due_at?: string | null
+  sla_escalated?: boolean
   created_at: string
 }
 
@@ -70,6 +75,9 @@ export interface ReportStats {
   by_level: Record<string, number>
   by_status: Record<string, number>
   escalated_count: number
+  /** SLA quá hạn chưa xong (đã tự escalate bởi Time-Lock Escrow) */
+  sla_overdue?: number
+  sla_escalated?: number
   trend: { date: string; count: number }[]
 }
 
@@ -78,6 +86,21 @@ export interface VerifyResponse {
   submitted_at?: string
   level?: number | null
   school_name?: string | null
+  message: string
+}
+
+export interface TrackResponse {
+  exists: boolean
+  code?: string
+  status?: string
+  /** Nhãn TRUNG TÍNH (không chữ "bạo lực") — khớp STATUS_NEUTRAL backend */
+  status_label?: string
+  level?: number | null
+  evidence_count?: number
+  submitted_at?: string
+  sla_due_at?: string | null
+  sla_overdue?: boolean
+  sla_escalated?: boolean
   message: string
 }
 
@@ -147,6 +170,25 @@ class APIClient {
 
   async verifyByHash(sha256Hex: string): Promise<VerifyResponse> {
     return this.request<VerifyResponse>(`/api/v1/verify/${sha256Hex.trim().toLowerCase()}`)
+  }
+
+  // ===== TRACKING CODE (mã truy vết 2 chiều — học sinh hỏi tiến độ vẫn ẩn danh) =====
+
+  async trackByCode(code: string): Promise<TrackResponse> {
+    return this.request<TrackResponse>(
+      `/api/v1/track/${encodeURIComponent(code.trim().toUpperCase())}`
+    )
+  }
+
+  async addEvidenceByCode(
+    code: string,
+    imageSha256: string,
+    stegoImage: string
+  ): Promise<{ ok: boolean; evidence_count: number }> {
+    return this.request(`/api/v1/track/${encodeURIComponent(code.trim().toUpperCase())}/evidence`, {
+      method: 'POST',
+      body: JSON.stringify({ image_sha256: imageSha256, stego_image: stegoImage }),
+    })
   }
 
   // ===== REPORTS (Zero-Knowledge submit — học sinh, không cần token) =====

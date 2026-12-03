@@ -4,6 +4,7 @@ SQLAlchemy ORM + PostgreSQL (with resilient SQLite fallback for local standalone
 Full RBAC, Zero-Knowledge Keypair storage, Reports, and Immutable Audit Trail.
 """
 import os
+import json
 import uuid
 import datetime
 from typing import Optional, List, Dict, Any, Tuple
@@ -18,6 +19,26 @@ from cryptography.hazmat.primitives import serialization
 
 pwd_context = CryptContext(schemes=["bcrypt"], deprecated="auto")
 Base = declarative_base()
+
+# Hai bộ tên vai trong repo (bộ chuẩn uppercase + bộ chữ cũ lowercase trong
+# dữ liệu/test cũ) — get_users_by_roles quy về một chuẩn trước khi so khớp.
+ROLE_ALIASES = {
+    "principal": "BGH",
+    "psychologist": "TTL",
+    "admin": "SUPER_ADMIN",
+    "gvcn": "GVCN",
+    "gv": "GV",
+    "bgh": "BGH",
+    "ttl": "TTL",
+    "super_admin": "SUPER_ADMIN",
+    "so_gddt": "SO_GDDT",
+    "student": "STUDENT",
+    "phu_huynh": "PHU_HUYNH",
+}
+
+
+def canon_role(role: Optional[str]) -> str:
+    return ROLE_ALIASES.get((role or "").lower().strip(), (role or "").upper())
 
 
 # ==============================================================================
@@ -66,9 +87,19 @@ class ReportModel(Base):
     id = Column(String(64), primary_key=True, default=lambda: f"RPT-2026-{uuid.uuid4().hex[:6].upper()}")
     school_id = Column(String(64), ForeignKey("schools.id", ondelete="CASCADE"), nullable=False, index=True)
     target_class = Column(String(50), nullable=False, index=True)
-    severity_level = Column(Integer, default=1)  # 1 to 4
+    severity_level = Column(Integer, default=1)  # 1 to 4 — cấp độ hiện hành (AI chỉ nâng, không giáng)
+    pre_level = Column(Integer, nullable=True)  # cấp độ pre-triage phía học sinh trước khi AI tinh chỉnh
     stego_image_path = Column(String(500), nullable=False)
     report_hash = Column(String(128), nullable=False, index=True)
+    # Cầu truy vết 2 chiều: học sinh giữ mã này (VD "DVT-904") để hỏi tiến độ
+    # / bổ sung bằng chứng mà vẫn ẩn danh 100% — không kèm bất kỳ định danh nào.
+    tracking_code = Column(String(20), nullable=True, unique=True, index=True)
+    evidence_count = Column(Integer, default=1)
+    client_meta = Column(Text, nullable=True)  # JSON: key_version, capacity_used_bytes...
+    # Time-Lock Escrow: hạn xử lý SLA theo cấp — quá hạn mà chưa "resolved"
+    # → hệ thống TỰ ĐỘNG đánh dấu escalated + báo lên cấp giám sát (Sở GD&ĐT).
+    sla_due_at = Column(DateTime, nullable=True)
+    sla_escalated = Column(Boolean, default=False)
     encrypted_payload = Column(Text, nullable=True)
     sanitized_summary = Column(Text, nullable=True)
     sanitized_location = Column(String(255), nullable=True)
@@ -117,6 +148,45 @@ class PostModel(Base):
     link_url = Column(String(500), nullable=True)
     created_at = Column(DateTime, default=datetime.datetime.utcnow, index=True)
     updated_at = Column(DateTime, default=datetime.datetime.utcnow, onupdate=datetime.datetime.utcnow)
+
+
+class NotificationModel(Base):
+    """Thông báo in-app cho GV/BGH/TTL — điều phối theo cấp độ."""
+    __tablename__ = "notifications"
+
+    id = Column(String(64), primary_key=True, default=lambda: f"NTF-{uuid.uuid4().hex[:8]}")
+    user_id = Column(String(64), nullable=False, index=True)
+    report_id = Column(String(64), nullable=True, index=True)
+    type = Column(String(50), nullable=False, default="new_report")
+    title = Column(String(255), nullable=False)
+    content = Column(Text, nullable=True)
+    is_read = Column(Boolean, default=False)
+    created_at = Column(DateTime, default=datetime.datetime.utcnow, index=True)
+
+
+class DispatchModel(Base):
+    """Bản ghi điều phối — ai được nhận cảnh báo cho phiếu nào (hỗ trợ tái điều phối)."""
+    __tablename__ = "dispatches"
+
+    id = Column(String(64), primary_key=True, default=lambda: f"DSP-{uuid.uuid4().hex[:8]}")
+    report_id = Column(String(64), nullable=False, index=True)
+    level = Column(Integer, nullable=False)
+    target_roles = Column(String(255), nullable=True)  # "GVCN,BGH" — chuỗi role chuẩn hóa
+    created_at = Column(DateTime, default=datetime.datetime.utcnow, index=True)
+
+
+class FeedbackModel(Base):
+    """GV chấm lại AI (đúng/sai) — vòng lặp retrain; sample_text chỉ khi GV đồng ý."""
+    __tablename__ = "feedback"
+
+    id = Column(String(64), primary_key=True, default=lambda: f"FBK-{uuid.uuid4().hex[:8]}")
+    report_id = Column(String(64), nullable=False, index=True)
+    user_id = Column(String(64), nullable=True)
+    is_correct = Column(Boolean, default=True)
+    suggested_level = Column(Integer, nullable=True)
+    comment = Column(Text, nullable=True)
+    sample_text = Column(Text, nullable=True)
+    created_at = Column(DateTime, default=datetime.datetime.utcnow, index=True)
 
 
 # ==============================================================================
@@ -220,18 +290,33 @@ class DatabaseService:
         self.seed_defaults()
 
     def _migrate_sqlite_school_zk_columns(self):
-        """SQLite cũ chưa có cột ZK (kdf_salt...) — thêm nếu thiếu, giữ nguyên dữ liệu."""
+        """SQLite cũ chưa có cột ZK (kdf_salt...) / cột truy vết + SLA trên reports
+        — thêm nếu thiếu, giữ nguyên dữ liệu."""
         if engine.url.get_backend_name() != "sqlite":
             return
         insp = inspect(engine)
-        cols = {c["name"] for c in insp.get_columns("schools")}
         stmts = []
+        cols = {c["name"] for c in insp.get_columns("schools")}
         if "key_version" not in cols:
             stmts.append("ALTER TABLE schools ADD COLUMN key_version INTEGER DEFAULT 1")
         if "kdf_salt" not in cols:
             stmts.append("ALTER TABLE schools ADD COLUMN kdf_salt TEXT")
         if "secret_challenge_hash" not in cols:
             stmts.append("ALTER TABLE schools ADD COLUMN secret_challenge_hash TEXT")
+        if insp.has_table("reports"):
+            rpt_cols = {c["name"] for c in insp.get_columns("reports")}
+            if "pre_level" not in rpt_cols:
+                stmts.append("ALTER TABLE reports ADD COLUMN pre_level INTEGER")
+            if "tracking_code" not in rpt_cols:
+                stmts.append("ALTER TABLE reports ADD COLUMN tracking_code VARCHAR(20)")
+            if "evidence_count" not in rpt_cols:
+                stmts.append("ALTER TABLE reports ADD COLUMN evidence_count INTEGER DEFAULT 1")
+            if "client_meta" not in rpt_cols:
+                stmts.append("ALTER TABLE reports ADD COLUMN client_meta TEXT")
+            if "sla_due_at" not in rpt_cols:
+                stmts.append("ALTER TABLE reports ADD COLUMN sla_due_at DATETIME")
+            if "sla_escalated" not in rpt_cols:
+                stmts.append("ALTER TABLE reports ADD COLUMN sla_escalated BOOLEAN DEFAULT 0")
         if stmts:
             from sqlalchemy import text as _text
             with engine.begin() as conn:
@@ -318,6 +403,14 @@ class DatabaseService:
                     "full_name": "Chuyên viên Sở GD&ĐT TP.HCM",
                     "role": "SO_GDDT",
                     "password": "SoGDDT@2026",
+                    "school_id": school.id,
+                    "assigned_class": "ALL",
+                },
+                {
+                    "email": "tuvan@duongvanthi.edu.vn",
+                    "full_name": "Cô Phạm Minh Thu (Tổ Tư vấn Tâm lý)",
+                    "role": "TTL",
+                    "password": "Tuvan@2026",
                     "school_id": school.id,
                     "assigned_class": "ALL",
                 },
@@ -702,13 +795,31 @@ class DatabaseService:
     def create_report(self, fields: Dict[str, Any]) -> Dict[str, Any]:
         db = SessionLocal()
         try:
+            level = fields.get("level", fields.get("severity_level", 1))
+            pre_level = fields.get("pre_level", level)
+            sla_due = fields.get("sla_due_at")
+            if isinstance(sla_due, str):
+                try:
+                    sla_due = datetime.datetime.fromisoformat(sla_due)
+                except ValueError:
+                    sla_due = None
+            client_meta = fields.get("client_meta")
             rpt = ReportModel(
                 id=fields.get("id") or f"RPT-2026-{uuid.uuid4().hex[:6].upper()}",
                 school_id=fields["school_id"],
                 target_class=fields.get("target_class", "10A1"),
-                severity_level=fields.get("severity_level", 1),
-                stego_image_path=fields.get("stego_image_path", ""),
-                report_hash=fields.get("report_hash", ""),
+                severity_level=level,
+                pre_level=pre_level,
+                stego_image_path=fields.get("stego_image_path", "")
+                or fields.get("storage_path", ""),
+                report_hash=fields.get("report_hash", "")
+                or fields.get("image_sha256", ""),
+                tracking_code=fields.get("tracking_code"),
+                evidence_count=fields.get("evidence_count", 1),
+                client_meta=client_meta if isinstance(client_meta, str)
+                else json.dumps(client_meta or {}, ensure_ascii=False),
+                sla_due_at=sla_due,
+                sla_escalated=bool(fields.get("sla_escalated", False)),
                 encrypted_payload=fields.get("encrypted_payload", ""),
                 sanitized_summary=fields.get("sanitized_summary", ""),
                 sanitized_location=fields.get("sanitized_location", ""),
@@ -729,7 +840,14 @@ class DatabaseService:
                 "school_id": rpt.school_id,
                 "target_class": rpt.target_class,
                 "severity_level": rpt.severity_level,
+                "level": rpt.severity_level,
+                "pre_level": rpt.pre_level if rpt.pre_level is not None else rpt.severity_level,
                 "status": rpt.status,
+                "tracking_code": rpt.tracking_code,
+                "image_sha256": rpt.report_hash,
+                "evidence_count": rpt.evidence_count if rpt.evidence_count is not None else 1,
+                "sla_due_at": rpt.sla_due_at.isoformat() if rpt.sla_due_at else None,
+                "sla_escalated": bool(rpt.sla_escalated),
                 "sanitized_summary": rpt.sanitized_summary,
                 "created_at": rpt.created_at.isoformat()
             }
@@ -763,14 +881,40 @@ class DatabaseService:
                 "status": r.status,
                 "exposure_level": r.exposure_level,
                 "reporter_type": r.reporter_type,
-                "evidence_count": 1,
+                "tracking_code": r.tracking_code,
+                "evidence_count": r.evidence_count if r.evidence_count is not None else 1,
+                "sla_due_at": r.sla_due_at.isoformat() if r.sla_due_at else None,
+                "sla_escalated": bool(r.sla_escalated),
                 "is_anonymous": True,
                 "created_at": r.created_at.isoformat() if r.created_at else None
             }
         finally:
             db.close()
 
-    def get_report_by_sha256(self, sha256_hex: str) -> Optional[Dict[str, Any]]:
+    def get_report_by_tracking_code(self, code: str) -> Optional[Dict[str, Any]]:
+        """Cầu truy vết 2 chiều — tra cứu theo mã 6 ký tự, CHỈ trả metadata
+        trung tính (không nội dung, không định danh ai gửi)."""
+        db = SessionLocal()
+        try:
+            r = db.query(ReportModel).filter(
+                ReportModel.tracking_code == (code or "").upper().strip()
+            ).first()
+            if not r:
+                return None
+            return {
+                "id": r.id,
+                "school_id": r.school_id,
+                "level": r.severity_level,
+                "pre_level": r.pre_level if r.pre_level is not None else r.severity_level,
+                "status": r.status,
+                "evidence_count": r.evidence_count if r.evidence_count is not None else 1,
+                "image_sha256": r.report_hash,
+                "sla_due_at": r.sla_due_at.isoformat() if r.sla_due_at else None,
+                "sla_escalated": bool(r.sla_escalated),
+                "created_at": r.created_at.isoformat() if r.created_at else None,
+            }
+        finally:
+            db.close()
         """Tra cứu công khai /verify — chỉ trả metadata, không có nội dung."""
         db = SessionLocal()
         try:
@@ -787,18 +931,34 @@ class DatabaseService:
         finally:
             db.close()
 
-    def list_reports(self, school_id: str, target_class: Optional[str] = None, role: str = "BGH") -> List[Dict[str, Any]]:
+    def list_reports(
+        self,
+        school_id: str,
+        target_class: Optional[str] = None,
+        role: str = "BGH",
+        status: Optional[str] = None,
+        level: Optional[int] = None,
+        limit: int = 100,
+    ) -> List[Dict[str, Any]]:
         db = SessionLocal()
         try:
             query = db.query(ReportModel)
             if school_id:
                 query = query.filter(ReportModel.school_id == school_id)
-            
+
             # RBAC filter: GVCN can ONLY see reports for their assigned class
-            if role == "GVCN" and target_class and target_class != "ALL":
+            if canon_role(role) == "GVCN" and target_class and target_class != "ALL":
                 query = query.filter(ReportModel.target_class == target_class)
-            
-            reports = query.order_by(ReportModel.created_at.desc()).all()
+            if status:
+                query = query.filter(ReportModel.status == status)
+            if level:
+                query = query.filter(ReportModel.severity_level == level)
+
+            reports = (
+                query.order_by(ReportModel.created_at.desc())
+                .limit(max(1, int(limit)))
+                .all()
+            )
             return [
                 {
                     "id": r.id,
@@ -807,8 +967,10 @@ class DatabaseService:
                     "cls": r.target_class,
                     "severity_level": r.severity_level,
                     "level": r.severity_level,
+                    "pre_level": r.pre_level if r.pre_level is not None else r.severity_level,
                     "stego_image_path": r.stego_image_path,
                     "report_hash": r.report_hash,
+                    "image_sha256": r.report_hash,
                     "encrypted_payload": r.encrypted_payload,
                     "sanitized_summary": r.sanitized_summary,
                     "sanitized_location": r.sanitized_location,
@@ -819,6 +981,9 @@ class DatabaseService:
                     "status": r.status,
                     "exposure_level": r.exposure_level,
                     "reporter_type": r.reporter_type,
+                    "evidence_count": r.evidence_count if r.evidence_count is not None else 1,
+                    "sla_due_at": r.sla_due_at.isoformat() if r.sla_due_at else None,
+                    "sla_escalated": bool(r.sla_escalated),
                     "created_at": r.created_at.isoformat() if r.created_at else None
                 }
                 for r in reports
@@ -834,10 +999,240 @@ class DatabaseService:
                 return None
             for k, v in fields.items():
                 if hasattr(r, k):
+                    if k == "client_meta" and not isinstance(v, str):
+                        v = json.dumps(v, ensure_ascii=False)
+                    if k == "sla_due_at" and isinstance(v, str):
+                        try:
+                            v = datetime.datetime.fromisoformat(v)
+                        except ValueError:
+                            continue
                     setattr(r, k, v)
             db.commit()
             db.refresh(r)
             return self.get_report(report_id)
+        finally:
+            db.close()
+
+    # ===================== DISPATCH / NOTIFICATION / FEEDBACK =====================
+    def get_users_by_roles(self, school_id: str, roles: List[str]) -> List[Dict[str, Any]]:
+        """Tìm user theo nhóm vai — quy về chuẩn qua canon_role() nên dùng được
+        cả bộ uppercase (BGH, GVCN, TTL, SO_GDDT...) lẫn bộ chữ cũ
+        (principal, psychologist, admin...) trong dữ liệu/test."""
+        wanted = {canon_role(r) for r in roles}
+        db = SessionLocal()
+        try:
+            users = db.query(UserModel).filter(
+                UserModel.school_id == school_id,
+                UserModel.is_active == True,  # noqa: E712
+            ).all()
+            out = []
+            for u in users:
+                if canon_role(u.role) not in wanted:
+                    continue
+                out.append({
+                    "id": u.id,
+                    "email": u.email,
+                    "full_name": u.full_name,
+                    "role": u.role,
+                    "school_id": u.school_id,
+                    "assigned_class": u.assigned_class,
+                    "is_active": u.is_active,
+                })
+            return out
+        finally:
+            db.close()
+
+    def create_notification(self, user_id: str, report_id: Optional[str],
+                            type_: str, title: str, content: str) -> Dict[str, Any]:
+        db = SessionLocal()
+        try:
+            n = NotificationModel(
+                user_id=user_id, report_id=report_id, type=type_,
+                title=title, content=content,
+            )
+            db.add(n)
+            db.commit()
+            db.refresh(n)
+            return {
+                "id": n.id, "user_id": n.user_id, "report_id": n.report_id,
+                "type": n.type, "title": n.title, "content": n.content,
+                "is_read": bool(n.is_read),
+                "created_at": n.created_at.isoformat() if n.created_at else None,
+            }
+        finally:
+            db.close()
+
+    def list_notifications(self, user_id: str, limit: int = 100) -> List[Dict[str, Any]]:
+        db = SessionLocal()
+        try:
+            rows = (
+                db.query(NotificationModel)
+                .filter(NotificationModel.user_id == user_id)
+                .order_by(NotificationModel.created_at.desc())
+                .limit(limit)
+                .all()
+            )
+            return [
+                {
+                    "id": n.id, "user_id": n.user_id, "report_id": n.report_id,
+                    "type": n.type, "title": n.title, "content": n.content,
+                    "is_read": bool(n.is_read),
+                    "created_at": n.created_at.isoformat() if n.created_at else None,
+                }
+                for n in rows
+            ]
+        finally:
+            db.close()
+
+    def mark_notification_read(self, notification_id: str, user_id: str) -> bool:
+        db = SessionLocal()
+        try:
+            n = db.query(NotificationModel).filter(
+                NotificationModel.id == notification_id,
+                NotificationModel.user_id == user_id,
+            ).first()
+            if not n:
+                return False
+            n.is_read = True
+            db.commit()
+            return True
+        finally:
+            db.close()
+
+    def create_dispatch(self, report_id: str, level: int,
+                        target_roles: List[str]) -> Dict[str, Any]:
+        db = SessionLocal()
+        try:
+            d = DispatchModel(
+                report_id=report_id, level=int(level),
+                target_roles=",".join(canon_role(r) for r in target_roles),
+            )
+            db.add(d)
+            db.commit()
+            db.refresh(d)
+            return {
+                "id": d.id, "report_id": d.report_id, "level": d.level,
+                "target_roles": (d.target_roles or "").split(","),
+                "created_at": d.created_at.isoformat() if d.created_at else None,
+            }
+        finally:
+            db.close()
+
+    def list_dispatches_for_report(self, report_id: str) -> List[Dict[str, Any]]:
+        db = SessionLocal()
+        try:
+            rows = (
+                db.query(DispatchModel)
+                .filter(DispatchModel.report_id == report_id)
+                .order_by(DispatchModel.created_at.asc())
+                .all()
+            )
+            return [
+                {
+                    "id": d.id, "report_id": d.report_id, "level": d.level,
+                    "target_roles": (d.target_roles or "").split(","),
+                    "created_at": d.created_at.isoformat() if d.created_at else None,
+                }
+                for d in rows
+            ]
+        finally:
+            db.close()
+
+    def create_feedback(self, report_id: str, user_id: Optional[str], is_correct: bool,
+                        suggested_level: Optional[int] = None, comment: Optional[str] = None,
+                        sample_text: Optional[str] = None) -> Dict[str, Any]:
+        db = SessionLocal()
+        try:
+            f = FeedbackModel(
+                report_id=report_id, user_id=user_id, is_correct=is_correct,
+                suggested_level=suggested_level, comment=comment,
+                sample_text=sample_text,
+            )
+            db.add(f)
+            db.commit()
+            db.refresh(f)
+            return {
+                "id": f.id, "report_id": f.report_id, "user_id": f.user_id,
+                "is_correct": bool(f.is_correct),
+                "suggested_level": f.suggested_level,
+                "comment": f.comment, "sample_text": f.sample_text,
+            }
+        finally:
+            db.close()
+
+    # ===================== SLA (Time-Lock Escrow) + SUPERVISOR =====================
+    def list_sla_breached(self, now: Optional[str] = None) -> List[Dict[str, Any]]:
+        """Phiếu quá hạn SLA chưa 'resolved'/'false_alarm' và CHƯA escalated —
+        đầu vào cho cơ chế Time-Lock chống ém nhẹm."""
+        now_dt = datetime.datetime.fromisoformat(now) if isinstance(now, str) else (now or datetime.datetime.utcnow())
+        db = SessionLocal()
+        try:
+            rows = db.query(ReportModel).filter(
+                ReportModel.sla_due_at.isnot(None),
+                ReportModel.sla_escalated == False,  # noqa: E712
+                ReportModel.sla_due_at < now_dt,
+            ).all()
+            out = []
+            for r in rows:
+                if (r.status or "").lower() in ("resolved", "false_alarm"):
+                    continue
+                out.append({
+                    "id": r.id,
+                    "school_id": r.school_id,
+                    "level": r.severity_level,
+                    "status": r.status,
+                    "sla_due_at": r.sla_due_at.isoformat() if r.sla_due_at else None,
+                })
+            return out
+        finally:
+            db.close()
+
+    def supervisor_stats(self) -> Dict[str, Any]:
+        """Bảng giám sát LIÊN TRƯỜNG cho Sở GD&ĐT — CHỈ metadata:
+        số lượng theo cấp/trạng thái + SLA theo từng trường. Sở không thấy,
+        không sửa, không xóa được nội dung phiếu (chống ém nhẹm số liệu)."""
+        db = SessionLocal()
+        try:
+            rows = db.query(ReportModel).all()
+            schools = {s["id"]: s["name"] for s in self.get_all_schools()}
+            now = datetime.datetime.utcnow()
+            by_level = {str(i): 0 for i in range(1, 5)}
+            by_status: Dict[str, int] = {}
+            per_school: Dict[str, Dict[str, Any]] = {}
+            breached = 0
+            for r in rows:
+                lvl = str(r.severity_level or 1)
+                by_level[lvl] = by_level.get(lvl, 0) + 1
+                st = r.status or "pending"
+                by_status[st] = by_status.get(st, 0) + 1
+                entry = per_school.setdefault(r.school_id, {
+                    "school_id": r.school_id,
+                    "name": schools.get(r.school_id, "—"),
+                    "total": 0,
+                    "by_level": {str(i): 0 for i in range(1, 5)},
+                    "sla_escalated": 0,
+                    "sla_overdue": 0,
+                })
+                entry["total"] += 1
+                entry["by_level"][lvl] = entry["by_level"].get(lvl, 0) + 1
+                overdue = (
+                    r.sla_due_at is not None
+                    and r.sla_due_at < now
+                    and (r.status or "").lower() not in ("resolved", "false_alarm")
+                )
+                if r.sla_escalated:
+                    entry["sla_escalated"] += 1
+                if overdue:
+                    entry["sla_overdue"] += 1
+                if r.sla_escalated or overdue:
+                    breached += 1
+            return {
+                "total": len(rows),
+                "by_level": by_level,
+                "by_status": by_status,
+                "sla_breached": breached,
+                "schools": list(per_school.values()),
+            }
         finally:
             db.close()
 

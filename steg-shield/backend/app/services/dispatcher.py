@@ -3,8 +3,13 @@ STEG-SHIELD Dispatcher 2.0 — DB-backed
 Điều phối báo cáo theo cấp độ, ghi vào bảng dispatches + notifications,
 gửi email L3/L4 qua notifier (BackgroundTask).
 
-Route theo cấp độ:
-  L1 → GVCN | L2 → Tổ tư vấn tâm lý | L3 → GVCN + BGH | L4 → BGH + Admin (SMS 113 mô phỏng)
+Route theo cấp độ (bộ vai chuẩn uppercase — get_users_by_roles quy chuẩn qua
+canon_role nên vẫn khớp dữ liệu/test dùng bộ chữ cũ lowercase):
+  L1 → GVCN (hòa giải tại lớp)
+  L2 → TTL + GVCN (Tổ Tư vấn Tâm lý chủ trì — bạo lực trắng)
+  L3 → BGH + GVCN + TTL (BGH chủ trì — đe dọa/tống tiền)
+  L4 → BGH + SUPER_ADMIN (báo động ĐỎ đa điểm nhận kiểu PCCC: mọi điện thoại
+       trong ALERT_SMS_PHONES nhận SMS cùng lúc, không phụ thuộc 1 người)
 """
 from typing import Any, Dict, Optional
 
@@ -15,10 +20,10 @@ from app.core.database import db_service
 from app.services import notifier
 
 DISPATCH_ROUTES: Dict[int, list] = {
-    1: ["gvcn"],
-    2: ["psychologist"],
-    3: ["gvcn", "principal"],
-    4: ["principal", "admin"],
+    1: ["GVCN"],
+    2: ["TTL", "GVCN"],
+    3: ["BGH", "GVCN", "TTL"],
+    4: ["BGH", "SUPER_ADMIN"],
 }
 
 NOTIFICATION_TEMPLATES: Dict[int, Dict[str, str]] = {
@@ -38,6 +43,16 @@ NOTIFICATION_TEMPLATES: Dict[int, Dict[str, str]] = {
         "title": "🔴 BÁO ĐỘNG ĐỎ: Bạo lực vật lý",
         "content": "BẠO LỰC VẬT LÝ! Kích hoạt quy trình khẩn cấp theo Nghị định 80/2017/NĐ-CP. Thông báo cơ quan chức năng.",
     },
+}
+
+# Time-Lock Escrow — phiếu quá SLA chưa xong → tự báo cấp trên (chống ém nhẹm)
+SLA_ESCALATION_TEMPLATE = {
+    "title": "⚠️ QUÁ HẠN SLA — TỰ ĐỘNG BÁO CẤP GIÁM SÁT",
+    "content": (
+        "Vụ việc chưa được cập nhật trạng thái quá thời hạn cam kết. Hệ thống "
+        "đã TỰ ĐỘNG chuyển hồ sơ lên cấp giám sát (Sở GD&ĐT) theo cơ chế "
+        "Time-Lock. Vui lòng xử lý ngay và cập nhật trạng thái."
+    ),
 }
 
 
@@ -101,3 +116,53 @@ def dispatch_report(
         "notified_users": len(users),
         "emails": emails,
     }
+
+
+def escalate_sla_breach(
+    report: Dict[str, Any],
+    background_tasks: Optional[BackgroundTasks] = None,
+) -> Dict[str, Any]:
+    """
+    Time-Lock Escrow — hạng mục gợi ý "Hộp đen khóa thời gian":
+    phiếu quá SLA chưa 'resolved'/'false_alarm' → hệ thống TỰ ĐỘNG:
+      1. Thông báo cho toàn bộ BGH + quản trị (nhiều người cùng tiếp nhận —
+         kiểu PCCC: không phụ thuộc vào 1 điện thoại)
+      2. Ghi dispatch record lên cấp giám sát (SO_GDDT) — Sở thấy SLA vỡ trên
+         bảng giám sát liên trường, trường không thể ém nhẹm số liệu
+      3. Email/SMS cảnh báo tận điện thoại (nếu đã cấu hình gateway)
+
+    Chỉ dùng metadata (id, cấp độ, hạn) — không đụng nội dung phiếu.
+    """
+    school_id = report["school_id"]
+    level = int(report.get("level") or report.get("severity_level") or 1)
+    tpl = SLA_ESCALATION_TEMPLATE
+
+    users = db_service.get_users_by_roles(school_id, ["BGH", "SUPER_ADMIN"])
+    emails: list = []
+    for u in users:
+        db_service.create_notification(
+            user_id=u["id"],
+            report_id=report["id"],
+            type_="emergency_alert",
+            title=tpl["title"],
+            content=tpl["content"],
+        )
+        if u.get("email"):
+            emails.append(u["email"])
+
+    db_service.create_dispatch(report_id=report["id"], level=level, target_roles=["SO_GDDT"])
+
+    if background_tasks is not None and emails:
+        subject, html = notifier.build_alert_email(report["id"], level, tpl["content"])
+        background_tasks.add_task(notifier.send_email, emails, subject, html)
+    phones = [p.strip() for p in (settings.ALERT_SMS_PHONES or "").split(",") if p.strip()]
+    if background_tasks is not None and phones:
+        sms_text = (
+            f"STEG-SHIELD CANH BAO: phieu {report['id']} Cap {level} QUA HAN SLA — "
+            f"tu dong bao So GD&DT. Xu ly ngay."
+        )
+        background_tasks.add_task(notifier.send_sms, phones, sms_text)
+    elif not phones:
+        print(f"⚠️ [SLA ESCALATE] {report['id']} Cấp {level} quá hạn — chưa cấu hình ALERT_SMS_PHONES")
+
+    return {"escalated": True, "notified": len(users), "report_id": report["id"]}

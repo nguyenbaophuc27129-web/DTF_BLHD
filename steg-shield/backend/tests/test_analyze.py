@@ -38,7 +38,8 @@ def test_analyze_escalates_and_redispatches(client, fake_db):
     # Rule-based AI phân loại câu L3
     assert data["level"] == "3"
     assert data["outcome"]["escalated"] is True
-    assert set(data["outcome"]["dispatched_to"]) == {"gvcn", "principal"}
+    # Ma trận điều phối mới (góp ý Phó Hiệu trưởng): L3 → BGH + GVCN + TTL
+    assert set(data["outcome"]["dispatched_to"]) == {"BGH", "GVCN", "TTL"}
 
     # DB: level đã nâng cấp
     report = fake_db.reports[report_id]
