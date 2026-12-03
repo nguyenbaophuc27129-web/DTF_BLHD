@@ -1,0 +1,14 @@
+# Railway/Nixpacks — build config web-khao-sat
+# Python 3.13 khớp máy dev đã test. Cài dependencies-export best-effort:
+# thiếu pyreadstat thì app vẫn chạy (CSV + .sps luôn hoạt động, chỉ mất .sav).
+[phases.setup]
+nixPkgs = ["python313"]
+
+[phases.install]
+cmds = [
+  "python -m pip install -r requirements.txt",
+  "python -m pip install -r requirements-export.txt || echo 'BO QUA export deps - khong xuat duoc .sav, CSV+.sps van chay'",
+]
+
+[start]
+cmd = "uvicorn backend.main:app --host 0.0.0.0 --port $PORT"

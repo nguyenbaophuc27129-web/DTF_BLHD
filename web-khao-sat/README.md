@@ -27,6 +27,10 @@ python -m pip install -r requirements.txt
 python -m uvicorn backend.main:app --port 8050
 ```
 
+Muốn link công khai cho BGH xem từ xa: deploy lên Railway (có Volume lưu SQLite,
+không mất phiếu khi redeploy) — xem **`DEPLOY.md`**. Ngày khảo sát chính thức vẫn
+chạy tại trường trong LAN (không phụ thuộc internet).
+
 ## `.env` — bắt buộc làm trước khi phát thật
 
 ```bash
