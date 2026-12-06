@@ -60,7 +60,7 @@ const DEMO_SECRET='MA-BAO-MAT-2026';
 
 const fr=window.top!==window;
 let G={cls:'',sig:new Set(),who:'SELF',loc:'',sev:2,danger:false,text:'',files:[],rcpt:'both',code:''};
-const API_URL='http://127.0.0.1:8000';
+const API_URL=(location.hostname==='localhost'||location.hostname==='127.0.0.1')?'http://127.0.0.1:8000':'https://steg-shield-api.onrender.com';
 
 /* ===================== CRYPTO (khớp frontend/lib/crypto.ts) ===================== */
 const KDF_ITER=150000;

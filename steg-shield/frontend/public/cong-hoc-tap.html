@@ -135,7 +135,7 @@ try{const u2=JSON.parse(sessionStorage.getItem('steg_user')||'null');
  if(u2){if(u2.role)ROLE=String(u2.role).toUpperCase();MY_ID=u2.id||null}}catch(_){}
 const IS_TEACHER=['GVCN','GV','BGH','SUPER_ADMIN'].includes(ROLE);
 let TOKEN=null;try{TOKEN=localStorage.getItem('steg_token')||null}catch(_){}
-const API_URL='http://127.0.0.1:8000';
+const API_URL=(location.hostname==='localhost'||location.hostname==='127.0.0.1')?'http://127.0.0.1:8000':'https://steg-shield-api.onrender.com';
 /* Mọi chuỗi từ API đều qua esc() — chống XSS (bài đăng do GV nhập tự do) */
 const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 

@@ -4,6 +4,13 @@
     "ignore": ["firebase.json", "**/.*", "**/node_modules/**"],
     "cleanUrls": true,
     "trailingSlash": false,
+    "redirects": [
+      { "source": "/index", "destination": "/trang-chu", "type": 302 },
+      { "source": "/index.html", "destination": "/trang-chu", "type": 302 }
+    ],
+    "rewrites": [
+      { "source": "/", "destination": "/trang-chu.html" }
+    ],
     "headers": [
       {
         "source": "/secure-portal**",

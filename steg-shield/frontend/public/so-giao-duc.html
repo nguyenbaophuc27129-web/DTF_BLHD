@@ -356,7 +356,7 @@ button,input,select{font:inherit;color:inherit}
 </div>
 
 <script>
-const API_URL = 'http://127.0.0.1:8000';
+const API_URL=(location.hostname==='localhost'||location.hostname==='127.0.0.1')?'http://127.0.0.1:8000':'https://steg-shield-api.onrender.com';
 let token = localStorage.getItem('steg_token');
 let currentUser = null;
 

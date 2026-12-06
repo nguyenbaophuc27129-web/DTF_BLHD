@@ -81,10 +81,11 @@ document.getElementById('btnLogout').onclick=()=>{try{sessionStorage.removeItem(
 
 /* Thông báo thật từ API (backend lọc sẵn: PH chỉ thấy THONG_BAO) — lỗi → giữ 3 mục tĩnh */
 (async function loadAnnouncements(){
+ const API_URL=(location.hostname==='localhost'||location.hostname==='127.0.0.1')?'http://127.0.0.1:8000':'https://steg-shield-api.onrender.com';
  const token=(localStorage.getItem('steg_token')||'');
  if(!token)return;
  try{
-  const r=await fetch('http://127.0.0.1:8000/api/posts',{headers:{Authorization:'Bearer '+token}});
+  const r=await fetch(API_URL+'/api/posts',{headers:{Authorization:'Bearer '+token}});
   if(!r.ok)return;
   const d=await r.json();
   const arr=Array.isArray(d)?d:(d&&d.posts);
