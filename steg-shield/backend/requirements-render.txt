@@ -12,7 +12,7 @@ sqlalchemy==2.0.23
 
 # Steganography
 Pillow==10.1.0
-stepic==0.3.0
+stepic==0.5.0  # 0.3.0 không có trên PyPI — máy local chạy 0.5.0 (API stepic.encode/decode)
 cryptography==41.0.7
 
 numpy==1.26.2

@@ -14,7 +14,7 @@ alembic==1.12.1
 
 # Steganography
 Pillow==10.1.0
-stepic==0.3.0
+stepic==0.5.0  # 0.3.0 không có trên PyPI — pin theo bản thật sự chạy local
 cryptography==41.0.7
 
 # AI/ML
