@@ -1,14 +1,15 @@
 /**
  * STEG-SHIELD — SLA countdown (đồng hồ hạn xử lý trên dashboard)
  *
- * SLA tự cam kết theo Cải tiến 2 (CAI_TIEN_BAN_DE_XUAT): hạn xử lý
- *   Cấp 1: 24h · Cấp 2: 48h · Cấp 3: 48h · Cấp 4: 24h (khẩn)
- * (Hạn TIẾP NHẬN 2h/2h/1h/ngay đã bảo đảm bằng điều phối tự động <60s.)
+ * SLA tự cam kết theo ma trận nghiệp vụ góp ý 03/12 (khớp backend SLA_XU_LY_GIO):
+ *   Cấp 1: 24h · Cấp 2: 12h · Cấp 3: 2h · Cấp 4: 2h
+ * L4: điều phối TỨC THỜI (<15s) — SLA 2h = hạn BGH xác nhận hành động đầu tiên /
+ * bàn giao Công an. Quá hạn → Time-Lock Escrow tự báo cấp trên (SO_GDDT).
  *
  * Thuần logic để vitest — component chỉ render.
  */
 
-export const SLA_XU_LY_GIO: Record<number, number> = { 1: 24, 2: 48, 3: 48, 4: 24 }
+export const SLA_XU_LY_GIO: Record<number, number> = { 1: 24, 2: 12, 3: 2, 4: 2 }
 
 export type SlaTone = 'ok' | 'warn' | 'over'
 

@@ -1,6 +1,7 @@
 /**
  * STEG-SHIELD — EvidenceUploader 2.0
- * Thu thập bằng chứng phía học sinh + đồng hồ dung lượng + pre-triage.
+ * Thu thập bằng chứng phía học sinh + đồng hồ dung lượng + pre-triage
+ * + ghi âm nhanh NHẤN GIỮ (đèn đỏ + timer hiển thị — minh bạch, KHÔNG ngầm).
  *
  * Toàn bộ dữ liệu ở đây sẽ được MÃ HÓA trên máy (secure-portal page)
  * trước khi gửi — component này không gọi API nào.
@@ -21,6 +22,8 @@ import { preTriage } from '@/lib/preTriage'
 export const COVER_CAPACITY_BYTES = 405_000 - 8
 /** Chi phí mã hóa: IV 12B + GCM tag 16B + header SGSH 8B */
 const CRYPTO_OVERHEAD = 12 + 16 + 8
+/** Số đoạn ghi âm tối đa đính kèm (mỗi đoạn ≤20s, ~40KB @16kbps) */
+const MAX_AUDIOS = 3
 
 export interface ReportPayload {
   v: 1
@@ -59,10 +62,18 @@ export default function EvidenceUploader({ onSubmit, isSubmitting = false }: Evi
   const [isRecording, setIsRecording] = useState(false)
   const [recordingSeconds, setRecordingSeconds] = useState(0)
   const [recordError, setRecordError] = useState<string | null>(null)
+  const [audioDurations, setAudioDurations] = useState<number[]>([])
+  const [holdPressed, setHoldPressed] = useState(false)
 
   const mediaRecorderRef = useRef<MediaRecorder | null>(null)
   const streamRef = useRef<MediaStream | null>(null)
   const timerRef = useRef<NodeJS.Timeout | null>(null)
+  // Mirror của recordingSeconds cho closure recorder.onstop (tránh stale state)
+  const secondsRef = useRef(0)
+  // Phiên ghi hiện tại do nút NHẤN GIỮ khởi động → thả chuột/ngón là dừng
+  const holdActiveRef = useRef(false)
+  // Đã thả nút trong lúc chờ cấp quyền mic → dừng ngay khi mic bắt đầu
+  const stopOnceStartedRef = useRef(false)
 
   // Dọn dẹp stream microphone khi component unmount
   useEffect(() => {
@@ -75,6 +86,8 @@ export default function EvidenceUploader({ onSubmit, isSubmitting = false }: Evi
   }, [])
 
   const stopRecording = useCallback(() => {
+    holdActiveRef.current = false
+    stopOnceStartedRef.current = false
     if (timerRef.current) {
       clearInterval(timerRef.current)
       timerRef.current = null
@@ -96,6 +109,7 @@ export default function EvidenceUploader({ onSubmit, isSubmitting = false }: Evi
   const startRecording = useCallback(async () => {
     setRecordError(null)
     setRecordingSeconds(0)
+    secondsRef.current = 0
     try {
       if (typeof window === 'undefined' || !navigator.mediaDevices?.getUserMedia) {
         throw new Error('Trình duyệt chưa hỗ trợ ghi âm trực tiếp')
@@ -123,11 +137,13 @@ export default function EvidenceUploader({ onSubmit, isSubmitting = false }: Evi
       recorder.onstop = () => {
         const mime = recorder.mimeType || 'audio/webm'
         const blob = new Blob(chunks, { type: mime })
+        const dur = secondsRef.current
         const reader = new FileReader()
         reader.onloadend = () => {
-          if (typeof reader.result === 'string') {
-            setAudios([reader.result])
-          }
+          if (typeof reader.result !== 'string') return
+          if (dur < 1) return // nhấn nhả <1s → bỏ qua, không đính rác vào phiếu
+          setAudios((prev) => (prev.length >= MAX_AUDIOS ? prev : [...prev, reader.result as string]))
+          setAudioDurations((prev) => (prev.length >= MAX_AUDIOS ? prev : [...prev, dur]))
         }
         reader.readAsDataURL(blob)
       }
@@ -138,16 +154,59 @@ export default function EvidenceUploader({ onSubmit, isSubmitting = false }: Evi
       let sec = 0
       timerRef.current = setInterval(() => {
         sec += 1
+        secondsRef.current = sec
         setRecordingSeconds(sec)
         if (sec >= 20) {
           stopRecording()
         }
       }, 1000)
+
+      // Người dùng đã thả nút giữ trong lúc chờ cấp quyền mic → dừng ngay
+      // (đoạn <1s sẽ bị loại ở onstop nên không sinh rác)
+      if (stopOnceStartedRef.current) {
+        stopOnceStartedRef.current = false
+        stopRecording()
+      }
     } catch (err: any) {
       setRecordError(err.message || 'Không thể truy cập microphone')
       setIsRecording(false)
     }
   }, [stopRecording])
+
+  // Nút NHẤN GIỮ: mic đổi UI giữa chừng nên nghe "thả ra" qua window listener
+  // (pointerup/pointercancel) thay vì onPointerUp trên chính nút đó.
+  useEffect(() => {
+    if (!isRecording) return
+    const release = () => {
+      if (holdActiveRef.current) stopRecording()
+    }
+    window.addEventListener('pointerup', release)
+    window.addEventListener('pointercancel', release)
+    return () => {
+      window.removeEventListener('pointerup', release)
+      window.removeEventListener('pointercancel', release)
+    }
+  }, [isRecording, stopRecording])
+
+  const beginHold = () => {
+    if (isRecording || audios.length >= MAX_AUDIOS) return
+    holdActiveRef.current = true
+    stopOnceStartedRef.current = false
+    setHoldPressed(true)
+    startRecording()
+  }
+
+  const endHoldPress = () => {
+    setHoldPressed(false)
+    if (isRecording) {
+      holdActiveRef.current = false
+      stopRecording()
+    } else {
+      // mic chưa kịp bắt đầu (đang chờ cấp quyền) → dừng ngay khi bắt đầu
+      stopOnceStartedRef.current = true
+      holdActiveRef.current = false
+    }
+  }
 
   const cleanMessages = useMemo(() => messages.filter((m) => m.trim()), [messages])
 
@@ -324,10 +383,11 @@ export default function EvidenceUploader({ onSubmit, isSubmitting = false }: Evi
       <div className="bg-white rounded-lg shadow-md p-6">
         <h3 className="font-semibold text-gray-800 mb-2 flex items-center gap-2">
           <Volume2 size={18} className="text-blue-600" />
-          Ghi âm lời kể / bằng chứng âm thanh (Tối đa 20 giây)
+          Ghi âm lời kể / bằng chứng âm thanh (≤20 giây/đoạn · tối đa {MAX_AUDIOS} đoạn)
         </h3>
         <p className="text-xs text-gray-500 mb-4">
-          Âm thanh được nén chuẩn giọng nói (16kbps) và mã hóa AES-256 nhúng thẳng vào ảnh cover cùng các bằng chứng khác.
+          Nhấn giữ để nói — thả ra là đính kèm. Âm thanh được nén chuẩn giọng nói (16kbps)
+          và mã hóa AES-256 nhúng thẳng vào ảnh cover cùng các bằng chứng khác.
         </p>
 
         {recordError && (
@@ -337,50 +397,120 @@ export default function EvidenceUploader({ onSubmit, isSubmitting = false }: Evi
           </div>
         )}
 
-        {audios.length === 0 ? (
-          <div>
-            {!isRecording ? (
-              <button
-                type="button"
-                onClick={startRecording}
-                className="flex items-center gap-2 px-4 py-2.5 bg-red-50 hover:bg-red-100 text-red-700 border border-red-200 rounded-lg text-sm font-medium transition"
-              >
-                <Mic size={18} className="text-red-600" />
-                Bắt đầu ghi âm lời nói
-              </button>
-            ) : (
-              <div className="flex items-center gap-3">
-                <button
-                  type="button"
-                  onClick={stopRecording}
-                  className="flex items-center gap-2 px-4 py-2.5 bg-red-600 hover:bg-red-700 text-white rounded-lg text-sm font-medium animate-pulse transition shadow-sm"
-                >
-                  <Square size={18} />
-                  Dừng ghi âm ({recordingSeconds}s / 20s)
-                </button>
-                <span className="text-xs text-red-600 font-mono">
-                  Microphone đang bật... Tự dừng khi hết 20 giây
+        {isRecording ? (
+          /* ĐANG GHI — đèn đỏ + timer LUÔN hiển thị (minh bạch pháp lý, không ngầm) */
+          <div className="p-4 border-2 border-red-300 bg-red-50 rounded-lg">
+            <div className="flex items-center justify-between mb-3">
+              <span className="flex items-center gap-2 text-red-700 font-bold">
+                <span className="relative flex w-3 h-3">
+                  <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-red-500 opacity-75" />
+                  <span className="relative inline-flex rounded-full h-3 w-3 bg-red-600" />
                 </span>
-              </div>
-            )}
+                <Mic size={18} />
+                ĐANG GHI ÂM
+              </span>
+              <span className="font-mono text-red-700 text-sm">{recordingSeconds}s / 20s</span>
+            </div>
+            <button
+              type="button"
+              onClick={stopRecording}
+              className="w-full flex items-center justify-center gap-2 px-4 py-3 bg-red-600 hover:bg-red-700 text-white rounded-lg text-sm font-semibold transition shadow-sm"
+            >
+              <Square size={18} />
+              Dừng ghi âm
+            </button>
+            <p className="text-xs text-red-500 mt-2">
+              Đèn đỏ + bộ đếm luôn hiển thị khi ghi âm — minh bạch với người quanh bạn.
+              Tự dừng khi hết 20 giây.
+            </p>
+          </div>
+        ) : audios.length < MAX_AUDIOS ? (
+          <div className="space-y-3">
+            <button
+              type="button"
+              onPointerDown={beginHold}
+              onPointerUp={endHoldPress}
+              onPointerLeave={endHoldPress}
+              onPointerCancel={endHoldPress}
+              onKeyDown={(e) => {
+                if (e.key === ' ' || e.key === 'Enter') beginHold()
+              }}
+              onKeyUp={(e) => {
+                if (e.key === ' ' || e.key === 'Enter') endHoldPress()
+              }}
+              onContextMenu={(e) => e.preventDefault()}
+              style={{ touchAction: 'none' }}
+              className={`select-none w-full flex flex-col items-center justify-center gap-1 px-4 py-5 rounded-xl border-2 font-bold text-base transition ${
+                holdPressed
+                  ? 'bg-red-600 border-red-700 text-white shadow-lg'
+                  : 'bg-red-50 hover:bg-red-100 text-red-700 border-red-300'
+              }`}
+            >
+              <span className="flex items-center gap-2">
+                <Mic size={22} />
+                NHẤN GIỮ để ghi âm nhanh
+              </span>
+              <span className="text-xs font-normal opacity-80">
+                Giữ để nói — thả ra để đính kèm (tự dừng sau 20 giây)
+              </span>
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                holdActiveRef.current = false
+                stopOnceStartedRef.current = false
+                startRecording()
+              }}
+              className="text-sm text-red-600 hover:underline flex items-center gap-1"
+            >
+              <Square size={13} />
+              Hoặc bấm 1 lần để ghi, bấm dừng thủ công
+            </button>
           </div>
         ) : (
-          <div className="space-y-2 p-3 bg-slate-50 border border-slate-200 rounded-lg">
+          <p className="text-xs text-gray-500">
+            Đã đủ {MAX_AUDIOS} đoạn ghi âm — xóa bớt nếu muốn ghi đoạn khác.
+          </p>
+        )}
+
+        {audios.length > 0 && (
+          <div className="mt-3 space-y-2 p-3 bg-slate-50 border border-slate-200 rounded-lg">
             <div className="flex items-center justify-between">
               <span className="text-xs font-semibold text-slate-600 flex items-center gap-1.5">
                 <span className="w-2 h-2 rounded-full bg-green-500" />
-                Đã ghi 1 đoạn âm thanh ({recordingSeconds || 20}s)
+                Đã ghi {audios.length}/{MAX_AUDIOS} đoạn
               </span>
               <button
                 type="button"
-                onClick={() => setAudios([])}
+                onClick={() => {
+                  setAudios([])
+                  setAudioDurations([])
+                }}
                 className="text-xs text-red-600 hover:underline flex items-center gap-1"
               >
                 <Trash2 size={13} />
-                Xóa bản ghi âm
+                Xóa tất cả
               </button>
             </div>
-            <audio controls src={audios[0]} className="w-full h-9 mt-1" />
+            {audios.map((src, i) => (
+              <div key={i} className="flex items-center gap-2">
+                <audio controls src={src} className="flex-1 h-9" />
+                <span className="text-xs text-slate-500 font-mono shrink-0">
+                  {audioDurations[i] || 20}s
+                </span>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setAudios(audios.filter((_, j) => j !== i))
+                    setAudioDurations(audioDurations.filter((_, j) => j !== i))
+                  }}
+                  className="p-1.5 text-red-500 hover:bg-red-50 rounded transition"
+                  aria-label={`Xóa đoạn ghi âm ${i + 1}`}
+                >
+                  <Trash2 size={14} />
+                </button>
+              </div>
+            ))}
           </div>
         )}
       </div>

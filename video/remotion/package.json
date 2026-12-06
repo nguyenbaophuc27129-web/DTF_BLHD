@@ -1,0 +1,20 @@
+{
+  "name": "stegshield-remotion",
+  "private": true,
+  "version": "1.0.0",
+  "scripts": {
+    "studio": "remotion studio",
+    "render:full": "remotion render StegShieldIntl150s out/stegshield_intl_150s.mp4",
+    "render:features": "remotion render FeatureHiddenGate out/feature_congan_an.mp4 && remotion render FeatureStegoSend out/feature_giautin_stego.mp4 && remotion render FeaturePanicMode out/feature_panic_mode.mp4 && remotion render FeatureDispatchEscrow out/feature_dieu_phoi_sla.mp4 && remotion render FeatureDashboardDecode out/feature_dashboard_giai_ma.mp4 && remotion render FeatureTrackingCode out/feature_ma_truy_vet.mp4 && remotion render FeatureNumbers out/feature_so_kiem_dinh.mp4"
+  },
+  "dependencies": {
+    "@remotion/cli": "^4.0.0",
+    "react": "18.3.1",
+    "react-dom": "18.3.1",
+    "remotion": "^4.0.0"
+  },
+  "devDependencies": {
+    "@types/react": "18.3.3",
+    "typescript": "5.5.4"
+  }
+}

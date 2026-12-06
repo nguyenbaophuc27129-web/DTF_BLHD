@@ -915,10 +915,14 @@ class DatabaseService:
             }
         finally:
             db.close()
+
+    def get_report_by_sha256(self, sha256_hex: str) -> Optional[Dict[str, Any]]:
         """Tra cứu công khai /verify — chỉ trả metadata, không có nội dung."""
         db = SessionLocal()
         try:
-            r = db.query(ReportModel).filter(ReportModel.report_hash == sha256_hex).first()
+            r = db.query(ReportModel).filter(
+                ReportModel.report_hash == (sha256_hex or "").lower()
+            ).first()
             if not r:
                 return None
             return {

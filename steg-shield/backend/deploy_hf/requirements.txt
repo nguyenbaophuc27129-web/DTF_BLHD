@@ -1,0 +1,32 @@
+# STEG-SHIELD backend — bản gọn cho HF Space (torch cài riêng CPU trong Dockerfile)
+# Bỏ: pytest/black/flake8 (dev), redis/alembic/supabase/vncorenlp/pyvi/evaluate (không dùng runtime)
+
+fastapi==0.104.1
+uvicorn[standard]==0.24.0
+pydantic==2.5.0
+pydantic-settings==2.1.0
+
+sqlalchemy==2.0.23
+
+# Steganography
+Pillow==10.1.0
+stepic==0.3.0
+cryptography==41.0.7
+
+# AI/ML (torch CPU cài riêng trong Dockerfile)
+transformers==4.35.2
+sentencepiece==0.1.99
+protobuf==4.25.1
+datasets==2.15.0
+scikit-learn==1.3.2
+pandas==2.1.3
+numpy==1.26.2
+
+# Auth + utils
+python-jose[cryptography]==3.3.0
+passlib[bcrypt]==1.7.4
+bcrypt==4.0.1  # pin: passlib 1.7.4 vỡ với bcrypt>=4.1
+email-validator==2.1.0
+python-multipart==0.0.6
+aiofiles==23.2.1
+httpx==0.25.2

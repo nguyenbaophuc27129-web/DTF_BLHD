@@ -11,7 +11,7 @@
 'use client'
 
 import { useState, useEffect, useCallback, useRef } from 'react'
-import { useParams, useRouter } from 'next/navigation'
+import { useRouter } from 'next/navigation'
 import Link from 'next/link'
 import { motion } from 'framer-motion'
 import {
@@ -84,9 +84,13 @@ const getInterventionScript = (level: number, violenceType?: string) => {
 }
 
 export default function ReportDetailPage() {
-  const params = useParams<{ id: string }>()
   const router = useRouter()
-  const reportId = params.id
+  // Route tĩnh /dashboard/reports/view?id=... — đọc id từ query string
+  // (route động [id] + useParams không tương thích output: export cho hosting tĩnh)
+  const [reportId, setReportId] = useState('')
+  useEffect(() => {
+    setReportId(new URLSearchParams(window.location.search).get('id') || '')
+  }, [])
 
   const [report, setReport] = useState<ReportDetailResponse | null>(null)
   const [error, setError] = useState<string | null>(null)
@@ -132,7 +136,7 @@ export default function ReportDetailPage() {
   // 1. Load metadata + signed URL
   useEffect(() => {
     const token = getToken()
-    if (!token) return
+    if (!token || !reportId) return
     api.getReport(token, reportId)
       .then((r) => {
         setReport(r)

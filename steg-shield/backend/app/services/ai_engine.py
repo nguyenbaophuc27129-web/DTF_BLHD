@@ -8,11 +8,21 @@ Hai chế độ:
     thử 1 lần, timeout ngắn; bất kỳ lỗi nào → tự fallback rule-based, không crash.
 """
 import httpx
-import torch
-from transformers import AutoModel, AutoTokenizer
 from typing import List, Dict, Any, Optional, Tuple
 import re
 from collections import Counter
+
+# torch/transformers là TUỲ CHỌN: môi trường cloud free (Render 512MB) không cài —
+# engine tự chạy rule-based + HF Inference API; máy local/offline kit cài đủ → PhoBERT.
+try:  # pragma: no cover - nhánh có torch đã được test đầy đủ qua pytest
+    import torch
+    from transformers import AutoModel, AutoTokenizer
+    TORCH_AVAILABLE = True
+except ImportError:
+    torch = None
+    AutoModel = None
+    AutoTokenizer = None
+    TORCH_AVAILABLE = False
 
 from app.core.config import settings
 from app.models.schema import EvidenceData, ReportAnalysisResult, ReportLevel, ViolenceType
@@ -25,7 +35,7 @@ class AIAnalysisEngine:
     """
 
     def __init__(self):
-        self.device = torch.device('cuda' if torch.cuda.is_available() else 'cpu')
+        self.device = torch.device('cuda' if torch.cuda.is_available() else 'cpu') if TORCH_AVAILABLE else None
         self.model = None
         self.tokenizer = None
         self._load_model()
@@ -35,6 +45,9 @@ class AIAnalysisEngine:
 
     def _load_model(self):
         """Load PhoBERT model và tokenizer"""
+        if not TORCH_AVAILABLE:
+            print("torch/transformers not installed — using rule-based + HF Inference API fallback")
+            return
         try:
             print("Loading PhoBERT model...")
             self.tokenizer = AutoTokenizer.from_pretrained(settings.PHOBERT_TOKENIZER_PATH)

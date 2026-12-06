@@ -208,7 +208,7 @@ export default function DashboardPage() {
           {filtered.map((r) => (
             <Link
               key={r.id}
-              href={`/dashboard/reports/${r.id}`}
+              href={`/dashboard/reports/view?id=${r.id}`}
               className="flex items-center gap-4 bg-white hover:bg-slate-50 border border-slate-200 rounded-xl px-5 py-4 transition group"
             >
               {/* Level chip */}

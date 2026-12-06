@@ -878,8 +878,11 @@ async def analyze_report(evidence_data: dict):
 PNG_MAGIC = b"\x89PNG\r\n\x1a\n"
 
 # ===== SLA + CẦU TRUY VẾT 2 CHIỀU =====
-# SLA tự cam kết — khớp frontend/lib/sla.ts: Cấp 1:24h · 2:48h · 3:48h · 4:24h(khẩn)
-SLA_XU_LY_GIO = {1: 24, 2: 48, 3: 48, 4: 24}
+# SLA tự cam kết — khớp frontend/lib/sla.ts, theo ma trận nghiệp vụ góp ý 03/12:
+#   Cấp 1: 24h · Cấp 2: 12h · Cấp 3: 2h · Cấp 4: 2h
+# L4: điều phối TỨC THỜI (<15s, thực tế <5s) — SLA 2h = hạn BGH xác nhận hành động
+# đầu tiên / bàn giao Công an; quá hạn → Time-Lock Escrow tự báo SO_GDDT.
+SLA_XU_LY_GIO = {1: 24, 2: 12, 3: 2, 4: 2}
 
 # Bảng nhãn trung tính — khớp frontend/lib/labels.ts (QUY_TRINH mục 4.2):
 # ai nhìn màn hình tra cứu cũng không đọc ra "báo cáo bạo lực".

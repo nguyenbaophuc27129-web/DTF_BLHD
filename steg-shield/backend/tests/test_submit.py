@@ -35,7 +35,7 @@ def test_submit_ok_dispatches_and_stores(client, fake_db):
     assert report["image_sha256"] == hashlib.sha256(png).hexdigest()
     assert report["pre_level"] == 4
     assert report["tracking_code"]  # biên nhận có mã truy vết 2 chiều
-    assert report["sla_due_at"]     # Cấp 4 → deadline 24h khẩn
+    assert report["sla_due_at"]     # Cấp 4 → SLA 2h (điều phối tức thời < 15s)
     # KHÔNG có cột plaintext nào trong DB
     assert "messages" not in report and "evidence" not in report
 

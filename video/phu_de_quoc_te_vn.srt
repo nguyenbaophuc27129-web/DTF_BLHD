@@ -1,0 +1,130 @@
+1
+00:00:00,500 --> 00:00:04,800
+Cứ 3 học sinh — có 1 em
+bị bắt nạt mỗi tháng.
+
+2
+00:00:05,000 --> 00:00:09,500
+75% nạn nhân Việt Nam
+không biết đường dây trợ giúp.
+
+3
+00:00:09,800 --> 00:00:14,500
+Không phải vì không ai quan tâm.
+Mà vì các em SỢ.
+
+4
+00:00:15,000 --> 00:00:22,000
+Nạn nhân im lặng vì mọi kênh đều lộ các em —
+với kẻ bắt nạt đứng sau lưng,
+
+5
+00:00:22,200 --> 00:00:25,000
+với quản trị viên đọc được,
+với hồ sơ không bao giờ biến mất.
+
+6
+00:00:25,000 --> 00:00:28,500
+Nên chúng em xây điều ngược lại.
+
+7
+00:00:28,500 --> 00:00:32,500
+Đây là cổng học tập thật của trường.
+
+8
+00:00:33,000 --> 00:00:37,500
+Giữ logo 3 giây
+mở cổng ẩn.
+
+9
+00:00:38,000 --> 00:00:44,000
+Học sinh viết, đính bằng chứng,
+và gửi.
+
+10
+00:00:44,500 --> 00:00:49,500
+Tin nhắn được mã hóa ngay trên máy
+bằng AES-256,
+
+11
+00:00:49,800 --> 00:00:54,500
+giấu vào ảnh bài tập.
+PSNR 74,22 dB — mắt thường không thấy khác biệt.
+
+12
+00:00:55,000 --> 00:00:58,500
+Kẻ bắt nạt chỉ thấy bài tập.
+
+13
+00:00:58,800 --> 00:00:59,900
+Server giữ một tấm ảnh mà chính nó không đọc được.
+
+14
+00:01:00,000 --> 00:01:04,500
+Bị giật máy giữa chừng — ba ngón tay,
+mọi thứ biến mất trong 0,1 giây.
+
+15
+00:01:05,000 --> 00:01:10,500
+Phía BGH, báo cáo Cấp 4 đến trong vài giây
+qua email và SMS.
+
+16
+00:01:12,500 --> 00:01:17,500
+Sai mã? Khoá kín.
+Đúng mã? Câu chuyện hiện ra —
+
+17
+00:01:17,800 --> 00:01:19,500
+AI tô đỏ những từ ngữ nguy hiểm.
+
+18
+00:01:20,000 --> 00:01:24,500
+Học sinh giữ một mã truy vết —
+theo dõi tiến độ mà vẫn ẩn danh hoàn toàn.
+
+19
+00:01:25,000 --> 00:01:32,000
+AI tiếng Việt đạt macro F1 0,7453 —
+tự huấn luyện trên 1.658 câu thật.
+
+20
+00:01:33,000 --> 00:01:39,000
+Cách tiếp cận quy tắc chỉ đạt 0,1541.
+Khoảng cách đó là ranh giới tính mạng.
+
+21
+00:01:40,000 --> 00:01:45,000
+113 test tự động đều xanh.
+Hai chuỗi kiểm định zero-knowledge độc lập đều đạt.
+
+22
+00:01:46,000 --> 00:01:51,500
+Chúng em công khai cả con số chưa đẹp —
+bỏ sót một vụ khẩn cấp tệ hơn điểm số chưa hoàn hảo.
+
+23
+00:01:51,800 --> 00:02:00,000
+Quá hạn 2 giờ? Hệ thống TỰ báo
+lên Sở GD&ĐT — không cần ai bấm nút.
+
+24
+00:02:00,500 --> 00:02:09,500
+Đã chạy thật ở chính trường chúng em nhiều tuần,
+chi phí gần bằng 0. Thiết kế riêng tư ánh xạ
+GDPR Điều 5, 17, 32 và lộ trình không thu thập của COPPA.
+
+25
+00:02:10,000 --> 00:02:17,000
+Toàn bộ mã nguồn mở. Bộ cài 1 cú click
+giúp mọi trường triển khai trong một buổi chiều.
+
+26
+00:02:17,500 --> 00:02:23,000
+Chúng em không xin bạn tin —
+chúng em mời bạn CÙNG XÂY.
+
+27
+00:02:23,500 --> 00:02:29,500
+Một lời khóc cầu không cần danh tính —
+chỉ cần được tin là an toàn.

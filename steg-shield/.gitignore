@@ -18,6 +18,9 @@ out/
 *.tsbuildinfo
 next-env.d.ts
 
+# Firebase CLI cache/deploy artifacts (deploy qua service account key, không commit)
+frontend/.firebase/
+
 # OS / editor
 .DS_Store
 Thumbs.db

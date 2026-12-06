@@ -1,0 +1,17 @@
+# Render Blueprint — STEG-SHIELD API (free plan, KHÔNG thẻ)
+# User bấm: render.com → New + → Blueprint → chọn repo này → Apply
+# Secrets tự sinh (generateValue) — không ai tự tay đặt key.
+services:
+  - type: web
+    name: steg-shield-api
+    runtime: docker
+    plan: free
+    rootDir: steg-shield/backend
+    autoDeploy: true
+    envVars:
+      - key: SECRET_KEY
+        generateValue: true
+      - key: ENCRYPTION_KEY
+        generateValue: true
+      - key: FRONTEND_URL
+        value: https://steg-shield.web.app

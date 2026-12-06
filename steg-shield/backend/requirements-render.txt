@@ -1,0 +1,27 @@
+# STEG-SHIELD backend — bản gọn cho Render FREE (512MB RAM, không thẻ)
+# Không có torch/transformers/sklearn/pandas/datasets → AI chạy rule-based
+# + HF Serverless Inference API fallback (đặt env HF_MODEL_ID để bật).
+# Bản đầy đủ cho máy local/offline kit: requirements.txt (có torch).
+
+fastapi==0.104.1
+uvicorn[standard]==0.24.0
+pydantic==2.5.0
+pydantic-settings==2.1.0
+
+sqlalchemy==2.0.23
+
+# Steganography
+Pillow==10.1.0
+stepic==0.3.0
+cryptography==41.0.7
+
+numpy==1.26.2
+
+# Auth + utils
+python-jose[cryptography]==3.3.0
+passlib[bcrypt]==1.7.4
+bcrypt==4.0.1  # pin: passlib 1.7.4 vỡ với bcrypt>=4.1
+email-validator==2.1.0
+python-multipart==0.0.6
+aiofiles==23.2.1
+httpx==0.25.2

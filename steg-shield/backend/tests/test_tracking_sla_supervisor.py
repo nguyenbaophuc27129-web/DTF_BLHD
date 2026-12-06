@@ -3,7 +3,7 @@ Cầu truy vết 2 chiều + SLA Time-Lock Escrow + Giám sát Sở GD&ĐT.
 
 Mọi số assert đều giải thích được từ dữ liệu seed (conftest):
 - submit tạo phiếu với tracking_code 6 ký tự + sla_due_at theo SLA_XU_LY_GIO
-  (Cấp 4 → 24h khẩn — pre_level mặc định của stego_payload là 4)
+  (Cấp 4 → SLA 2h — pre_level mặc định của stego_payload là 4)
 - FakeDB tạo report trực tiếp qua db.create_report (không qua HTTP) khi cần
   kiểm soát chính xác sla_due_at quá hạn
 """
@@ -48,7 +48,7 @@ class TestTrackingCode:
         assert "bạo lực" not in body["status_label"]
         assert body["level"] == 4  # stego_payload gửi pre_level=4
         assert body["evidence_count"] == 2  # stego_payload evidence_count=2
-        assert body["sla_due_at"] is not None  # Cấp 4 → deadline 24h
+        assert body["sla_due_at"] is not None  # Cấp 4 → deadline SLA 2h
         assert body["sla_overdue"] is False  # vừa nộp, còn xa hạn
 
     def test_track_chap_nhan_ma_khong_gach_ngang(self, client):
