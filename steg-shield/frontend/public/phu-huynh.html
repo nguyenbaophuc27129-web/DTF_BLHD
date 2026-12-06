@@ -77,7 +77,7 @@ try{const u=JSON.parse(sessionStorage.getItem('steg_user')||'null');
   document.getElementById('phAv').textContent=u.name.split(/\s+/).slice(-2).map(w=>w[0]).join('').toUpperCase();
   if(u.class){document.getElementById('stClass').textContent=u.class;}
  }}catch(_){}
-document.getElementById('btnLogout').onclick=()=>{try{sessionStorage.removeItem('steg_user');localStorage.removeItem('steg_token');localStorage.removeItem('steg_user')}catch(_){}window.location.href='index.html'};
+document.getElementById('btnLogout').onclick=()=>{try{sessionStorage.removeItem('steg_user');localStorage.removeItem('steg_token');localStorage.removeItem('steg_user')}catch(_){}window.location.href='trang-chu.html'};
 
 /* Thông báo thật từ API (backend lọc sẵn: PH chỉ thấy THONG_BAO) — lỗi → giữ 3 mục tĩnh */
 (async function loadAnnouncements(){
