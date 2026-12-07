@@ -302,7 +302,8 @@ async function fireSos3s(){
       SCHOOL=await r.json();
     }
     const secret=(($('#secretCode')&&$('#secretCode').value.trim())||DEMO_SECRET);
-    const {keyBits,challenge}=await deriveFromSecret(secret,SCHOOL.kdf_salt);
+    const keyBits=await deriveKeyBits(secret,SCHOOL.kdf_salt);
+    const challenge=await sha256Hex(keyBits);
     const payload={
       v:2,
       messages:[`[SOS 3 GIÂY — BÁO ĐỘNG PCCC KHẨN CẤP] Vị trí: ${G.sosZone} · Tình huống: ${G.sosType}`],
@@ -314,7 +315,7 @@ async function fireSos3s(){
     const cipher=await encryptBytes(keyBits,te.encode(JSON.stringify(payload)));
     const container=wrapContainer(cipher);
     const imgData=buildCoverImageData();
-    lsbEmbed(imgData.data,container);
+    embedIntoImageData(imgData,container);
     const cv=document.createElement('canvas');cv.width=imgData.width;cv.height=imgData.height;
     cv.getContext('2d').putImageData(imgData,0,0);
     const dataUrl=cv.toDataURL('image/png');
@@ -340,7 +341,8 @@ async function fireSos3s(){
     if(fr){
       parent.postMessage({type:'steg:quit'},'*');
     }else{
-      renderDecoy();
+      window.location.hash='#cover';
+      renderCover();
       if(window.StegToast)StegToast.show('Đã gửi tín hiệu PCCC tới BGH & Giám thị trực ban và bật ngụy trang bài tập Toán.', 'ok', 3500);
     }
   }catch(e){
