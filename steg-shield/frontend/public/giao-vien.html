@@ -3,6 +3,9 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#2b50c8">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="assets/shield-icon.svg" type="image/svg+xml">
 <title>Bảng Quản Trị STEG-SHIELD 3.0 — THPT Dương Văn Thị</title>
 <style>
 :root{--bg:#f3f5fa;--card:#fff;--ink:#101828;--mut:#5b6b85;--line:#e1e6f0;--brand:#2b50c8;--soft:#e8eeff;--ok:#0b8f6a;--bad:#c62828;--warn:#f59e0b;--r:12px;--rl:18px}
@@ -90,6 +93,7 @@ h2{font-size:16px;margin:0 0 10px}
    <div style="margin-left:auto;display:flex;gap:8px;align-items:center;flex-wrap:wrap">
     <span id="sessionChip" class="tag warn" title="Khóa mở phiên chỉ lưu trong RAM trình duyệt, tự xóa sau 15 phút không thao tác">🔒 Phiên khóa</span>
     <button id="btnLockNow" class="btn ghost" style="display:none;padding:5px 10px;font-size:12px" onclick="lockSessionNow(true)">🔒 Khóa ngay</button>
+    <button id="btnPwaInstall" class="btn ghost" style="padding:5px 10px;font-size:12px" onclick="installStaffPwa()" title="Thêm biểu tượng STEG-SHIELD ra màn hình chính điện thoại (không cần App Store/CH Play)">📲 Cài app PCCC (1 chạm)</button>
     <span id="slaChip" class="sla" style="display:none"></span>
     <button id="btnLogout" class="btn bad" style="padding:6px 14px;font-size:12px">Đăng xuất</button>
    </div>
@@ -521,7 +525,39 @@ function render() {
    </div>
   </div>
 
-  <!-- THÔNG TIN BÁO CÁO NGHIỆP VỤ -->
+  <!-- NHÁNH 1: CHUÔNG BÁO CHÁY PCCC ĐA ĐIỂM (TÁCH BIỆT VỚI KÉT SẮT BẰNG CHỨNG GỐC) -->
+  ${(d.level >= 3 || d.emergency) && !isDoet ? `
+  <div class="card" style="border:2px solid var(--bad);background:color-mix(in srgb,var(--bad) 5%,var(--card))">
+   <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:10px">
+    <div>
+     <b style="color:var(--bad);font-size:15px">🚨 NHÁNH 1 — CHUÔNG BÁO CHÁY PCCC ĐA ĐIỂM (&lt; 5 GIÂY · CHƯA CẦN GIẢI MÃ)</b>
+     <div class="mut" style="font-size:12.5px">Bắn đồng loạt tới 3 đầu mối qua PWA Web Push + SMS + Email — chỉ hiện <b>Mức độ + Khu vực</b> để chạy xuống hiện trường dập tắt ngay:</div>
+    </div>
+    <button type="button" class="btn ok" style="font-size:12.5px;padding:8px 14px" onclick="routeReport('${esc(d.id)}', 'ON_SCENE')">
+     🏃 Đã tiếp nhận &amp; Đang tới hiện trường
+    </button>
+   </div>
+   <div class="grid3" style="font-size:12.5px">
+    <div style="background:var(--card);border:1px solid var(--line);border-radius:10px;padding:10px 12px">
+     <b style="color:var(--brand)">1. Ban Giám hiệu (Cấp 1)</b><br>
+     <span class="mut">Hiệu trưởng + PHT phụ trách</span><br>
+     <span class="tag ok" style="margin-top:6px">● Đã báo · Giữ khóa gốc</span>
+    </div>
+    <div style="background:var(--card);border:1px solid var(--line);border-radius:10px;padding:10px 12px">
+     <b style="color:var(--bad)">2. QLHS / Giám thị trực (Cấp 2)</b><br>
+     <span class="mut">Tọa độ: <b>${esc(d.sanitized.loc)}</b></span><br>
+     <span class="tag bad" style="margin-top:6px">● Chạy xuống hiện trường (mù nội dung)</span>
+    </div>
+    <div style="background:var(--card);border:1px solid var(--line);border-radius:10px;padding:10px 12px">
+     <b style="color:var(--ok)">3. Tổ Tư vấn Tâm lý (Cấp 3)</b><br>
+     <span class="mut">Chuyên viên tâm lý học đường</span><br>
+     <span class="tag" style="margin-top:6px">● Sẵn sàng hỗ trợ tâm lý</span>
+    </div>
+   </div>
+  </div>
+  ` : ''}
+
+  <!-- NHÁNH 2: KÉT SẮT BẰNG CHỨNG GỐC & BÁO CÁO NGHIỆP VỤ -->
   <div class="card" style="border-left:5px solid ${isDoet ? 'var(--warn)' : 'var(--brand)'}">
    <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:14px;flex-wrap:wrap;gap:8px">
     <h2 style="margin:0">Thông Tin Xác Minh & Báo Cáo Nghiệp Vụ</h2>
@@ -627,6 +663,25 @@ function render() {
     </div>
    </div>
   </div>
+
+  <!-- MA TRẬN PHÂN QUYỀN 3 CẤP (BGH LÀM TRUNG TÂM PHÂN LUỒNG) -->
+  ${!isDoet ? `
+  <div class="card" style="border-left:4px solid var(--ok)">
+   <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:6px">
+    <h2 style="margin:0">🔀 Phân Luồng Xử Lý 3 Cấp (Ban Giám hiệu cấp quyền)</h2>
+    <span class="tag ok">Đúng người · Đúng chức năng</span>
+   </div>
+   <p class="mut" style="font-size:13px;margin:0 0 12px">BGH giữ khóa giải mã gốc (Cấp 1) và phân luồng chuyên môn có giới hạn quyền xem cho 2 bộ phận (mọi thao tác ghi Audit Trail bất biến):</p>
+   <div class="grid2">
+    <button type="button" class="btn ghost" style="justify-content:center;padding:11px 14px" onclick="routeReport('${esc(d.id)}', 'QLHS')">
+     ⚖️ Phân luồng Cấp 2 → Quản lý Học sinh (QLHS / Giám thị)
+    </button>
+    <button type="button" class="btn ghost" style="justify-content:center;padding:11px 14px;color:var(--ok);border-color:var(--ok)" onclick="routeReport('${esc(d.id)}', 'TTL')">
+     🧠 Phân luồng Cấp 3 → Tổ Tư vấn Tâm lý Học đường
+    </button>
+   </div>
+  </div>
+  ` : ''}
 
   <!-- MỨC PHƠI NHIỄM BẰNG CHỨNG (0–3) — ĐỔI TÊN TRÁNH NHẦM CẤP ĐỘ VỤ VIỆC (1–4) -->
   <div class="card">
@@ -945,6 +1000,62 @@ function toggleLock(val) {
    DATA[curId].decodedImages = [];
  }
  render();
+}
+
+async function routeReport(reportId, target) {
+  if (!token) { StegToast.show('Cần đăng nhập cán bộ trước.', 'warn'); return; }
+  const labels = {
+    ON_SCENE: 'Đã tiếp nhận & Đang tới hiện trường (tự dừng cảnh báo chậm SLA)',
+    QLHS: 'Quản lý Học sinh (QLHS) / Giám thị trực ban (Cấp 2 — xác minh thực địa & kỷ luật)',
+    TTL: 'Tổ Tư vấn Tâm lý Học đường (Cấp 3 — hỗ trợ tâm lý bảo mật riêng)'
+  };
+  try {
+    const res = await fetch(`${API_URL}/api/reports/${encodeURIComponent(reportId)}/route`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${token}` },
+      body: JSON.stringify({ target })
+    });
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) throw new Error(data.detail || `HTTP ${res.status}`);
+    statusStore[reportId] = target === 'ON_SCENE' ? 'monitoring' : 'dispatched';
+    await loadAuditLogsFromAPI();
+    render();
+    updateSlaChip();
+    StegToast.show(`✅ Đã chuyển: ${data.target_label || labels[target]}.`, 'ok', 4800);
+  } catch (err) {
+    StegToast.show('Không phân luồng được (' + (err.message || err) + ').', 'err');
+  }
+}
+
+// ===== PWA 1 CHẠM CHO THẦY CÔ (KHÔNG CẦN APP STORE / CH PLAY) =====
+let deferredPwaPrompt = null;
+window.addEventListener('beforeinstallprompt', (e) => {
+  e.preventDefault();
+  deferredPwaPrompt = e;
+});
+if ('serviceWorker' in navigator) {
+  navigator.serviceWorker.register('sw.js').catch(() => {});
+}
+async function installStaffPwa() {
+  if (deferredPwaPrompt) {
+    deferredPwaPrompt.prompt();
+    const choice = await deferredPwaPrompt.userChoice;
+    deferredPwaPrompt = null;
+    if (choice && choice.outcome === 'accepted') {
+      StegToast.show('Đã cài STEG-SHIELD ra màn hình chính điện thoại!', 'ok');
+    }
+    return;
+  }
+  if ('Notification' in window && Notification.permission === 'default') {
+    try { await Notification.requestPermission(); } catch (_) {}
+  }
+  StegModal.alert(
+    'QUY TRÌNH CÀI APP PCCC 1 CHẠM (15 GIÂY — KHÔNG CẦN APP STORE/CH PLAY):\n\n' +
+    '• Trên iPhone (Safari): bấm nút Chia sẻ (□↑) → chọn "Thêm vào MH chính" (Add to Home Screen).\n' +
+    '• Trên Android (Chrome): bấm menu (⋮) → chọn "Cài đặt ứng dụng / Thêm vào màn hình chính".\n\n' +
+    'Biểu tượng chiếc khiên STEG-SHIELD sẽ xuất hiện như app thật và nhận chuông báo động PCCC (Web Push + SMS + Email) dưới 5 giây.',
+    { title: '📲 Cài Đặt Ứng Dụng Cán Bộ (PWA 1 Chạm)' }
+  );
 }
 
 async function setExp(l) {

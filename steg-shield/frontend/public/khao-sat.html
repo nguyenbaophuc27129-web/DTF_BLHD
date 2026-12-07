@@ -59,8 +59,10 @@ const SV=['Hơi khó chịu','Ảnh hưởng đến em','Em thấy sợ','Có th
 const SCHOOL_SLUG='thpt-duong-van-thi';
 const DEMO_SECRET='MA-BAO-MAT-2026';
 
+const SOS_ZONES=['Nhà vệ sinh khu B','Cầu thang lầu 3','Hành lang dãy B','Sân sau / Cổng phụ','Căng-tin','Trong lớp học'];
+const SOS_TYPES=['Sắp đánh nhau / Bị vây','Bị đe dọa trực tiếp','Tâm lý khẩn cấp / Nguy cơ tự hại'];
 const fr=window.top!==window;
-let G={cls:'',sig:new Set(),who:'SELF',loc:'',sev:2,danger:false,text:'',files:[],rcpt:'both',coverMode:'template',coverFile:null,code:''};
+let G={mode:'detail',sosZone:'Nhà vệ sinh khu B',sosType:'Sắp đánh nhau / Bị vây',cls:'',sig:new Set(),who:'SELF',loc:'',sev:2,danger:false,text:'',files:[],rcpt:'both',coverMode:'template',coverFile:null,code:''};
 const API_URL=(location.hostname==='localhost'||location.hostname==='127.0.0.1')?'http://127.0.0.1:8000':'https://steg-shield-api.onrender.com';
 
 /* ===================== CRYPTO (khớp frontend/lib/crypto.ts) ===================== */
@@ -164,10 +166,40 @@ function renderGate(){
       <div><b>Chế độ Vô hình đã kích hoạt:</b> ${isAnonOuter ? 'Hoạt động độc lập không cần đăng nhập tài khoản' : 'Đã ngắt kết nối khỏi tài khoản học tập'} — <b>Không lưu User ID, không lưu IP.</b></div>
     </div>` : ''}
     <div class="hd" style="${fr ? 'justify-content:flex-end;margin-bottom:6px' : ''}">
-      ${!fr ? '<div><h1>Nộp bài tập: Cấp số cộng</h1><p class="mut">Toán 11, Chương 3 &middot; Hạn nộp hôm nay, 23:59</p></div>' : ''}
+      ${!fr ? '<div><h1>Nộp bài tập: Cấp số cộng</h1><p class="mut">Không cần cài đặt ứng dụng &middot; Hỗ trợ ngụy trang tại lớp hoặc gửi bảo mật từ nhà</p></div>' : ''}
       <button class="x" id="btnQuit">Đóng</button>
     </div>
+    ${fr ? '<p class="mut" style="margin:0 0 10px;font-size:12.5px">Không cần cài đặt ứng dụng &middot; Hỗ trợ ngụy trang tại lớp hoặc gửi bảo mật từ nhà</p>' : ''}
 
+    <!-- CHỌN NHANH 2 CHẾ ĐỘ: SOS 3 GIÂY (PCCC) HOẶC BÁO CÁO CHI TIẾT -->
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:14px">
+      <button type="button" class="o" id="tabSosMode" aria-pressed="${G.mode==='sos'}" style="${G.mode==='sos'?'background:#dc2626;color:#fff;border-color:#dc2626;font-weight:700':'border:1.5px solid #fca5a5;color:#b91c1c;background:#fef2f2;font-weight:700'}">🚨 BÁO ĐỘNG KHẨN (SOS 3 GIÂY)</button>
+      <button type="button" class="o" id="tabDetailMode" aria-pressed="${G.mode==='detail'}">📝 Báo cáo chi tiết (Có bằng chứng)</button>
+    </div>
+
+    ${G.mode==='sos' ? `
+    <div class="card" style="border:2px solid #dc2626;background:#fff5f5">
+      <div class="qn" style="border-bottom-color:#fecaca">
+        <b style="color:#b91c1c;font-size:16px">🚨 BÁO ĐỘNG KHẨN CẤP 1 CHẠM — KHÔNG CẦN GÕ CHỮ (~5 GIÂY)</b>
+        <p class="note" style="color:#7f1d1d">Dành khi sắp xảy ra xô xát hoặc bạn chứng kiến đứng gần đó. Bấm xong màn hình <b>tự lập tức chuyển về đề kiểm tra Toán 15 phút (Panic Mode &lt; 0,1s)</b> và bắn chuông báo cháy PCCC đồng loạt tới BGH &amp; Giám thị trực ban.</p>
+      </div>
+      <div class="qn" style="border-bottom-color:#fecaca">
+        <b><span>Chạm 1.</span>Chọn vị trí đang xảy ra sự việc</b>
+        <div class="chips" id="chipsSosZone" style="margin-top:10px">
+          ${SOS_ZONES.map(z=>`<button type="button" class="o" data-sz="${esc(z)}" aria-pressed="${G.sosZone===z}" style="padding:11px 14px;font-weight:600">${esc(z)}</button>`).join('')}
+        </div>
+        <label class="lb" style="margin-top:12px">Tình huống (tùy chọn)</label>
+        <div class="chips" id="chipsSosType">
+          ${SOS_TYPES.map(t=>`<button type="button" class="o" data-st="${esc(t)}" aria-pressed="${G.sosType===t}">${esc(t)}</button>`).join('')}
+        </div>
+      </div>
+      <div class="qn">
+        <p class="err" id="sosErr" role="alert"></p>
+        <button type="button" class="btn" id="btnFireSos" style="width:100%;background:#dc2626;font-size:15px;padding:14px 18px">🚨 CHẠM 2: PHÁT BÁO ĐỘNG PCCC NGAY (TỰ BẬT PANIC MODE)</button>
+        <div class="steps" id="sosSteps" role="status"></div>
+      </div>
+    </div>
+    ` : `
     <div class="card">
       <!-- MÃ BẢO MẬT TRƯỜNG (khóa giải mã — chỉ em biết) -->
       <div class="qn">
@@ -253,13 +285,95 @@ function renderGate(){
         <div class="steps" id="steps" role="status"></div>
       </div>
     </div>
+    `}
   `;
 
   bindGateEvents();
 }
 
+async function fireSos3s(){
+  const btn=$('#btnFireSos'), st=$('#sosSteps'), err=$('#sosErr');
+  err.textContent='';
+  btn.disabled=true; btn.textContent='🚨 Đang phát tín hiệu báo cháy PCCC…';
+  try{
+    if(!SCHOOL){
+      const r=await fetch(`${API_URL}/api/v1/schools/${SCHOOL_SLUG}/public`);
+      if(!r.ok)throw new Error('Chưa kết nối được máy chủ trường.');
+      SCHOOL=await r.json();
+    }
+    const secret=(($('#secretCode')&&$('#secretCode').value.trim())||DEMO_SECRET);
+    const {keyBits,challenge}=await deriveFromSecret(secret,SCHOOL.kdf_salt);
+    const payload={
+      v:2,
+      messages:[`[SOS 3 GIÂY — BÁO ĐỘNG PCCC KHẨN CẤP] Vị trí: ${G.sosZone} · Tình huống: ${G.sosType}`],
+      images:[],
+      description:`SOS 3 GIÂY | Vị trí: ${G.sosZone} | Tình huống: ${G.sosType} | Khẩn cấp: có`,
+      submitted_at:new Date().toISOString(),
+      pre_triage:{level:4,confidence:0.99,keywords:['sos_3s',G.sosType]}
+    };
+    const cipher=await encryptBytes(keyBits,te.encode(JSON.stringify(payload)));
+    const container=wrapContainer(cipher);
+    const imgData=buildCoverImageData();
+    lsbEmbed(imgData.data,container);
+    const cv=document.createElement('canvas');cv.width=imgData.width;cv.height=imgData.height;
+    cv.getContext('2d').putImageData(imgData,0,0);
+    const dataUrl=cv.toDataURL('image/png');
+    const imageSha=await sha256Hex(dataUrlToBytes(dataUrl));
+    if(st)st.textContent='Đang bắn tín hiệu PCCC tới BGH & Giám thị trực ban…';
+    const res=await fetch(`${API_URL}/api/reports/submit`,{
+      method:'POST',headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({
+        school_id:SCHOOL.slug,
+        target_class:'KHẨN-CẤP',
+        severity_level:4,
+        reporter_type:'SELF',
+        signals:['hit','sos_3s'],
+        stego_image:dataUrl,
+        image_sha256:imageSha,
+        challenge,
+        emergency:true,
+        location:G.sosZone
+      })
+    });
+    if(!res.ok)throw new Error('Server từ chối ('+res.status+').');
+    /* Tự động bật Panic Mode < 0,1s: ngụy trang thành bài kiểm tra Toán 15 phút ngay lập tức */
+    if(fr){
+      parent.postMessage({type:'steg:quit'},'*');
+    }else{
+      renderDecoy();
+      if(window.StegToast)StegToast.show('Đã gửi tín hiệu PCCC tới BGH & Giám thị trực ban và bật ngụy trang bài tập Toán.', 'ok', 3500);
+    }
+  }catch(e){
+    err.textContent=(e&&e.message)||'Không gửi được tín hiệu SOS — thử lại ngay.';
+    btn.disabled=false; btn.textContent='🚨 CHẠM 2: PHÁT BÁO ĐỘNG PCCC NGAY (TỰ BẬT PANIC MODE)';
+    if(st)st.textContent='';
+  }
+}
+
 function bindGateEvents(){
   $('#btnQuit').onclick = quit;
+  const tabSos=$('#tabSosMode'), tabDet=$('#tabDetailMode');
+  if(tabSos) tabSos.onclick=()=>{G.mode='sos';renderGate()};
+  if(tabDet) tabDet.onclick=()=>{G.mode='detail';renderGate()};
+  if(G.mode==='sos'){
+    document.querySelectorAll('#chipsSosZone button').forEach(b=>{
+      b.onclick=()=>{
+        G.sosZone=b.dataset.sz;
+        document.querySelectorAll('#chipsSosZone button').forEach(x=>x.setAttribute('aria-pressed','false'));
+        b.setAttribute('aria-pressed','true');
+      };
+    });
+    document.querySelectorAll('#chipsSosType button').forEach(b=>{
+      b.onclick=()=>{
+        G.sosType=b.dataset.st;
+        document.querySelectorAll('#chipsSosType button').forEach(x=>x.setAttribute('aria-pressed','false'));
+        b.setAttribute('aria-pressed','true');
+      };
+    });
+    const bf=$('#btnFireSos');
+    if(bf) bf.onclick=fireSos3s;
+    return;
+  }
 
   document.querySelectorAll('#chipsSig button').forEach(btn => {
     btn.onclick = () => {

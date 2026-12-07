@@ -45,7 +45,7 @@
 
 | Chỉ số | Giá trị chuẩn | Ghi chú |
 |---|---|---|
-| Backend pytest | **91/91** (73 cũ + 11 `test_doet_channel` + 7 `test_legacy_submit_hardening`) | ngày 07/12/2026 |
+| Backend pytest | **93/93** (73 cũ + 12 `test_doet_channel` + 8 `test_legacy_submit_hardening`) | ngày 07/12/2026 |
 | Frontend vitest | **43/43** (40 cũ + 3 `doetCrypto.test.ts`) | ngày 07/12/2026 |
 | TypeScript / Next static build | `next build` (STATIC_EXPORT=1) **15/15 route**, 0 lỗi | ngày 07/12/2026 |
 

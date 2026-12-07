@@ -496,6 +496,9 @@ class ReportSubmitPayload(BaseModel):
     # Cờ KHẨN CẤP học sinh bấm — boolean định tuyến điều phối L4 tức thời,
     # KHÔNG phải nội dung → zero-knowledge giữ nguyên
     emergency: bool = False
+    # Khu vực xảy ra (chỉ dùng cho Báo cháy PCCC / SOS 3s — VD "Nhà vệ sinh khu B",
+    # KHÔNG chứa bất kỳ định danh học sinh nào)
+    location: Optional[str] = None
     image_sha256: Optional[str] = None
 
 
@@ -581,16 +584,24 @@ async def submit_report_api(
     if payload.emergency:
         sla_due_at = datetime.utcnow() + timedelta(hours=2)
 
+    clean_loc = (payload.location or "").strip()[:120]
+    sanitized_loc = clean_loc or ai_result["location"]
+    sanitized_sum = (
+        f"🚨 BÁO ĐỘNG KHẨN CẤP PCCC (SOS 3 GIÂY) — KHU VỰC: {clean_loc.upper()}"
+        if (payload.emergency and clean_loc)
+        else ai_result["summary"]
+    )
+
     created_report = db_service.create_report({
         "id": report_id,
         "school_id": school_id,
         "target_class": payload.target_class,
-        "severity_level": ai_result["severity_level"],
+        "severity_level": 4 if payload.emergency else ai_result["severity_level"],
         "stego_image_path": storage_path,
         "report_hash": actual_hash,
         "encrypted_payload": payload.encrypted_payload or f"[ENCRYPTED_ZK_{report_id}]",
-        "sanitized_summary": ai_result["summary"],
-        "sanitized_location": ai_result["location"],
+        "sanitized_summary": sanitized_sum,
+        "sanitized_location": sanitized_loc,
         "sanitized_time": ai_result["time"],
         "sanitized_behavior": ai_result["behavior"],
         "sanitized_target": ai_result["target"],
@@ -796,6 +807,88 @@ async def update_report_status_api(
         "report_id": report_id
     })
     return {"ok": True, "report": updated}
+
+
+class ReportRoutePayload(BaseModel):
+    target: str  # "ON_SCENE" | "TTL" | "QLHS"
+    note: Optional[str] = None
+
+
+@app.post("/api/reports/{report_id}/route")
+async def route_report_api(
+    report_id: str,
+    payload: ReportRoutePayload,
+    user: dict = Depends(get_current_user),
+):
+    """Phân luồng xử lý 3 cấp (BGH làm trung tâm) & Xác nhận tới hiện trường PCCC:
+    - ON_SCENE: Đã tiếp nhận & Đang tới hiện trường (tự dừng đồng hồ cảnh báo chậm).
+    - TTL: BGH phân luồng ca tâm lý sang Tổ Tư vấn Tâm lý (Cấp 3 — quyền xem giới hạn).
+    - QLHS: BGH phân luồng xác minh kỷ luật sang Quản lý Học sinh / Giám thị (Cấp 2)."""
+    target = (payload.target or "").strip().upper()
+    if target not in ("ON_SCENE", "TTL", "QLHS"):
+        raise HTTPException(status_code=400, detail="target chỉ nhận ON_SCENE, TTL hoặc QLHS.")
+
+    report = db_service.get_report(report_id)
+    if not report:
+        raise HTTPException(status_code=404, detail="Không tìm thấy báo cáo.")
+
+    role = (user.get("role") or "").upper()
+    if target in ("TTL", "QLHS") and role not in ("BGH", "SUPER_ADMIN", "ADMIN"):
+        raise HTTPException(status_code=403, detail="Chỉ Ban Giám hiệu mới có thẩm quyền phân luồng xử lý 3 cấp.")
+
+    school_id = report["school_id"]
+    note = (payload.note or "").strip()
+    notified = []
+
+    if target == "ON_SCENE":
+        db_service.update_report(report_id, {"status": "MONITORING"})
+        action_text = f"PCCC Hiện trường: {user.get('full_name') or user['email']} xác nhận ĐÃ TIẾP NHẬN & ĐANG TỚI HIỆN TRƯỜNG ({report_id})"
+        target_label = "Đội Phản ứng nhanh & BGH (Đã tiếp nhận hiện trường)"
+    elif target == "TTL":
+        db_service.update_report(report_id, {"status": "DISPATCHED"})
+        ttl_users = db_service.get_users_by_roles(school_id, ["TTL"])
+        for u in ttl_users:
+            db_service.create_notification(
+                user_id=u["id"],
+                report_id=report_id,
+                type_="route_ttl",
+                title=f"[Phân luồng Cấp 3 — Tâm lý] Hồ sơ {report_id}",
+                content=note or "Ban Giám hiệu phân luồng ca hỗ trợ tâm lý học đường (không gian bảo mật riêng).",
+            )
+            notified.append(u["email"])
+        action_text = f"BGH phân luồng Cấp 3 hồ sơ {report_id} → Tổ Tư vấn Tâm lý ({len(notified)} đầu mối)"
+        target_label = "Tổ Tư vấn Tâm lý Học đường (Cấp 3)"
+    else:
+        db_service.update_report(report_id, {"status": "DISPATCHED"})
+        qlhs_users = db_service.get_users_by_roles(school_id, ["GVCN", "GV"])
+        for u in qlhs_users:
+            db_service.create_notification(
+                user_id=u["id"],
+                report_id=report_id,
+                type_="route_qlhs",
+                title=f"[Phân luồng Cấp 2 — QLHS/Giám thị] Hồ sơ {report_id}",
+                content=note or "Ban Giám hiệu phân luồng xác minh hiện trường & kỷ luật đúng người tấn công (quyền xem giới hạn theo Mức phơi nhiễm).",
+            )
+            notified.append(u["email"])
+        action_text = f"BGH phân luồng Cấp 2 hồ sơ {report_id} → Quản lý Học sinh / Giám thị ({len(notified)} đầu mối)"
+        target_label = "Quản lý Học sinh / Giám thị trực ban (Cấp 2)"
+
+    db_service.create_audit_log({
+        "school_id": school_id,
+        "user_id": user["id"],
+        "user_email": user["email"],
+        "user_role": user["role"],
+        "action": action_text,
+        "report_id": report_id,
+        "details": note or target_label,
+    })
+    return {
+        "ok": True,
+        "report_id": report_id,
+        "target": target,
+        "target_label": target_label,
+        "notified": notified,
+    }
 
 
 # ===== AUDIT LOGS ENDPOINTS (MODULE 4) =====

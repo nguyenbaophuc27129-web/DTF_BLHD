@@ -1,0 +1,19 @@
+{
+  "name": "STEG-SHIELD Cán Bộ — THPT Dương Văn Thị",
+  "short_name": "STEG-SHIELD",
+  "description": "Ứng dụng PWA nhận chuông báo động PCCC đa điểm & quản trị an toàn học đường STEG-SHIELD 3.0",
+  "start_url": "/giao-vien.html",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#0f172a",
+  "theme_color": "#2b50c8",
+  "orientation": "portrait-primary",
+  "icons": [
+    {
+      "src": "/assets/shield-icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}

@@ -109,3 +109,25 @@ def test_legacy_submit_drops_evidence_text_plaintext(client, fake_db):
     rpt = fake_db.reports[rid]
     assert secret_plain not in (rpt.get("sanitized_summary") or "")
     assert secret_plain not in str(rpt)
+
+
+def test_sos_3s_location_and_bgh_three_tier_routing(client, fake_db):
+    r = client.post(
+        "/api/reports/submit",
+        json=_legacy_body(severity_level=4, emergency=True, location="Nhà vệ sinh khu B"),
+    )
+    assert r.status_code == 200, r.text
+    rid = r.json()["id"]
+    assert "NHÀ VỆ SINH KHU B" in fake_db.reports[rid]["sanitized_summary"]
+    assert fake_db.reports[rid]["sanitized_location"] == "Nhà vệ sinh khu B"
+
+    # BGH đăng nhập → phân luồng 3 cấp (ON_SCENE, QLHS, TTL)
+    bgh = client.post(
+        "/api/auth/login",
+        json={"username": "bgh@test.vn", "password": "matkhau-dung"},
+    ).json()["access_token"]
+    h = {"Authorization": f"Bearer {bgh}"}
+    for target in ("ON_SCENE", "QLHS", "TTL"):
+        rr = client.post(f"/api/reports/{rid}/route", headers=h, json={"target": target})
+        assert rr.status_code == 200, rr.text
+        assert rr.json()["target"] == target
