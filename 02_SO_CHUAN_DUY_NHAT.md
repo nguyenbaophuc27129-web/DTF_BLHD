@@ -36,21 +36,24 @@
 | Giấu tin | LSB kênh RGB, MSB-first, container `SGSH` (magic 4B + độ dài 4B + cipher) | `frontend/lib/stego.ts` |
 | Dung lượng chứa tối đa 1 ảnh 640×480 | 115.192 byte (~112,5 KB ciphertext) | check_widget_zk.py: `cap = (640*480*3)//8 - 8` |
 | Bằng chứng toàn vẹn | SHA-256 của PNG + trang công khai `/verify/{sha256}` (chỉ metadata, rate 20/phút) | `backend/app/main.py`, `frontend/app/verify/page.tsx` |
-| Chuỗi kiểm định | check_widget_zk.py **10/10 PASS** + check_teacher_decode.py **11/11 PASS** (17/11) | `BAO_CAO_KIEM_DINH_17_11.md` |
+| Chuỗi kiểm định | check_widget_zk.py **10/10 PASS** + check_teacher_decode.py **11/11 PASS** + check_doet_channel.py **10/10 PASS** (07/12/2026) | `backend/scripts/check_*.py`, `BAO_CAO_KIEM_DINH_17_11.md` |
+| Kênh vượt cấp Sở GD&ĐT (LIVE 07/12) | Hybrid **RSA-2048-OAEP(SHA-256) + AES-256-GCM** khóa ngẫu nhiên mỗi báo cáo; trường bị chặn `403`, ép `target_class="VUOT-CAP"`, chỉ Thanh tra Sở giải mã bằng khóa riêng `.pem` thuần RAM | `backend/app/main.py` (`/api/v1/doet/*`), `frontend/lib/doetCrypto.ts`, `tests/test_doet_channel.py` |
+| Chống spam & cờ khẩn cấp (07/12) | Rate-limit 2 lớp **10/phút/IP + 30/ngày/IP** (`daily_limiter`) + bắt buộc `challenge` (bcrypt) trên cả legacy & v1; cờ boolean `emergency` định tuyến L4 + SLA 2h không phá Zero-Knowledge | `backend/app/services/ratelimit.py`, `tests/test_legacy_submit_hardening.py` |
+| Phiên mở khóa BGH thuần RAM (07/12) | Modal 2 lớp lưu thuần RAM **15 phút idle** (tự khóa + nút "Khóa ngay"); mỗi hồ sơ mở vẫn ghi Audit Trail riêng; xóa rò `private_key` khỏi `decrypt-request` | `frontend/public/giao-vien.html`, `backend/app/main.py` |
 
 ### 1.3 Chất lượng phần mềm
 
 | Chỉ số | Giá trị chuẩn | Ghi chú |
 |---|---|---|
-| Backend pytest | **59/59** (47 cũ + 12 test_posts) | ngày 21/11 |
-| Frontend vitest | **40/40** | ngày 21/11 |
-| TypeScript | `tsc` 0 lỗi | ngày 21/11 |
+| Backend pytest | **91/91** (73 cũ + 11 `test_doet_channel` + 7 `test_legacy_submit_hardening`) | ngày 07/12/2026 |
+| Frontend vitest | **43/43** (40 cũ + 3 `doetCrypto.test.ts`) | ngày 07/12/2026 |
+| TypeScript / Next static build | `next build` (STATIC_EXPORT=1) **15/15 route**, 0 lỗi | ngày 07/12/2026 |
 
 ### 1.4 Vận hành
 
 | Chỉ số | Giá trị chuẩn | Bằng chứng |
 |---|---|---|
-| SLA xử lý | L1 24h · L2 48h · L3 48h · L4 24h | `frontend/lib/sla.ts` |
+| SLA xử lý (ma trận góp ý 03/12) | L1 24h · L2 12h · L3 2h · L4 2h — L4 điều phối tức thời < 15s (thực tế < 5s) | `frontend/lib/sla.ts` + `backend/app/main.py` `SLA_XU_LY_GIO` |
 | Điều phối khẩn cấp L3/L4 | email BGH **< 60 giây** (thiết kế + demo); SMS eSMS.vn qua `SMS_SANDBOX=1` không tốn phí | `backend/app/services/notifier.py` |
 | Vòng đời dữ liệu | tự hủy 90 ngày sau hồ sơ Resolved (thiết kế NĐ 13/2023) | `QUY_TRINH_5_BUOC_VA_VONG_DOI_DL.md` |
 | Panic mode | giữ **3 ngón 800ms** hoặc Ctrl+Shift+X → đổi màn hình < 0,1s | `frontend/components/panic/PanicProvider.tsx` (touches.length === 3) |
@@ -130,7 +133,7 @@ Cùng **1 tập test 166 câu** (đúng tập run 3):
 | Số sai đã xuất hiện | Sai ở đâu | Số đúng |
 |---|---|---|
 | "PhoBERT v4, Macro F1 = 0.812" | `QUY_TRINH_5_BUOC_VA_VONG_DOI_DL.md` (đã sửa 29/11) | PhoBERT-base fine-tuned, F1 0.7453 |
-| "SLA đếm ngược (4h → 48h)" | file trên (đã sửa) | L1 24h · L2 48h · L3 48h · L4 24h |
+| "SLA đếm ngược (4h → 48h)" | file trên (đã sửa) | L1 24h · L2 12h · L3 2h · L4 2h (ma trận 03/12 — L4 điều phối < 15s) |
 | "47/47 Pytest" | `CHIENTHUAT_TOP30_QUOCTE_4TANG.md`, `CHUAN_DAU_RA_SAN_PHAM_DFL2026.md` (đã sửa) | **59/59** |
 | "84% học sinh không dám lên tiếng", "92%" | `CHUAN_DAU_RA_SAN_PHAM_DFL2026.md`, `QUY_TRINH_5_BUOC...` (đã sửa) | dùng bảng 1.5 có nguồn |
 | CM `[38,8,4,0,0...]`, F1 lớp `[76.8,77.8,...]` | script biểu đồ cũ (đã sửa 21/11) | `[38,2,6,2,2...]`, `[73.79,...]` |

@@ -68,6 +68,12 @@ export default function AdminDashboardPage() {
   const [secondaryPassword, setSecondaryPassword] = useState('')
   const [decryptError, setDecryptError] = useState('')
   const [unlockedPayloads, setUnlockedPayloads] = useState<Record<string, string>>({})
+  const [toast, setToast] = useState<{ msg: string; kind: 'ok' | 'bad' } | null>(null)
+
+  const showToast = (msg: string, kind: 'ok' | 'bad' = 'ok') => {
+    setToast({ msg, kind })
+    setTimeout(() => setToast(prev => (prev?.msg === msg ? null : prev)), 5000)
+  }
 
   // Verify auth on mount
   useEffect(() => {
@@ -167,7 +173,7 @@ export default function AdminDashboardPage() {
         body: JSON.stringify({ role: newRole, assigned_class: newClass })
       })
       if (res.ok) {
-        alert('Đã cập nhật phân quyền cán bộ giáo viên thành công!')
+        showToast('Đã cập nhật phân quyền cán bộ giáo viên thành công!', 'ok')
         fetchDashboardData()
       }
     } catch (e) {
@@ -198,7 +204,7 @@ export default function AdminDashboardPage() {
 
       setUnlockedPayloads(prev => ({
         ...prev,
-        [selectedReportId]: data.encrypted_payload || 'Chứng cứ nguyên bản: [Bản khai gốc được giải mã thành công bằng Private Key RSA-4096]'
+        [selectedReportId]: data.encrypted_payload || 'Chứng cứ giải mã client-side bằng MÃ BẢO MẬT TRƯỜNG (AES-256-GCM ZK)'
       }))
       setShowDecryptModal(false)
       setSecondaryPassword('')
@@ -221,6 +227,24 @@ export default function AdminDashboardPage() {
 
   return (
     <div className="min-h-screen bg-[#f3f5fa] text-[#101828] font-sans flex flex-col">
+      {toast && (
+        <div
+          role="status"
+          className={`fixed top-4 right-4 z-50 max-w-md bg-[#0f172a] text-white border-l-4 ${
+            toast.kind === 'bad' ? 'border-red-500' : 'border-emerald-500'
+          } rounded-xl px-4 py-3 shadow-2xl flex items-start gap-3 text-xs`}
+        >
+          <span className="flex-1 whitespace-pre-line leading-relaxed">{toast.msg}</span>
+          <button
+            type="button"
+            onClick={() => setToast(null)}
+            className="text-slate-400 hover:text-white font-bold"
+            aria-label="Đóng thông báo"
+          >
+            ✕
+          </button>
+        </div>
+      )}
       {/* Top Navbar */}
       <header className="bg-white border-b border-[#e1e6f0] px-6 py-3.5 flex items-center justify-between sticky top-0 z-20 shadow-sm">
         <div className="flex items-center gap-3">
@@ -397,7 +421,7 @@ export default function AdminDashboardPage() {
                             {unlockedPayloads[curReport.id] ? (
                               <span className="text-[11px] font-bold text-emerald-600">🔓 BGH Đã Mở Khóa</span>
                             ) : (
-                              <span className="text-[11px] font-bold text-amber-600">🔒 Khóa RSA-4096 Cấp 2</span>
+                              <span className="text-[11px] font-bold text-amber-600">🔒 Khóa AES-256-GCM ZK</span>
                             )}
                           </div>
 
@@ -413,7 +437,7 @@ export default function AdminDashboardPage() {
                               <div>••••••••••••••••••••••••••••••••••••••••</div>
                               <div>••••••••••••••••••••••••••••••••••••••••</div>
                               <span className="text-[10px] text-[#2b50c8] font-sans block mt-1">
-                                🛡️ Bản mã RSA-4096 lưu trữ an toàn. Giáo viên thường không thể giải mã.
+                                🛡️ Chứng cứ giải mã client-side bằng MÃ BẢO MẬT TRƯỜNG (AES-256-GCM ZK). Giáo viên thường không thể giải mã.
                               </span>
                             </div>
                           )}
@@ -484,7 +508,7 @@ export default function AdminDashboardPage() {
                     {/* Exposure Scale Selection */}
                     <div className="mt-6 pt-5 border-t border-[#e1e6f0]">
                       <h3 className="text-xs font-bold uppercase tracking-wider text-[#5b6b85] mb-2">
-                        Thang Độ Lộ Can Thiệp (Exposure Scale 0–3)
+                        Mức phơi nhiễm bằng chứng (0–3)
                       </h3>
                       <div className="grid grid-cols-2 md:grid-cols-4 gap-2">
                         {EXPOSURE_ITEMS.map(item => (
@@ -530,7 +554,7 @@ export default function AdminDashboardPage() {
 
                       {curReport.severity_level >= 4 && (
                         <button
-                          onClick={() => alert(`BÁO ĐỘNG ĐỎ CẤP 4:\n1. Báo cáo Ban Giám Hiệu THPT Dương Văn Thì\n2. Đội bảo vệ tuần tra kiểm tra nề nếp tư trang cuối buổi học.`)}
+                          onClick={() => showToast('BÁO ĐỘNG ĐỎ CẤP 4:\n1. Báo cáo Ban Giám Hiệu THPT Dương Văn Thì\n2. Đội bảo vệ tuần tra kiểm tra nề nếp tư trang cuối buổi học.', 'bad')}
                           className="px-4 py-2 rounded-xl text-xs font-bold bg-red-600 hover:bg-red-700 text-white shadow"
                         >
                           🚨 Báo Động Đỏ Cấp 4

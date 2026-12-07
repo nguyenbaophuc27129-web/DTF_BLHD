@@ -4,6 +4,9 @@
 *.env
 !.env.example
 
+# Khóa riêng kênh vượt cấp Sở GD&ĐT — chỉ máy Thanh tra Sở giữ, KHÔNG commit
+demo-kit/*.pem
+
 # Python
 __pycache__/
 *.pyc

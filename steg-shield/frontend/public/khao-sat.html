@@ -49,6 +49,7 @@ textarea{min-height:110px;resize:vertical}
 <header class="bar"><span>Bài tập về nhà &rsaquo; <b>Nộp bài: Cấp số cộng</b></span><span class="av" aria-hidden="true">VA</span></header>
 <main class="wrap" id="m"></main>
 
+<script src="assets/ui.js"></script>
 <script>
 const $=s=>document.querySelector(s),esc=s=>s.replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const SG=[['ex','Bị tẩy chay hoặc cô lập'],['gossip','Bị nói xấu hoặc chế giễu'],['fight','Mâu thuẫn, cãi vã'],['net','Chuyện trên mạng (nhóm chat, ảnh, tin nhắn)'],['threat','Bị dọa, tống tiền, dọa tung ảnh'],['hit','Bị đánh hoặc dọa đánh']];
@@ -59,7 +60,7 @@ const SCHOOL_SLUG='thpt-duong-van-thi';
 const DEMO_SECRET='MA-BAO-MAT-2026';
 
 const fr=window.top!==window;
-let G={cls:'',sig:new Set(),who:'SELF',loc:'',sev:2,danger:false,text:'',files:[],rcpt:'both',code:''};
+let G={cls:'',sig:new Set(),who:'SELF',loc:'',sev:2,danger:false,text:'',files:[],rcpt:'both',coverMode:'template',coverFile:null,code:''};
 const API_URL=(location.hostname==='localhost'||location.hostname==='127.0.0.1')?'http://127.0.0.1:8000':'https://steg-shield-api.onrender.com';
 
 /* ===================== CRYPTO (khớp frontend/lib/crypto.ts) ===================== */
@@ -220,11 +221,21 @@ function renderGate(){
         <input id="fileInput" type="file" accept="image/*" multiple>
         <div class="note" id="fileNote">${G.files.length ? G.files.map(f=>'📷 '+esc(f.name)).join(', ') : 'Chọn ảnh đính kèm nếu có'}</div>
 
+        <label class="lb">Ảnh bìa nộp bài (bằng chứng được giấu trong ảnh này)</label>
+        <div class="chips" id="chipsCover">
+          <button type="button" class="o" data-cover="template" aria-pressed="${G.coverMode==='template'}">Ảnh bài tập mẫu</button>
+          <button type="button" class="o" data-cover="photo" aria-pressed="${G.coverMode==='photo'}">Ảnh bài làm thật của em 📷</button>
+        </div>
+        <input id="coverPhoto" type="file" accept="image/*" capture="environment" style="display:none">
+        <div class="note" id="coverNote">Ảnh bài tập mẫu được tạo ngay trên máy em và xáo trộn mỗi lần nộp. Hoặc chọn ảnh bài làm thật — mọi thứ xử lý ngay trên máy, không ai xem được.</div>
+
         <label class="lb">Người nhận thông tin</label>
         <div class="chips" id="chipsRcpt">
           <button type="button" class="o" data-rcpt="both" aria-pressed="${G.rcpt==='both'}">Tổ tư vấn tâm lý và Ban Giám hiệu</button>
           <button type="button" class="o" data-rcpt="tv" aria-pressed="${G.rcpt==='tv'}">Chỉ tổ tư vấn tâm lý</button>
+          <button type="button" class="o" data-rcpt="doet" aria-pressed="${G.rcpt==='doet'}">Vượt cấp — Sở GD&ĐT (tố cáo cán bộ/giáo viên/BGH)</button>
         </div>
+        <div class="note" id="rcptNote"></div>
 
         <div class="zk">🔒 <b>Mã hóa zero-knowledge:</b> AES-256-GCM khóa từ mã bảo mật (PBKDF2 150.000 vòng) → giấu vào ảnh bài tập bằng LSB. Server chỉ nhận ảnh + cấp độ, <b>không nhận nội dung</b>.</div>
       </div>
@@ -287,11 +298,35 @@ function bindGateEvents(){
     $('#fileNote').textContent = G.files.length ? G.files.map(f=>'📷 '+f.name).join(', ') : 'Chọn ảnh đính kèm nếu có';
   };
 
+  document.querySelectorAll('#chipsCover button').forEach(btn => {
+    btn.onclick = () => {
+      G.coverMode = btn.dataset.cover;
+      document.querySelectorAll('#chipsCover button').forEach(b=>b.setAttribute('aria-pressed','false'));
+      btn.setAttribute('aria-pressed','true');
+      if(G.coverMode==='photo'){
+        $('#coverPhoto').click();
+        $('#coverNote').textContent = G.coverFile ? '📷 '+G.coverFile.name+' — đã chọn. Mọi thứ xử lý ngay trên máy em.' : 'Chọn ảnh bài làm thật của em (chụp hoặc chọn từ máy).';
+      }else{
+        $('#coverNote').textContent = 'Ảnh bài tập mẫu được tạo ngay trên máy em và xáo trộn mỗi lần nộp. Hoặc chọn ảnh bài làm thật — mọi thứ xử lý ngay trên máy, không ai xem được.';
+      }
+    };
+  });
+
+  $('#coverPhoto').onchange = e => {
+    G.coverFile = e.target.files[0] || null;
+    if(G.coverFile) $('#coverNote').textContent = '📷 '+G.coverFile.name+' — đã chọn. Mọi thứ xử lý ngay trên máy em.';
+    else if(G.coverMode==='photo') $('#coverNote').textContent = 'Chọn ảnh bài làm thật của em (chụp hoặc chọn từ máy).';
+  };
+
   document.querySelectorAll('#chipsRcpt button').forEach(btn => {
     btn.onclick = () => {
       G.rcpt = btn.dataset.rcpt;
       document.querySelectorAll('#chipsRcpt button').forEach(b=>b.setAttribute('aria-pressed','false'));
       btn.setAttribute('aria-pressed','true');
+      const note=$('#rcptNote');
+      if(note)note.textContent = G.rcpt==='doet'
+        ? 'Hồ sơ vượt cấp được mã hóa bằng KHÓA CÔNG KHAI của Sở GD&ĐT — trường không thể đọc nội dung (kể cả khi người bị tố là Ban Giám hiệu). Mã bảo mật trường chỉ dùng chứng minh em học sinh trường này.'
+        : '';
     };
   });
 
@@ -319,7 +354,10 @@ function compressImage(file,maxDim=420,quality=0.55){
   });
 }
 
-/* ===== ẢNH BÌA "BÀI TẬP TOÁN" — 640×480, đủ 115KB dung lượng LSB ===== */
+/* ===== ẢNH BÌA "BÀI TẬP TOÁN" — 640×480, đủ 115KB dung lượng LSB.
+   Xáo trộn ngẫu nhiên mỗi lần nộp (ngày, tham số bài, thứ tự) — phản hồi
+   phản biện "ảnh bìa mẫu tĩnh giống hệt nhau mọi lần". Kích thước/font/
+   layout GIỮ NGUYÊN → không đổi đặc tính PSNR (SSOT 74,22dB scoped ảnh mẫu đo). */
 function buildCoverImageData(){
   const cv=document.createElement('canvas');
   cv.width=640;cv.height=480;
@@ -328,15 +366,47 @@ function buildCoverImageData(){
   ctx.strokeStyle='#cbd5e1';ctx.lineWidth=2;ctx.strokeRect(12,12,616,456);
   ctx.fillStyle='#1e293b';ctx.font='bold 20px sans-serif';
   ctx.fillText('BÀI TẬP TOÁN 11 — CẤP SỐ CỘNG',30,52);
+  const d=new Date();
+  const dd=1+Math.floor(Math.random()*28), mm=1+Math.floor(Math.random()*12);
   ctx.font='14px sans-serif';ctx.fillStyle='#475569';
-  ctx.fillText('Họ và tên: ....................... Lớp: ....... Ngày: ....../....../2026',30,86);
+  ctx.fillText(`Họ và tên: ....................... Lớp: ....... Ngày: ${dd}/ ${mm}/${d.getFullYear()}`,30,86);
+  const u1=Math.floor(Math.random()*20)+1;
+  const stepD=Math.floor(Math.random()*9)+2;
+  const u2=u1+stepD,u5=u1+4*stepD;
+  const thu=Math.floor(Math.random()*5)+8;
   ctx.fillText('Công thức: un = u1 + (n−1)d   ·   Sn = n(u1 + un)/2',30,116);
-  ctx.fillText('Bài 1. Cho (un) có u1 = 3, d = 4. Tìm u10 và S10.',30,150);
-  ctx.fillText('Bài 2. Chèn ba số hạng giữa 2 và 14 để được cấp số cộng.',30,176);
-  ctx.fillText('Bài 3. CSC (un) có u2 = 7, u5 = 19. Tìm công sai d.',30,202);
+  ctx.fillText(`Bài 1. Cho (un) có u1 = ${u1}, d = ${stepD}. Tìm u${thu} và S${thu}.`,30,150);
+  ctx.fillText(`Bài 2. Chèn ba số hạng giữa ${u1} và ${u1+4*stepD} để được cấp số cộng.`,30,176);
+  ctx.fillText(`Bài 3. CSC (un) có u2 = ${u2}, u5 = ${u5}. Tìm công sai d.`,30,202);
   ctx.strokeStyle='#94a3b8';ctx.lineWidth=1;
   for(let y=240;y<=440;y+=26){ctx.beginPath();ctx.moveTo(30,y);ctx.lineTo(610,y);ctx.stroke();}
   return ctx.getImageData(0,0,640,480);
+}
+
+/* ===== ẢNH BÀI LÀM THẬT của học sinh — đọc + nén NGAY TRÊN MÁY (Item 2) ===== */
+function loadCoverPhoto(file,maxDim=1280){
+  return new Promise((resolve,reject)=>{
+    const rd=new FileReader();
+    rd.onload=()=>{
+      const img=new Image();
+      img.onload=()=>{
+        const sc=Math.min(1,maxDim/Math.max(img.naturalWidth,img.naturalHeight));
+        const w=Math.max(1,Math.round(img.naturalWidth*sc)),h=Math.max(1,Math.round(img.naturalHeight*sc));
+        const cv=document.createElement('canvas');cv.width=w;cv.height=h;
+        const cx=cv.getContext('2d',{willReadFrequently:true});
+        cx.drawImage(img,0,0,w,h);
+        resolve(cx.getImageData(0,0,w,h));
+      };
+      img.onerror=()=>reject(new Error('Không đọc được ảnh bài làm'));
+      img.src=rd.result;
+    };
+    rd.onerror=()=>reject(new Error('Không đọc được file'));
+    rd.readAsDataURL(file);
+  });
+}
+async function loadCoverData(){
+  if(G.coverMode==='photo'&&G.coverFile)return loadCoverPhoto(G.coverFile);
+  return buildCoverImageData();
 }
 
 async function submitReport(){
@@ -377,8 +447,6 @@ async function submitReport(){
     /* recall-first: không bao giờ hạ mức học sinh tự chọn, chỉ nâng nếu nội dung đáng lo hơn */
     const finalLevel=Math.max(G.sev,triage.level||0,1);
 
-    /* 4. Mã hóa AES-256-GCM + giấu vào ảnh bài tập (LSB, container SGSH) */
-    step('4/5 · Mã hóa AES-256-GCM và giấu vào ảnh bài tập…');
     const payload={
       v:2,
       messages:[G.text||''],
@@ -387,12 +455,33 @@ async function submitReport(){
       submitted_at:new Date().toISOString(),
       pre_triage:{level:triage.level,confidence:triage.confidence,keywords:triage.keywords}
     };
-    const cipher=await encryptBytes(keyBits,te.encode(JSON.stringify(payload)));
+
+    /* 4. Mã hóa AES-256-GCM + giấu vào ảnh bài tập (LSB, container SGSH) */
+    let cipher,aesKeyBits;
+    if(G.rcpt==='doet'){
+      /* KÊNH VƯỢT CẤP: AES key NGẪU NHIÊN (không phái sinh từ mã trường) +
+         bọc RSA-OAEP bằng khóa công khai Sở GD&ĐT → trường không thể đọc. */
+      step('4/5 · Tải khóa công khai Sở GD&ĐT và mã hóa vượt cấp…');
+      const pkRes=await fetch(`${API_URL}/api/v1/doet/public-key`);
+      if(!pkRes.ok)throw new Error('Chưa tải được khóa công khai Sở GD&ĐT — thử lại sau.');
+      const pk=await pkRes.json();
+      const pemBody=pk.public_key_pem.replace(/-----BEGIN PUBLIC KEY-----/,'').replace(/-----END PUBLIC KEY-----/,'').replace(/\s+/g,'');
+      const pubKey=await crypto.subtle.importKey('spki',fromB64(pemBody),{name:'RSA-OAEP',hash:'SHA-256'},false,['encrypt']);
+      aesKeyBits=crypto.getRandomValues(new Uint8Array(32));
+      cipher=await encryptBytes(aesKeyBits,te.encode(JSON.stringify(payload)));
+      const wrapped=new Uint8Array(await crypto.subtle.encrypt({name:'RSA-OAEP'},pubKey,aesKeyBits));
+      G._wrapped=toB64(wrapped);
+    }else{
+      step('4/5 · Mã hóa AES-256-GCM và giấu vào ảnh bài tập…');
+      cipher=await encryptBytes(keyBits,te.encode(JSON.stringify(payload)));
+    }
     const container=wrapContainer(cipher);
-    const imgData=buildCoverImageData();
+    const imgData=await loadCoverData();
     const cap=estimateCapacity(imgData.width,imgData.height);
     if(container.length>cap){
-      $('#formErr').textContent=`Tổng dữ liệu (${Math.ceil(container.length/1024)}KB) vượt dung lượng ảnh (${Math.floor(cap/1024)}KB). Em bớt 1 ảnh đính kèm nhé.`;
+      $('#formErr').textContent = G.coverMode==='photo'
+        ? `Ảnh bài làm hơi nhỏ — không đủ chỗ giấu dữ liệu (${Math.ceil(container.length/1024)}KB cần, ảnh chứa ${Math.floor(cap/1024)}KB). Em bớt 1 ảnh đính kèm, hoặc dùng ảnh bài tập mẫu nhé.`
+        : `Tổng dữ liệu (${Math.ceil(container.length/1024)}KB) vượt dung lượng ảnh (${Math.floor(cap/1024)}KB). Em bớt 1 ảnh đính kèm nhé.`;
       submitBtn.disabled=false;submitBtn.textContent='Nộp bài';$('#steps').textContent='';
       return;
     }
@@ -403,23 +492,50 @@ async function submitReport(){
     const dataUrl=stegoUrl.toDataURL('image/png');
     const imageSha=await sha256Hex(dataUrlToBytes(dataUrl));
 
-    /* 5. Gửi: CHỈ ảnh + metadata cấu trúc — KHÔNG có nội dung dạng rõ */
+    /* 5. Gửi: CHỈ ảnh + metadata cấu trúc — KHÔNG có nội dung dạng rõ.
+       Kênh DOET dùng endpoint v1 (wrapped_key + emergency + mã truy vết 2 chiều). */
     step('5/5 · Gửi ảnh bài tập tới server…');
-    const res=await fetch(`${API_URL}/api/reports/submit`,{
-      method:'POST',headers:{'Content-Type':'application/json'},
-      body:JSON.stringify({
-        school_id:SCHOOL.slug,
-        target_class:G.cls,
-        severity_level:finalLevel,
-        reporter_type:G.who||'SELF',
-        signals:[...G.sig],
-        stego_image:dataUrl,
-        image_sha256:imageSha,
-        challenge
-      })
-    });
-    let code='RPT-2026-'+Math.random().toString(36).substring(2,8).toUpperCase();
-    if(res.ok){const data=await res.json();if(data.id)code=data.id}
+    let res,code='';
+    if(G.rcpt==='doet'){
+      res=await fetch(`${API_URL}/api/v1/reports/submit`,{
+        method:'POST',headers:{'Content-Type':'application/json'},
+        body:JSON.stringify({
+          school_slug:SCHOOL.slug,
+          stego_image:dataUrl,
+          image_sha256:imageSha,
+          challenge,
+          pre_level:finalLevel,
+          evidence_count:images.length?images.length+1:1,
+          client_meta:{cover:G.coverMode||'template',channel:'doet',capacity_used_bytes:container.length},
+          recipient_scope:'DOET',
+          wrapped_key:G._wrapped,
+          emergency:!!G.danger
+        })
+      });
+      if(!res.ok){
+        const t=await res.text().catch(()=> '');
+        throw new Error('Server từ chối hồ sơ vượt cấp ('+res.status+'). '+t.slice(0,140));
+      }
+      const data=await res.json();
+      code=data.tracking_code||data.id||'';
+    }else{
+      res=await fetch(`${API_URL}/api/reports/submit`,{
+        method:'POST',headers:{'Content-Type':'application/json'},
+        body:JSON.stringify({
+          school_id:SCHOOL.slug,
+          target_class:G.cls,
+          severity_level:finalLevel,
+          reporter_type:G.who||'SELF',
+          signals:[...G.sig],
+          stego_image:dataUrl,
+          image_sha256:imageSha,
+          challenge,
+          emergency:!!G.danger
+        })
+      });
+      code='RPT-2026-'+Math.random().toString(36).substring(2,8).toUpperCase();
+      if(res.ok){const data=await res.json();if(data.id)code=data.id}
+    }
     G.code=code;
     G._sha=imageSha;
     renderSuccess();

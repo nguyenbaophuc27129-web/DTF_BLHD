@@ -156,6 +156,13 @@ class ReportSubmitRequest(BaseModel):
     pre_level: Optional[int] = Field(None, ge=1, le=4)  # cấp độ pre-triage phía client
     evidence_count: int = Field(0, ge=0, le=50)  # học sinh tự khai
     client_meta: Dict[str, Any] = {}  # {key_version, capacity_used_bytes, ...}
+    # Kênh nhận: SCHOOL (mặc định — trường giải mã) hoặc DOET (vượt cấp Sở GD&ĐT)
+    recipient_scope: str = "SCHOOL"
+    # Scope DOET bắt buộc: AES key NGẪU NHIÊN bọc RSA-OAEP-256 bằng khóa công
+    # khai Sở (base64) — server chỉ giữ bọc khóa, không giải được (zero-knowledge)
+    wrapped_key: Optional[str] = None
+    # Cờ KHẨN CẤP học sinh bấm — boolean định tuyến (dispatch L4), không phải nội dung
+    emergency: bool = False
 
 
 class ReportSubmitResponse(BaseModel):

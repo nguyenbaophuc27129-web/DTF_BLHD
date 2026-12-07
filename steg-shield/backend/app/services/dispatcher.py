@@ -55,6 +55,17 @@ SLA_ESCALATION_TEMPLATE = {
     ),
 }
 
+# Kênh vượt cấp — thông báo TRUNG TÍNH cho Sở GD&ĐT. KHÔNG gửi email/SMS về
+# trường: người bị tố (có thể là chính cán bộ quản lý trường) không được báo động.
+DOET_NOTIFY_TEMPLATE = {
+    "title": "Hồ sơ vượt cấp mới — chờ Thanh tra tiếp nhận",
+    "content": (
+        "Có một hồ sơ được học sinh gửi trực tiếp lên Sở GD&ĐT qua kênh vượt "
+        "cấp (nội dung mã hóa bằng khóa công khai của Sở). Vui lòng mở "
+        "trang Sở GD&ĐT, dùng khóa riêng của Thanh tra để giải mã và tiếp nhận."
+    ),
+}
+
 
 def dispatch_report(
     report_id: str,
@@ -115,6 +126,41 @@ def dispatch_report(
         "target_roles": roles,
         "notified_users": len(users),
         "emails": emails,
+    }
+
+
+def dispatch_doet_report(
+    report_id: str,
+    background_tasks: Optional[BackgroundTasks] = None,
+) -> Dict[str, Any]:
+    """
+    Điều phối hồ sơ VƯỢT CẤP — CHỈ thông báo Sở GD&ĐT, KHÔNG đụng trường.
+
+    Khác dispatch_report thường: hồ sơ tố cáo cán bộ/giáo viên/BGH → gửi
+    email/SMS về trường = báo động cho chính người bị tố. Do đó:
+      - Notification in-app cho mọi user vai SO_GDDT (toàn hệ thống)
+      - Ghi dispatch record ["SO_GDDT"]
+      - KHÔNG email/SMS cho trường, KHÔNG notification BGH/GVCN/TTL
+    """
+    users = db_service.get_users_by_role_all("SO_GDDT")
+    tpl = DOET_NOTIFY_TEMPLATE
+
+    for u in users:
+        db_service.create_notification(
+            user_id=u["id"],
+            report_id=report_id,
+            type_="doet_new_report",
+            title=tpl["title"],
+            content=tpl["content"],
+        )
+
+    db_service.create_dispatch(report_id=report_id, level=3, target_roles=["SO_GDDT"])
+
+    return {
+        "level": 3,
+        "target_roles": ["SO_GDDT"],
+        "notified_users": len(users),
+        "emails": [],  # chủ đích rỗng — không email ai, tránh lộ hồ sơ
     }
 
 

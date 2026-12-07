@@ -139,11 +139,8 @@ tính ra TRƯỚC KHI mã hóa, gửi kèm metadata để server điều phối 
 chạm vào nội dung. PhoBERT tinh chỉnh chỉ chạy SAU KHI BGH đã mở khóa client-side — công đoạn
 con người có thẩm quyền, có audit — và server chỉ LƯU KẾT QUẢ nhãn, không lưu plaintext."
 
-**Q18. Mã bảo mật trường bị một em chụp màn hình gửi ra ngoài thì sao — giải mã hết cả trường à?**
-→ "Đúng — đây là đánh đổi của khóa chia sẻ cấp trường, công bố trung thực: mã chỉ phổ biến
-NỘI BỘ, BGH xoay mã qua `key_version` như đổi khóa tủ; và giải mã chỉ được nội dung, vẫn còn
-tầng thẩm quyền + audit khi xem trên dashboard. Lộ trình V3: mã hóa lai RSA-OAEP — khóa công
-khai của trường nhúng trong web, khóa phiên ngẫu nhiên mỗi báo cáo."
+**Q18. Mã bảo mật trường bị một em chụp màn hình gửi ra ngoài — hoặc chính BGH là người bị tố cáo thì sao?**
+→ "Cảm ơn câu hỏi rất sắc bén — đội đã tách làm 2 tầng rõ ràng: (1) Với vụ việc nội bộ giữa học sinh (`SCHOOL`), mã bảo mật chỉ phổ biến NỘI BỘ và BGH xoay mã qua `key_version`, mở xem vẫn bắt buộc mật khẩu cấp 2 + audit log; (2) Với hồ sơ **tố cáo cán bộ/giáo viên/BGH**, **Kênh vượt cấp Sở GD&ĐT dùng Hybrid RSA-2048-OAEP ĐÃ LIVE từ 07/12/2026**: mỗi báo cáo sinh một khóa AES-256 ngẫu nhiên riêng rồi bọc bằng khóa công khai của Sở, server ép ẩn lớp đích (`VUOT-CAP`) và chặn BGH 403 — chỉ máy Thanh tra Sở giữ khóa riêng `.pem` mới giải mã được."
 
 **Q19. Học sinh dùng hệ thống ẩn danh để VU KHỐNG bạn bè/thầy cô thì xử lý sao?**
 → "4 lớp chống: (1) Trust-Score + shadow-ban theo vân tay thiết bị — spam bị cô lập tàng hình

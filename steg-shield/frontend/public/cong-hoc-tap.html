@@ -115,6 +115,7 @@ td b.g{color:var(--ok)}td b.k{color:var(--bad)}
   <div style="display:flex;gap:10px;margin-top:6px"><button type="button" class="btn" id="pmSave">Đăng bài</button><button type="button" class="btn ghost" id="pmCancel">Hủy</button></div>
  </div>
 </div>
+<script src="assets/ui.js"></script>
 <script>
 /* Ghi chú tích hợp (cho Antigravity):
    - Giữ nguyên CSS/biến màu. Widget (hàm survey) tách ra iframe riêng khi triển khai, không nhận định danh từ portal.
@@ -202,9 +203,9 @@ function bindQuiz(){
   };
  });
  const btn=$('#btnQuiz');
- if(btn)btn.onclick=()=>{
+ if(btn)btn.onclick=async()=>{
   const miss=quizAns.filter(x=>x==null).length;
-  if(miss>0&&!confirm(`Em còn ${miss} câu chưa chọn. Nộp bài luôn chứ?`))return;
+  if(miss>0&&!(await StegModal.confirm(`Em còn ${miss} câu chưa chọn. Nộp bài luôn chứ?`, { title: 'Nộp bài kiểm tra' })))return;
   quizDone=true;
   const right=QUIZ.questions.reduce((n,it,i)=>n+(quizAns[i]===it.a?1:0),0);
   const diem=(right/QUIZ.questions.length*10).toFixed(2);
@@ -402,7 +403,7 @@ function openPostForm(p){
 function toLocalInput(iso){const d=new Date(iso);if(isNaN(d))return'';const z=n=>String(n).padStart(2,'0');return `${d.getFullYear()}-${z(d.getMonth()+1)}-${z(d.getDate())}T${z(d.getHours())}:${z(d.getMinutes())}`}
 async function editPost(id){const p=(POSTS||[]).find(x=>x.id===id);if(p)openPostForm(p)}
 async function delPost(id){
- if(!confirm('Xóa bài đăng này khỏi cổng học tập?'))return;
+ if(!(await StegModal.confirm('Xóa bài đăng này khỏi cổng học tập?', { title: 'Xóa bài đăng', danger: true })))return;
  try{const r=await fetch(`${API_URL}/api/posts/${id}`,{method:'DELETE',headers:{Authorization:'Bearer '+TOKEN}});
   if(r.ok)await loadPosts()}catch(_){}
 }

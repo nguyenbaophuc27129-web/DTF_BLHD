@@ -94,6 +94,14 @@ class ReportModel(Base):
     # Cầu truy vết 2 chiều: học sinh giữ mã này (VD "DVT-904") để hỏi tiến độ
     # / bổ sung bằng chứng mà vẫn ẩn danh 100% — không kèm bất kỳ định danh nào.
     tracking_code = Column(String(20), nullable=True, unique=True, index=True)
+    # Kênh nhận hồ sơ: SCHOOL (trường giải mã bằng mã bảo mật trường) hoặc
+    # DOET (vượt cấp Sở GD&ĐT — AES key ngẫu nhiên bọc RSA, trường mù hoàn toàn)
+    recipient_scope = Column(String(20), default="SCHOOL")
+    # AES key bọc bằng RSA-OAEP-256 khóa công khai Sở (chỉ scope DOET)
+    wrapped_key = Column(Text, nullable=True)
+    # Cờ KHẨN CẤP học sinh bấm — boolean định tuyến điều phối, KHÔNG phải nội dung
+    # (giữ nguyên zero-knowledge: server chỉ biết CÓ bấm, không biết nội dung)
+    emergency = Column(Boolean, default=False)
     evidence_count = Column(Integer, default=1)
     client_meta = Column(Text, nullable=True)  # JSON: key_version, capacity_used_bytes...
     # Time-Lock Escrow: hạn xử lý SLA theo cấp — quá hạn mà chưa "resolved"
@@ -287,6 +295,7 @@ class DatabaseService:
     def init_db(self):
         Base.metadata.create_all(bind=engine)
         self._migrate_sqlite_school_zk_columns()
+        self._migrate_sqlite_report_columns()
         self.seed_defaults()
 
     def _migrate_sqlite_school_zk_columns(self):
@@ -317,6 +326,28 @@ class DatabaseService:
                 stmts.append("ALTER TABLE reports ADD COLUMN sla_due_at DATETIME")
             if "sla_escalated" not in rpt_cols:
                 stmts.append("ALTER TABLE reports ADD COLUMN sla_escalated BOOLEAN DEFAULT 0")
+        if stmts:
+            from sqlalchemy import text as _text
+            with engine.begin() as conn:
+                for s in stmts:
+                    conn.execute(_text(s))
+
+    def _migrate_sqlite_report_columns(self):
+        """SQLite cũ chưa có cột kênh vượt cấp (recipient_scope/wrapped_key/emergency)
+        — thêm nếu thiếu, idempotent; Render tạo mới bằng create_all."""
+        if engine.url.get_backend_name() != "sqlite":
+            return
+        insp = inspect(engine)
+        if not insp.has_table("reports"):
+            return
+        stmts = []
+        rpt_cols = {c["name"] for c in insp.get_columns("reports")}
+        if "recipient_scope" not in rpt_cols:
+            stmts.append("ALTER TABLE reports ADD COLUMN recipient_scope VARCHAR(20) DEFAULT 'SCHOOL'")
+        if "wrapped_key" not in rpt_cols:
+            stmts.append("ALTER TABLE reports ADD COLUMN wrapped_key TEXT")
+        if "emergency" not in rpt_cols:
+            stmts.append("ALTER TABLE reports ADD COLUMN emergency BOOLEAN DEFAULT 0")
         if stmts:
             from sqlalchemy import text as _text
             with engine.begin() as conn:
@@ -820,6 +851,9 @@ class DatabaseService:
                 else json.dumps(client_meta or {}, ensure_ascii=False),
                 sla_due_at=sla_due,
                 sla_escalated=bool(fields.get("sla_escalated", False)),
+                recipient_scope=fields.get("recipient_scope", "SCHOOL"),
+                wrapped_key=fields.get("wrapped_key"),
+                emergency=bool(fields.get("emergency", False)),
                 encrypted_payload=fields.get("encrypted_payload", ""),
                 sanitized_summary=fields.get("sanitized_summary", ""),
                 sanitized_location=fields.get("sanitized_location", ""),
@@ -848,6 +882,9 @@ class DatabaseService:
                 "evidence_count": rpt.evidence_count if rpt.evidence_count is not None else 1,
                 "sla_due_at": rpt.sla_due_at.isoformat() if rpt.sla_due_at else None,
                 "sla_escalated": bool(rpt.sla_escalated),
+                "recipient_scope": rpt.recipient_scope or "SCHOOL",
+                "wrapped_key": rpt.wrapped_key,
+                "emergency": bool(rpt.emergency),
                 "sanitized_summary": rpt.sanitized_summary,
                 "created_at": rpt.created_at.isoformat()
             }
@@ -885,6 +922,9 @@ class DatabaseService:
                 "evidence_count": r.evidence_count if r.evidence_count is not None else 1,
                 "sla_due_at": r.sla_due_at.isoformat() if r.sla_due_at else None,
                 "sla_escalated": bool(r.sla_escalated),
+                "recipient_scope": r.recipient_scope or "SCHOOL",
+                "wrapped_key": r.wrapped_key,
+                "emergency": bool(r.emergency),
                 "is_anonymous": True,
                 "created_at": r.created_at.isoformat() if r.created_at else None
             }
@@ -988,6 +1028,9 @@ class DatabaseService:
                     "evidence_count": r.evidence_count if r.evidence_count is not None else 1,
                     "sla_due_at": r.sla_due_at.isoformat() if r.sla_due_at else None,
                     "sla_escalated": bool(r.sla_escalated),
+                    # KHÔNG trả wrapped_key — trường không có gì để mở hồ sơ DOET
+                    "recipient_scope": r.recipient_scope or "SCHOOL",
+                    "emergency": bool(r.emergency),
                     "created_at": r.created_at.isoformat() if r.created_at else None
                 }
                 for r in reports
@@ -1043,6 +1086,66 @@ class DatabaseService:
                     "is_active": u.is_active,
                 })
             return out
+        finally:
+            db.close()
+
+    def get_users_by_role_all(self, role: str) -> List[Dict[str, Any]]:
+        """Tìm user theo MỘT vai trên TOÀN HỆ THỐNG (không lọc trường) —
+        dùng để điều phối hồ sơ vượt cấp cho mọi chuyên viên SO_GDDT."""
+        wanted = canon_role(role)
+        db = SessionLocal()
+        try:
+            users = db.query(UserModel).filter(
+                UserModel.is_active == True,  # noqa: E712
+            ).all()
+            return [
+                {
+                    "id": u.id,
+                    "email": u.email,
+                    "full_name": u.full_name,
+                    "role": u.role,
+                    "school_id": u.school_id,
+                    "assigned_class": u.assigned_class,
+                    "is_active": u.is_active,
+                }
+                for u in users
+                if canon_role(u.role) == wanted
+            ]
+        finally:
+            db.close()
+
+    def list_doet_reports(self, limit: int = 200) -> List[Dict[str, Any]]:
+        """Danh sách hồ sơ VƯỢT CẤP (scope DOET) cho Thanh tra Sở GD&ĐT —
+        trả metadata + wrapped_key + đường dẫn ảnh nội bộ để Sở tự tải qua
+        endpoint có xác thực (KHÔNG có image_url tĩnh công khai)."""
+        db = SessionLocal()
+        try:
+            rows = (
+                db.query(ReportModel)
+                .filter(ReportModel.recipient_scope == "DOET")
+                .order_by(ReportModel.created_at.desc())
+                .limit(max(1, int(limit)))
+                .all()
+            )
+            return [
+                {
+                    "id": r.id,
+                    "school_id": r.school_id,
+                    "level": r.severity_level,
+                    "pre_level": r.pre_level if r.pre_level is not None else r.severity_level,
+                    "status": r.status,
+                    "target_class": r.target_class,
+                    "evidence_count": r.evidence_count if r.evidence_count is not None else 1,
+                    "image_sha256": r.report_hash,
+                    "wrapped_key": r.wrapped_key,
+                    "storage_path": r.stego_image_path,
+                    "emergency": bool(r.emergency),
+                    "sla_due_at": r.sla_due_at.isoformat() if r.sla_due_at else None,
+                    "sla_escalated": bool(r.sla_escalated),
+                    "created_at": r.created_at.isoformat() if r.created_at else None,
+                }
+                for r in rows
+            ]
         finally:
             db.close()
 
@@ -1425,6 +1528,17 @@ class DatabaseService:
         os.makedirs(os.path.dirname(target), exist_ok=True)
         with open(target, "wb") as f:
             f.write(png_bytes)
+
+    def read_evidence_png(self, storage_path: str) -> Optional[bytes]:
+        """Đọc bytes ảnh bằng chứng từ đĩa — cùng gốc đường dẫn với
+        upload_evidence_png (cwd). Ảnh v1 nằm NGOÀI mount tĩnh /storage
+        nên chỉ có thể tải qua endpoint có xác thực."""
+        target = os.path.join(os.getcwd(), storage_path)
+        try:
+            with open(target, "rb") as f:
+                return f.read()
+        except OSError:
+            return None
 
     def create_signed_url(self, storage_path: str, expires_in: int = 600) -> str:
         return f"/api/files/{storage_path}"

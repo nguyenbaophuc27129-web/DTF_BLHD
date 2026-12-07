@@ -19,9 +19,9 @@ button,input,select,textarea{font:inherit;color:inherit}
 .grp{font-size:12px;color:var(--mut);padding:12px 10px 4px;font-weight:600;text-transform:uppercase;letter-spacing:.03em}
 .nv{display:flex;align-items:center;gap:11px;width:100%;border:0;background:none;padding:10px 12px;border-radius:10px;cursor:pointer;text-align:left}
 .nv:hover{background:var(--bg)}.nv.on{background:var(--soft);color:var(--brand);font-weight:600}
-.pill{margin-left:auto;background:var(--brand);color:var(--card);font-size:11px;font-weight:600;padding:2px 8px;border-radius:99px}
+.pill{margin-left:auto;background:var(--brand);color:var(--card);font-size:11px;font-weight:600;padding:2px 8px;border-radius:99px;white-space:nowrap}
 .pill.bad{background:var(--bad);color:#fff}.pill.ok{background:var(--ok);color:#fff}.pill.warn{background:var(--warn);color:#101828}
-.top{position:sticky;top:0;z-index:5;display:flex;gap:12px;align-items:center;padding:12px 28px;background:color-mix(in srgb,var(--bg) 90%,transparent);backdrop-filter:blur(8px);border-bottom:1px solid var(--line)}
+.top{position:sticky;top:0;z-index:5;display:flex;gap:10px;align-items:center;flex-wrap:wrap;padding:12px 24px;background:color-mix(in srgb,var(--bg) 90%,transparent);backdrop-filter:blur(8px);border-bottom:1px solid var(--line)}
 .page{padding:24px 28px;max-width:1120px}
 h1{font-size:24px;line-height:1.25;margin:0 0 4px;letter-spacing:-.01em}
 h2{font-size:16px;margin:0 0 10px}
@@ -34,7 +34,7 @@ h2{font-size:16px;margin:0 0 10px}
 .btn.warn{background:var(--warn);color:#101828}
 .grid2{display:grid;grid-template-columns:1fr 1fr;gap:16px}
 .grid3{display:grid;grid-template-columns:repeat(3,1fr);gap:14px}
-.tag{font-size:12px;padding:3px 10px;border-radius:99px;background:var(--soft);color:var(--brand);font-weight:600}
+.tag{font-size:12px;padding:3px 10px;border-radius:99px;background:var(--soft);color:var(--brand);font-weight:600;display:inline-flex;align-items:center;gap:4px}
 .tag.bad{background:color-mix(in srgb,var(--bad) 15%,transparent);color:var(--bad)}
 .tag.warn{background:color-mix(in srgb,var(--warn) 20%,transparent);color:var(--warn)}
 .tag.ok{background:color-mix(in srgb,var(--ok) 15%,transparent);color:var(--ok)}
@@ -43,7 +43,17 @@ h2{font-size:16px;margin:0 0 10px}
 .chips{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0}
 .chip{padding:6px 14px;border-radius:99px;font-size:12.5px;border:1px solid var(--line);background:var(--card);cursor:pointer}
 .chip.on{border-color:var(--brand);background:var(--soft);color:var(--brand);font-weight:600}
-.sla{font-family:ui-monospace,Consolas,monospace;font-size:13px;font-weight:700;color:var(--bad);background:color-mix(in srgb,var(--bad) 10%,transparent);padding:3px 8px;border-radius:6px}
+.sla{font-family:ui-monospace,Consolas,monospace;font-size:12.5px;font-weight:700;color:var(--bad);background:color-mix(in srgb,var(--bad) 10%,transparent);padding:4px 10px;border-radius:8px}
+.doet-banner{background:color-mix(in srgb,var(--warn) 14%,var(--card));border:1.5px solid var(--warn);border-radius:12px;padding:14px;margin:8px 0;font-size:13px;line-height:1.55}
+.um-bg{display:none;position:fixed;inset:0;z-index:99998;background:rgba(15,23,42,0.75);backdrop-filter:blur(5px);align-items:center;justify-content:center;padding:16px}
+.um-box{background:var(--card);color:var(--ink);width:100%;max-width:460px;border-radius:16px;border:1px solid var(--line);box-shadow:0 24px 60px rgba(0,0,0,0.45);overflow:hidden}
+.um-hd{padding:16px 20px;border-bottom:1px solid var(--line);background:var(--soft);display:flex;justify-content:space-between;align-items:center}
+.um-bd{padding:18px 20px}
+.um-ft{padding:12px 20px 16px;border-top:1px solid var(--line);display:flex;justify-content:flex-end;gap:10px}
+.um-field{margin-bottom:14px}
+.um-field label{display:block;font-size:12.5px;font-weight:700;margin-bottom:5px;color:var(--ink)}
+.um-field input{width:100%;padding:10px 12px;border:1.5px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink);font-size:14px}
+.um-field small{display:block;margin-top:4px;font-size:11.5px;color:var(--mut)}
 @media(max-width:860px){.app{display:block}.side{display:none}.grid2,.grid3{grid-template-columns:1fr}.page{padding:16px}}
 </style>
 </head>
@@ -54,7 +64,7 @@ h2{font-size:16px;margin:0 0 10px}
    <div class="logo">SOC</div>
    <div><b>THPT Dương Văn Thì</b><small>STEG-SHIELD 3.0 Admin</small></div>
   </div>
-  
+
   <div class="grp">Điều phối khẩn cấp</div>
   <div id="sidebarList">
    <div style="padding:12px 10px;font-size:12.5px;color:var(--mut)">Đang tải dữ liệu SQL...</div>
@@ -74,12 +84,14 @@ h2{font-size:16px;margin:0 0 10px}
  <div class="main">
   <header class="top">
    <div>
-    <b>Bảng Điều Phối An Toàn Học Đường</b> · <span class="tag ok">PhoBERT AI Active (18ms)</span>
-    <span id="userBadge" style="margin-left:12px;font-size:12.5px;color:var(--mut);font-weight:600">THPT Dương Văn Thì</span>
+    <b>Bảng Điều Phối An Toàn Học Đường</b> · <span class="tag ok">PhoBERT AI Active</span>
+    <span id="userBadge" style="margin-left:10px;font-size:12.5px;color:var(--mut);font-weight:600">THPT Dương Văn Thì</span>
    </div>
-   <div style="margin-left:auto;display:flex;gap:10px;align-items:center">
+   <div style="margin-left:auto;display:flex;gap:8px;align-items:center;flex-wrap:wrap">
+    <span id="sessionChip" class="tag warn" title="Khóa mở phiên chỉ lưu trong RAM trình duyệt, tự xóa sau 15 phút không thao tác">🔒 Phiên khóa</span>
+    <button id="btnLockNow" class="btn ghost" style="display:none;padding:5px 10px;font-size:12px" onclick="lockSessionNow(true)">🔒 Khóa ngay</button>
+    <span id="slaChip" class="sla" style="display:none"></span>
     <button id="btnLogout" class="btn bad" style="padding:6px 14px;font-size:12px">Đăng xuất</button>
-    <span class="sla">SLA: 20h 48m</span>
    </div>
   </header>
 
@@ -87,10 +99,41 @@ h2{font-size:16px;margin:0 0 10px}
  </div>
 </div>
 
+<!-- MODAL MỞ PHIÊN GIẢI MÃ BGH (LƯU THUẦN RAM 15 PHÚT — THAY 2 PROMPT THÔ) -->
+<div id="bghUnlockModal" class="um-bg" onclick="if(event.target===this)closeUnlockModal()">
+ <div class="um-box" onclick="event.stopPropagation()">
+  <div class="um-hd">
+   <b style="color:var(--brand);font-size:15px">🔓 Mở Phiên Giải Mã Ban Giám Hiệu</b>
+   <button type="button" class="btn ghost" style="padding:3px 9px;font-size:14px" onclick="closeUnlockModal()">✕</button>
+  </div>
+  <form id="bghUnlockForm">
+   <div class="um-bd">
+    <p class="mut" style="font-size:12.5px;margin:0 0 14px">
+     Hai khóa chỉ giữ trong <b>RAM trình duyệt</b> (không lưu storage), <b>tự khóa sau 15 phút</b> không thao tác. Mỗi hồ sơ mở vẫn ghi nhật ký kiểm toán riêng trên server.
+    </p>
+    <div class="um-field">
+     <label for="umSecret">1. Mã bảo mật trường (Khóa AES-256-GCM Zero-Knowledge)</label>
+     <input id="umSecret" type="password" required placeholder="Nhập mã bảo mật trường..." autocomplete="off">
+     <small>Server không lưu giá trị này · Demo: <code>MA-BAO-MAT-2026</code></small>
+    </div>
+    <div class="um-field" style="margin-bottom:4px">
+     <label for="umPass2">2. Mật khẩu cấp 2 Ban Giám Hiệu (Xác thực thẩm quyền)</label>
+     <input id="umPass2" type="password" required placeholder="Nhập mật khẩu cấp 2 BGH..." autocomplete="off">
+     <small>Xác minh vai trò BGH + ghi Audit Trail bất biến · Demo: <code>BGH@2026</code></small>
+    </div>
+    <div id="umErr" style="color:var(--bad);font-size:12.5px;font-weight:600;margin-top:8px"></div>
+   </div>
+   <div class="um-ft">
+    <button type="button" class="btn ghost" onclick="closeUnlockModal()">Hủy</button>
+    <button type="submit" class="btn" id="umSubmitBtn">🔓 Mở phiên & giải mã</button>
+   </div>
+  </form>
+ </div>
+</div>
+
 <!-- LIGHTBOX XEM ẢNH GỐC / MINH CHỨNG LSB -->
 <div id="imgLightbox" style="display:none;position:fixed;inset:0;background:rgba(15,23,42,0.92);backdrop-filter:blur(8px);z-index:99999;align-items:center;justify-content:center;padding:16px" onclick="if(event.target===this)closeLightbox()">
   <div style="background:var(--card);border-radius:18px;max-width:860px;width:100%;max-height:94vh;display:flex;flex-direction:column;overflow:hidden;box-shadow:0 25px 60px -15px rgba(0,0,0,0.6);border:1.5px solid var(--line)" onclick="event.stopPropagation()">
-    <!-- Header Modal -->
     <div style="padding:14px 20px;border-bottom:1px solid var(--line);display:flex;justify-content:space-between;align-items:center;background:var(--soft)">
       <div style="display:flex;align-items:center;gap:10px">
         <b style="font-size:15px;color:var(--brand)">Minh Chứng Gốc (Mã Hóa LSB)</b>
@@ -98,12 +141,10 @@ h2{font-size:16px;margin:0 0 10px}
       </div>
       <button class="btn ghost" style="padding:4px 10px;font-size:16px;line-height:1;border-radius:8px;cursor:pointer" onclick="closeLightbox()">✕</button>
     </div>
-    <!-- Nội dung ảnh -->
     <div style="padding:20px;overflow-y:auto;display:flex;flex-direction:column;align-items:center;gap:16px">
       <div style="width:100%;text-align:center;background:#090d16;padding:16px;border-radius:14px;border:1px solid var(--line)">
         <img id="lbImg" src="" alt="Minh chứng gốc LSB" style="max-width:100%;max-height:56vh;object-fit:contain;border-radius:8px;box-shadow:0 8px 30px rgba(0,0,0,0.5)">
       </div>
-      <!-- Thông số kỹ thuật stego -->
       <div style="width:100%;background:var(--bg);border-radius:12px;padding:14px 18px;font-size:13px;line-height:1.6;border:1px solid var(--line)">
         <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px">
           <div>📁 <b>Tệp lưu trữ:</b> <span id="lbPath" style="font-family:monospace;font-size:11.5px;color:var(--brand)"></span></div>
@@ -113,7 +154,6 @@ h2{font-size:16px;margin:0 0 10px}
         </div>
       </div>
     </div>
-    <!-- Chân Modal -->
     <div style="padding:14px 20px;border-top:1px solid var(--line);display:flex;justify-content:space-between;align-items:center;background:var(--card)">
       <button class="btn ghost" onclick="closeLightbox()" style="font-size:13px;padding:8px 16px">Đóng</button>
       <div style="display:flex;gap:10px">
@@ -128,6 +168,7 @@ h2{font-size:16px;margin:0 0 10px}
   </div>
 </div>
 
+<script src="assets/ui.js"></script>
 <script>
 const esc = s => String(s || '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 let DATA = {};
@@ -136,6 +177,106 @@ let exposureStore = {};
 let unlockedReports = {};
 let auditLogs = [];
 let curId = null;
+
+// ===== PHIÊN MỞ KHÓA THUẦN RAM CHO BGH (ITEM 3) =====
+// Không lưu sessionStorage/localStorage; tự khóa sau 15 phút không thao tác.
+const SESSION_IDLE_MS = 15 * 60 * 1000;
+let cachedSecret = null;
+let cachedPass2 = null;
+let sessionLastActive = 0;
+let pendingUnlockReportId = null;
+
+function isSessionOpen() {
+  return !!(cachedSecret && cachedPass2);
+}
+
+function touchSessionActivity() {
+  if (isSessionOpen()) {
+    sessionLastActive = Date.now();
+  }
+}
+
+function updateSessionChip() {
+  const chip = document.getElementById('sessionChip');
+  const btnLock = document.getElementById('btnLockNow');
+  if (!chip || !btnLock) return;
+  if (isSessionOpen()) {
+    const remMs = Math.max(0, SESSION_IDLE_MS - (Date.now() - sessionLastActive));
+    const remMin = Math.max(1, Math.ceil(remMs / 60000));
+    chip.className = 'tag ok';
+    chip.textContent = `🔓 Phiên mở · tự khóa sau ${remMin}′`;
+    btnLock.style.display = 'inline-flex';
+  } else {
+    chip.className = 'tag warn';
+    chip.textContent = '🔒 Phiên khóa';
+    btnLock.style.display = 'none';
+  }
+}
+
+function lockSessionNow(showNotice) {
+  cachedSecret = null;
+  cachedPass2 = null;
+  sessionLastActive = 0;
+  unlockedReports = {};
+  Object.keys(DATA).forEach(k => {
+    if (DATA[k]) {
+      DATA[k].sourceRaw = null;
+      DATA[k].decodedImages = [];
+    }
+  });
+  updateSessionChip();
+  render();
+  if (showNotice) {
+    StegToast.show('Đã khóa phiên BGH và xóa khóa khỏi RAM.', 'info');
+  }
+}
+
+['click', 'keydown', 'touchstart'].forEach(ev => {
+  document.addEventListener(ev, touchSessionActivity, { passive: true });
+});
+
+setInterval(() => {
+  if (isSessionOpen()) {
+    if (Date.now() - sessionLastActive >= SESSION_IDLE_MS) {
+      lockSessionNow(false);
+      StegToast.show('Phiên mở khóa BGH đã tự động khóa sau 15 phút không thao tác.', 'warn');
+    } else {
+      updateSessionChip();
+    }
+  }
+  updateSlaChip();
+}, 30000);
+
+// ===== TÍNH SLA THẬT TỪ DANH SÁCH HỒ SƠ (ITEM 5) =====
+function updateSlaChip() {
+  const el = document.getElementById('slaChip');
+  if (!el) return;
+  const now = Date.now();
+  let nearest = null;
+  Object.keys(DATA).forEach(k => {
+    const r = DATA[k];
+    const st = String(statusStore[k] || '').toLowerCase();
+    if (!r || !r.slaDueAt || st === 'resolved' || st === 'false_alarm') return;
+    const t = Date.parse(r.slaDueAt);
+    if (isNaN(t)) return;
+    if (nearest === null || t < nearest) nearest = t;
+  });
+  if (nearest === null) {
+    el.style.display = 'none';
+    return;
+  }
+  el.style.display = 'inline-block';
+  const diffMin = Math.round((nearest - now) / 60000);
+  if (diffMin <= 0) {
+    const overH = Math.floor(Math.abs(diffMin) / 60);
+    const overM = Math.abs(diffMin) % 60;
+    el.textContent = `SLA quá hạn ${overH}h ${overM}m`;
+  } else {
+    const h = Math.floor(diffMin / 60);
+    const m = diffMin % 60;
+    el.textContent = `SLA gần nhất: ${h}h ${m}m`;
+  }
+}
 
 const EXPOSURE = [
  {lvl: 0, title: "Mức 0: Vô hình (Invisible)", desc: "Quan sát thụ động, camera giám sát, bảo vệ mật; không tiếp xúc học sinh."},
@@ -148,25 +289,25 @@ function openImageLightbox(path, rptId) {
   if (!path) return;
   const cleanPath = path.startsWith('/') ? path : '/' + path;
   const fallbackUrl = `${API_URL}${cleanPath}`;
-  
+
   const modal = document.getElementById('imgLightbox');
   const img = document.getElementById('lbImg');
   const rptSpan = document.getElementById('lbReportId');
   const pathSpan = document.getElementById('lbPath');
   const dlBtn = document.getElementById('lbDownloadBtn');
   const tabBtn = document.getElementById('lbNewTabBtn');
-  
+
   if (rptSpan) rptSpan.textContent = rptId || (curId ? DATA[curId].id : '');
   if (pathSpan) pathSpan.textContent = cleanPath;
-  
+
   if (img) {
     img.src = cleanPath;
     img.onerror = () => { img.src = fallbackUrl; };
   }
-  
+
   if (dlBtn) dlBtn.href = fallbackUrl;
   if (tabBtn) tabBtn.href = fallbackUrl;
-  
+
   if (modal) modal.style.display = 'flex';
 }
 
@@ -175,9 +316,34 @@ function closeLightbox() {
   if (modal) modal.style.display = 'none';
 }
 
+function openUnlockModal(reportId) {
+  pendingUnlockReportId = reportId || curId;
+  document.getElementById('umErr').textContent = '';
+  document.getElementById('umSecret').value = cachedSecret || '';
+  document.getElementById('umPass2').value = cachedPass2 || '';
+  const m = document.getElementById('bghUnlockModal');
+  m.style.display = 'flex';
+  (cachedSecret ? document.getElementById('umPass2') : document.getElementById('umSecret')).focus();
+}
+
+function closeUnlockModal() {
+  document.getElementById('bghUnlockModal').style.display = 'none';
+  pendingUnlockReportId = null;
+}
+
 document.addEventListener('keydown', e => {
-  if (e.key === 'Escape') closeLightbox();
+  if (e.key === 'Escape') {
+    closeLightbox();
+    closeUnlockModal();
+  }
 });
+
+function triggerRedAlert() {
+  StegModal.alert(
+    'ĐÃ KÍCH HOẠT QUY TRÌNH BẢO VỆ KHẨN CẤP CẤP 4:\n1. Ban Giám Hiệu + Tổ bảo vệ triển khai hiện trường ngay lập tức.\n2. Phối hợp Công an khu vực và Tổng đài 111 khi có nguy cơ mất an toàn thân thể.\n3. Tuyệt đối giữ kín danh tính người báo tin.',
+    { title: '🚨 Báo Động Đỏ Cấp 4', danger: true }
+  );
+}
 
 function render() {
  const d = curId ? DATA[curId] : null;
@@ -196,7 +362,7 @@ function render() {
       <h2 style="font-size:18px;margin-bottom:8px">Chưa Có Báo Cáo Nào Trong Cơ Sở Dữ Liệu SQL</h2>
       <p class="mut" style="max-width:540px;margin:0 auto 20px;font-size:13.5px;line-height:1.6">
         Hệ thống đang kết nối trực tiếp với database SQL thật và mô hình PhoBERT AI.<br>
-        Tất cả dữ liệu mẫu giả đã được xóa sạch. Hãy truy cập <b>Cổng Học Sinh</b> gửi báo cáo thật để hệ thống phân tích và tạo cảnh báo sớm tại đây.
+        Hãy truy cập <b>Cổng Học Sinh</b> gửi báo cáo thật để hệ thống phân tích và tạo cảnh báo sớm tại đây.
       </p>
       <div style="display:flex;gap:12px;justify-content:center">
         <a href="cong-hoc-tap.html" class="btn" style="text-decoration:none">🎒 Sang Cổng Học Sinh gửi báo cáo thật</a>
@@ -204,7 +370,6 @@ function render() {
       </div>
     </div>
 
-    <!-- BẢNG NHẬT KÝ KIỂM TOÁN -->
     <div class="card" style="margin-top:20px">
      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px">
       <h2 style="margin:0;font-size:15px">📋 Nhật Ký Kiểm Toán Hệ Thống (Audit Trail)</h2>
@@ -225,11 +390,11 @@ function render() {
        <tbody>
         ${auditLogs.length ? auditLogs.map(l => `
          <tr style="border-bottom:1px solid var(--line)">
-          <td style="padding:8px;font-family:monospace;font-weight:700;color:var(--brand)">${l.id}</td>
-          <td style="padding:8px;color:var(--mut)">${l.time}</td>
-          <td style="padding:8px"><b>${l.actor}</b><br><small class="mut">${l.role}</small></td>
-          <td style="padding:8px"><b>${l.rpt}</b></td>
-          <td style="padding:8px;color:${l.act.includes('Mở khóa')?'var(--bad)':'inherit'}">${l.act}</td>
+          <td style="padding:8px;font-family:monospace;font-weight:700;color:var(--brand)">${esc(l.id)}</td>
+          <td style="padding:8px;color:var(--mut)">${esc(l.time)}</td>
+          <td style="padding:8px"><b>${esc(l.actor)}</b><br><small class="mut">${esc(l.role)}</small></td>
+          <td style="padding:8px"><b>${esc(l.rpt)}</b></td>
+          <td style="padding:8px;color:${l.act.includes('Mở khóa')?'var(--bad)':'inherit'}">${esc(l.act)}</td>
          </tr>
         `).join('') : `
          <tr><td colspan="5" style="padding:20px;text-align:center;color:var(--mut)">Chưa có nhật ký kiểm toán trong cơ sở dữ liệu.</td></tr>
@@ -242,22 +407,29 @@ function render() {
    return;
  }
 
+ const isDoet = d.recipientScope === 'DOET';
+ const clsTitle = isDoet ? 'Vượt cấp (Sở GD&ĐT)' : `Lớp ${esc(d.cls)}`;
+
  document.getElementById('mainView').innerHTML = `
-  <div style="display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:16px">
+  <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:12px;flex-wrap:wrap;margin-bottom:16px">
    <div>
-    <h1>Hồ Sơ: ${d.id} · Lớp ${d.cls}</h1>
-    <p class="mut">${d.levelText} · Nguồn: <b>${d.role}</b></p>
+    <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
+     <h1>Hồ Sơ: ${esc(d.id)} · ${clsTitle}</h1>
+     ${d.emergency ? '<span class="tag bad" style="font-size:12.5px">🚨 KHẨN CẤP</span>' : ''}
+     ${isDoet ? '<span class="tag warn" style="font-size:12.5px">🏛️ Vượt cấp Sở GD&ĐT</span>' : ''}
+    </div>
+    <p class="mut">${esc(d.levelText)} · Nguồn: <b>${esc(d.role)}</b></p>
    </div>
    <div>
     ${st==='monitoring' ? '<span class="tag" style="background:#e0f2fe;color:#0369a1;font-size:13px">👁️ Đang Theo Dõi (Observe Mode)</span>' : ''}
     ${st==='dispatched' ? '<span class="tag ok" style="font-size:13px">🛡️ Đã Phê Duyệt Can Thiệp</span>' : ''}
-    ${st==='pending' ? '<span class="tag warn" style="font-size:13px">⏳ Chờ Điều Phối</span>' : ''}
+    ${st==='pending' || st==='NEW' ? '<span class="tag warn" style="font-size:13px">⏳ Chờ Điều Phối</span>' : ''}
    </div>
   </div>
 
   <!-- THÔNG TIN BÁO CÁO NGHIỆP VỤ -->
-  <div class="card" style="border-left:5px solid var(--brand)">
-   <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:14px">
+  <div class="card" style="border-left:5px solid ${isDoet ? 'var(--warn)' : 'var(--brand)'}">
+   <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:14px;flex-wrap:wrap;gap:8px">
     <h2 style="margin:0">Thông Tin Xác Minh & Báo Cáo Nghiệp Vụ</h2>
     <span class="tag ok">PhoBERT Khử Định Danh</span>
    </div>
@@ -268,9 +440,16 @@ function render() {
      <div>
       <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px">
        <b>Chứng Cứ Gốc</b>
-       ${isUnlocked ? '<span class="tag ok">🔓 Đã Mở Khóa</span>' : '<span class="tag warn">🔒 Khóa Bảo Vệ</span>'}
+       ${isDoet
+         ? '<span class="tag bad">🏛️ Khóa Sở GD&ĐT (403)</span>'
+         : (isUnlocked ? '<span class="tag ok">🔓 Đã Mở Khóa</span>' : '<span class="tag warn">🔒 Khóa Bảo Vệ</span>')}
       </div>
-      ${isUnlocked ? `
+      ${isDoet ? `
+       <div class="doet-banner">
+        <b>🔒 Hồ sơ vượt cấp Sở GD&ĐT — trường không có quyền xem nội dung (chỉ Sở GD&ĐT)</b><br>
+        Học sinh đã gửi trực tiếp hồ sơ này lên Thanh tra Sở GD&ĐT bằng khóa công khai <b>RSA-2048-OAEP</b> của Sở. Ban Giám Hiệu và nhà trường chỉ thấy metadata & mốc SLA; mọi yêu cầu mở khóa tại trường đều bị chặn <code>403</code>.
+       </div>
+      ` : isUnlocked ? `
        <div style="background:color-mix(in srgb,var(--bad) 8%,#fff);border:1.5px solid var(--bad);border-radius:10px;padding:14px;margin:8px 0">
         <b style="color:var(--bad);font-size:12px;text-transform:uppercase;letter-spacing:0.04em;display:block;margin-bottom:6px">Văn bản khai báo nguyên văn của học sinh:</b>
         <div style="margin:0 0 12px;color:var(--ink);font-size:14px;line-height:1.6;white-space:pre-wrap;background:#fff;padding:12px 14px;border-radius:8px;border:1px solid var(--line);font-style:italic">"${esc(d.sourceRaw || 'Không có văn bản khai báo')}"</div>
@@ -284,17 +463,17 @@ function render() {
 
         ${d.stegoImagePath ? `
           <b style="color:var(--bad);font-size:12px;text-transform:uppercase;letter-spacing:0.04em;display:block;margin-bottom:6px">Ảnh bài tập / Minh chứng đính kèm (chứa mã LSB):</b>
-          <div style="border:1.5px solid var(--line);border-radius:10px;overflow:hidden;background:#0f172a;text-align:center;padding:12px;cursor:pointer" onclick="openImageLightbox('${d.stegoImagePath}', '${d.id}')" title="Bấm vào để mở ảnh kích thước lớn trong trang">
-            <img src="${d.stegoImagePath}" alt="Minh chứng gốc LSB" style="max-width:100%;max-height:260px;object-fit:contain;border-radius:6px;display:block;margin:0 auto;box-shadow:0 4px 14px rgba(0,0,0,0.3)" onerror="if(this.src!=='${API_URL}${d.stegoImagePath}')this.src='${API_URL}${d.stegoImagePath}';">
+          <div style="border:1.5px solid var(--line);border-radius:10px;overflow:hidden;background:#0f172a;text-align:center;padding:12px;cursor:pointer" onclick="openImageLightbox('${esc(d.stegoImagePath)}', '${esc(d.id)}')" title="Bấm vào để mở ảnh kích thước lớn trong trang">
+            <img src="${esc(d.stegoImagePath)}" alt="Minh chứng gốc LSB" style="max-width:100%;max-height:260px;object-fit:contain;border-radius:6px;display:block;margin:0 auto;box-shadow:0 4px 14px rgba(0,0,0,0.3)" onerror="if(this.src!=='${API_URL}${esc(d.stegoImagePath)}')this.src='${API_URL}${esc(d.stegoImagePath)}';">
             <div style="color:#94a3b8;font-size:11.5px;margin-top:8px">🔍 Bấm vào ảnh để phóng to & xem chi tiết thuật toán</div>
           </div>
           <div style="display:flex;justify-content:space-between;align-items:center;margin-top:8px;flex-wrap:wrap;gap:6px">
             <small style="color:var(--mut);font-size:11.5px">🔍 Tệp: <code>${esc(d.stegoImagePath)}</code></small>
             <div style="display:flex;gap:6px">
-              <button type="button" class="tag" style="cursor:pointer;background:var(--soft);color:var(--brand);border:1.5px solid var(--brand);font-size:12px;padding:4px 10px;font-weight:600" onclick="openImageLightbox('${d.stegoImagePath}', '${d.id}')">
+              <button type="button" class="tag" style="cursor:pointer;background:var(--soft);color:var(--brand);border:1.5px solid var(--brand);font-size:12px;padding:4px 10px;font-weight:600" onclick="openImageLightbox('${esc(d.stegoImagePath)}', '${esc(d.id)}')">
                 🔍 Xem Phóng To
               </button>
-              <a href="${d.stegoImagePath}" download="minh_chung_goc_${d.id}.png" class="tag ok" style="text-decoration:none;font-size:12px;padding:4px 10px;font-weight:600">
+              <a href="${esc(d.stegoImagePath)}" download="minh_chung_goc_${esc(d.id)}.png" class="tag ok" style="text-decoration:none;font-size:12px;padding:4px 10px;font-weight:600">
                 📥 Tải Ảnh (.PNG)
               </a>
             </div>
@@ -307,16 +486,20 @@ function render() {
       ` : `
        <div style="background:var(--card);border:1px dashed var(--line);border-radius:8px;padding:12px;font-family:monospace;letter-spacing:2px;color:var(--mut);margin:8px 0;font-size:12.5px">
         ••••••••••••••••••••••••••••••••••••••••<br>••••••••••••••••••••••••••••••••••••••••<br>
-        <span style="font-family:inherit;font-size:11px;letter-spacing:normal;color:var(--brand);display:block;margin-top:4px">Dữ liệu được mã hóa bảo mật đầu cuối.</span>
+        <span style="font-family:inherit;font-size:11px;letter-spacing:normal;color:var(--brand);display:block;margin-top:4px">Dữ liệu được mã hóa bảo mật đầu cuối (AES-256-GCM).</span>
        </div>
-       <small class="mut" style="display:block;font-size:11.5px">Mở khóa cần 2 lớp: <b>MÃ BẢO MẬT TRƯỜNG</b> (khóa AES ZK — server không biết) + <b>mật khẩu cấp 2 BGH</b> (thẩm quyền, ghi audit log).</small>
+       <small class="mut" style="display:block;font-size:11.5px">Mở khóa cần 2 lớp: <b>MÃ BẢO MẬT TRƯỜNG</b> + <b>mật khẩu cấp 2 BGH</b>. Phiên mở giữ trong RAM 15 phút — không phải gõ lại từng tin.</small>
       `}
      </div>
      <div style="margin-top:12px;padding-top:10px;border-top:1px solid var(--line)">
-      ${isUnlocked ? `
-       <button class="btn ghost" style="width:100%;font-size:12px;padding:6px 10px" onclick="toggleLock(false)">🔒 Khóa lại chứng cứ gốc</button>
+      ${isDoet ? `
+       <button class="btn ghost" disabled style="width:100%;font-size:12px;padding:7px 10px;opacity:0.6;cursor:not-allowed">🏛️ Chỉ Thanh tra Sở GD&ĐT giải mã được hồ sơ này</button>
+      ` : isUnlocked ? `
+       <button class="btn ghost" style="width:100%;font-size:12px;padding:6px 10px" onclick="toggleLock(false)">🔒 Khóa lại chứng cứ gốc này</button>
       ` : `
-       <button class="btn" style="width:100%;font-size:12px;padding:7px 10px" onclick="unlockPrompt()">🔓 Mở khóa chứng cứ gốc (Mã bảo mật trường + MK cấp 2)</button>
+       <button class="btn" style="width:100%;font-size:12px;padding:7px 10px" onclick="unlockPrompt()">
+        ${isSessionOpen() ? '🔓 Giải mã ngay (dùng phiên BGH đang mở · ghi audit)' : '🔓 Mở khóa chứng cứ gốc (Mã bảo mật trường + MK cấp 2)'}
+       </button>
       `}
      </div>
     </div>
@@ -325,27 +508,27 @@ function render() {
     <div class="sanitize-box">
      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px">
       <b style="color:var(--brand)">Báo Cáo Nghiệp Vụ Hiện Trường</b>
-      <span class="tag ok">Độ tin cậy: ${d.sanitized.trust}</span>
+      <span class="tag ok">Độ tin cậy: ${esc(d.sanitized.trust)}</span>
      </div>
-     <div style="font-weight:700;color:var(--bad);font-size:13.5px;margin-bottom:8px">${d.sanitized.alert}</div>
+     <div style="font-weight:700;color:var(--bad);font-size:13.5px;margin-bottom:8px">${esc(d.sanitized.alert)}</div>
      <div style="font-size:13px;line-height:1.5;color:var(--ink)">
-      • <b>Địa điểm:</b> ${d.sanitized.loc}<br>
-      • <b>Thời gian:</b> ${d.sanitized.time}<br>
-      • <b>Hành vi:</b> ${d.sanitized.behavior}<br>
-      • <b>Đối tượng:</b> ${d.sanitized.target}
+      • <b>Địa điểm:</b> ${esc(d.sanitized.loc)}<br>
+      • <b>Thời gian:</b> ${esc(d.sanitized.time)}<br>
+      • <b>Hành vi:</b> ${esc(d.sanitized.behavior)}<br>
+      • <b>Đối tượng:</b> ${esc(isDoet ? 'Hồ sơ vượt cấp (ẩn lớp đích)' : d.sanitized.target)}
      </div>
      <div style="margin-top:10px;padding:8px 12px;background:var(--card);border-radius:8px;font-size:12.5px;border:1px solid var(--line)">
-      <b>Nhiệm vụ cán bộ phụ trách:</b> ${d.sanitized.task}
+      <b>Nhiệm vụ cán bộ phụ trách:</b> ${esc(isDoet ? 'Hồ sơ do Thanh tra Sở GD&ĐT trực tiếp thụ lý; nhà trường giữ nguyên hiện trạng và tuyệt đối không truy tìm người báo tin.' : d.sanitized.task)}
      </div>
     </div>
    </div>
   </div>
 
-  <!-- CẤP ĐỘ CAN THIỆP -->
+  <!-- MỨC PHƠI NHIỄM BẰNG CHỨNG (0–3) — ĐỔI TÊN TRÁNH NHẦM CẤP ĐỘ VỤ VIỆC (1–4) -->
   <div class="card">
-   <h2>Cấp Độ Can Thiệp (Exposure Level)</h2>
-   <p class="mut" style="font-size:13px">Lựa chọn quy trình tiếp cận phù hợp theo quy định an toàn:</p>
-   
+   <h2>Mức phơi nhiễm bằng chứng (0–3)</h2>
+   <p class="mut" style="font-size:13px">Lựa chọn mức độ tiếp cận để bảo vệ tối đa danh tính học sinh (khác với Cấp độ vụ việc 1–4):</p>
+
    <div class="chips">
     ${EXPOSURE.map(e => `
       <button class="chip ${exp===e.lvl?'on':''}" onclick="setExp(${e.lvl})">
@@ -359,14 +542,14 @@ function render() {
   </div>
 
   <!-- HÀNH ĐỘNG ĐIỀU PHỐI (OBSERVE MODE & APPROVAL) -->
-  <div style="display:flex;gap:12px;margin-top:14px">
+  <div style="display:flex;gap:12px;margin-top:14px;flex-wrap:wrap">
    <button class="btn ghost" onclick="setStatus('monitoring')" style="flex:1">
     👁️ Chỉ Ghi Nhận (Chế độ theo dõi)
    </button>
    <button class="btn ok" onclick="setStatus('dispatched')" style="flex:1">
-    🛡️ Phê Duyệt Nhiệm Vụ Can Thiệp (Mức ${exp})
+    🛡️ Phê Duyệt Nhiệm Vụ Can Thiệp (Mức phơi nhiễm ${exp})
    </button>
-   ${d.level===4 ? `<button class="btn bad" onclick="alert('ĐÃ KÍCH HOẠT QUY TRÌNH BẢO VỆ KHẨN CẤP VỚI BAN GIÁM HIỆU VÀ CÔNG AN ĐỊA PHƯƠNG')">🚨 Báo Động Đỏ Cấp 4</button>` : ''}
+   ${d.level===4 || d.emergency ? `<button class="btn bad" onclick="triggerRedAlert()">🚨 Báo Động Đỏ Cấp 4</button>` : ''}
   </div>
 
   <!-- NHẬT KÝ KIỂM TOÁN -->
@@ -390,11 +573,11 @@ function render() {
      <tbody>
       ${auditLogs.map(l => `
        <tr style="border-bottom:1px solid var(--line)">
-        <td style="padding:8px;font-family:monospace;font-weight:700;color:var(--brand)">${l.id}</td>
-        <td style="padding:8px;color:var(--mut)">${l.time}</td>
-        <td style="padding:8px"><b>${l.actor}</b><br><small class="mut">${l.role}</small></td>
-        <td style="padding:8px"><b>${l.rpt}</b></td>
-        <td style="padding:8px;color:${l.act.includes('Mở khóa')?'var(--bad)':'inherit'}">${l.act}</td>
+        <td style="padding:8px;font-family:monospace;font-weight:700;color:var(--brand)">${esc(l.id)}</td>
+        <td style="padding:8px;color:var(--mut)">${esc(l.time)}</td>
+        <td style="padding:8px"><b>${esc(l.actor)}</b><br><small class="mut">${esc(l.role)}</small></td>
+        <td style="padding:8px"><b>${esc(l.rpt)}</b></td>
+        <td style="padding:8px;color:${l.act.includes('Mở khóa')?'var(--bad)':'inherit'}">${esc(l.act)}</td>
        </tr>
       `).join('')}
      </tbody>
@@ -414,6 +597,7 @@ if (currentUser) {
 }
 
 document.getElementById('btnLogout').onclick = () => {
+  lockSessionNow(false);
   localStorage.removeItem('steg_token');
   localStorage.removeItem('steg_user');
   window.location.href = 'trang-chu.html';
@@ -433,10 +617,15 @@ function updateSidebarList() {
   let html = '';
   keys.forEach(k => {
     const d = DATA[k];
-    const lvlClass = d.level === 4 ? 'bad' : d.level === 3 ? 'warn' : '';
+    const isDoet = d.recipientScope === 'DOET';
+    const lvlClass = (d.level === 4 || d.emergency) ? 'bad' : d.level === 3 ? 'warn' : '';
+    const clsLabel = isDoet ? 'Vượt cấp' : esc(d.cls);
     html += `
-      <button class="nv ${curId === k ? 'on' : ''}" data-id="${k}">
-        <div><b>${d.id.slice(-7)}</b> · ${d.cls}<br><small class="mut">${d.sanitized ? d.sanitized.loc : 'Khuôn viên trường'}</small></div>
+      <button class="nv ${curId === k ? 'on' : ''}" data-id="${esc(k)}">
+        <div>
+          <b>${esc(d.id.slice(-7))}</b> · ${clsLabel}${d.emergency ? ' 🚨' : ''}<br>
+          <small class="mut">${isDoet ? '🔒 Thanh tra Sở GD&ĐT' : esc(d.sanitized ? d.sanitized.loc : 'Khuôn viên trường')}</small>
+        </div>
         <span class="pill ${lvlClass}">Cấp ${d.level}</span>
       </button>
     `;
@@ -446,14 +635,15 @@ function updateSidebarList() {
   if (heatContainer) {
     const classCounts = {};
     keys.forEach(k => {
+      if (DATA[k].recipientScope === 'DOET') return; // không lộ lớp hồ sơ vượt cấp
       const cls = DATA[k].cls || 'Khác';
       classCounts[cls] = (classCounts[cls] || 0) + 1;
     });
     let heatHtml = '';
     Object.keys(classCounts).forEach(c => {
-      heatHtml += `<div style="display:flex;justify-content:space-between;margin-bottom:6px"><span>Lớp ${c}</span><b style="color:var(--bad)">${classCounts[c]} tín hiệu ⚠️</b></div>`;
+      heatHtml += `<div style="display:flex;justify-content:space-between;margin-bottom:6px"><span>Lớp ${esc(c)}</span><b style="color:var(--bad)">${classCounts[c]} tín hiệu ⚠️</b></div>`;
     });
-    heatContainer.innerHTML = heatHtml;
+    heatContainer.innerHTML = heatHtml || '<div style="font-size:12px;color:var(--mut)">Chưa có tín hiệu nội bộ lớp</div>';
   }
 
   document.querySelectorAll('#sidebarList .nv').forEach(btn => {
@@ -466,8 +656,6 @@ function updateSidebarList() {
 }
 
 // ===== ZERO-KNOWLEDGE DECODE (khớp lib/crypto.ts + lib/stego.ts) =====
-// Server chỉ giữ bcrypt(challenge) — nội dung thật chỉ giải mã được ở máy BGH
-// bằng MÃ BẢO MẬT TRƯỜNG: PBKDF2 150k → AES-256-GCM → trích LSB container SGSH.
 const SCHOOL_SLUG = 'thpt-duong-van-thi';
 let schoolPubCache = null;
 
@@ -492,7 +680,6 @@ async function getSchoolPublic() {
   return schoolPubCache;
 }
 
-// Trích LSB kênh RGB MSB-first — sao y lib/stego.ts
 function lsbExtract(px, count) {
   const out = new Uint8Array(count);
   const total = count * 8;
@@ -543,60 +730,113 @@ function payloadToEvidenceText(p) {
 }
 
 async function unlockPrompt() {
- // Lớp 1: MÃ BẢO MẬT TRƯỜNG = khóa AES Zero-Knowledge (server KHÔNG biết giá trị này)
- const secret = prompt('Nhập MÃ BẢO MẬT TRƯỜNG (khóa giải mã ZK — server không lưu, demo: MA-BAO-MAT-2026):');
- if (!secret) return;
- // Lớp 2: mật khẩu cấp 2 BGH = thẩm quyền mở hồ sơ (server kiểm tra + ghi audit log)
- const pass = prompt('Nhập MẬT KHẨU CẤP 2 của Ban Giám Hiệu (xác thực thẩm quyền, demo: BGH@2026):');
- if (!pass) return;
+  const d = DATA[curId];
+  if (!d) return;
+  if (d.recipientScope === 'DOET') {
+    StegToast.show('Hồ sơ vượt cấp Sở GD&ĐT — nhà trường không có quyền mở khóa.', 'warn');
+    return;
+  }
+  if (isSessionOpen()) {
+    await executeUnlock(curId, cachedSecret, cachedPass2, false);
+  } else {
+    openUnlockModal(curId);
+  }
+}
 
- const d = DATA[curId];
- if (!d) return;
- try {
-   if (!token) throw new Error('Chưa đăng nhập — hãy đăng nhập tài khoản cán bộ từ trang chủ.');
+document.getElementById('bghUnlockForm').onsubmit = async (e) => {
+  e.preventDefault();
+  const secret = document.getElementById('umSecret').value.trim();
+  const pass2 = document.getElementById('umPass2').value;
+  if (!secret || !pass2) return;
+  const targetId = pendingUnlockReportId || curId;
+  const btn = document.getElementById('umSubmitBtn');
+  btn.disabled = true; btn.textContent = 'Đang xác thực & giải mã...';
+  document.getElementById('umErr').textContent = '';
+  const ok = await executeUnlock(targetId, secret, pass2, true);
+  btn.disabled = false; btn.textContent = '🔓 Mở phiên & giải mã';
+  if (ok) closeUnlockModal();
+};
 
-   // Xác thực thẩm quyền phía server (chỉ BGH/SUPER_ADMIN + audit log bất biến)
-   const res = await fetch(`${API_URL}/api/reports/${d.id}/decrypt-request`, {
-     method: 'POST',
-     headers: {
-       'Content-Type': 'application/json',
-       'Authorization': `Bearer ${token}`
-     },
-     body: JSON.stringify({ secondary_password: pass })
-   });
-   const resData = await res.json();
-   if (!res.ok) throw new Error(resData.detail || 'Mật khẩu cấp 2 không chính xác.');
+async function executeUnlock(reportId, secret, pass2, fromModal) {
+  const d = DATA[reportId];
+  if (!d) return false;
+  try {
+    if (!token) throw new Error('Chưa đăng nhập — hãy đăng nhập tài khoản cán bộ từ trang chủ.');
 
-   if (resData.image_url) {
-     d.stegoImagePath = resData.image_url;
-   } else if (resData.stego_image_path) {
-     d.stegoImagePath = resData.stego_image_path.startsWith('/') ? resData.stego_image_path : '/' + resData.stego_image_path.replace(/\\/g, '/');
-   }
+    // Luôn gọi decrypt-request cho TỪNG hồ sơ để bảo toàn Audit Trail trên server
+    const res = await fetch(`${API_URL}/api/reports/${d.id}/decrypt-request`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'Authorization': `Bearer ${token}`
+      },
+      body: JSON.stringify({ secondary_password: pass2 })
+    });
+    const resData = await res.json().catch(() => ({}));
+    if (res.status === 403) {
+      cachedPass2 = null;
+      updateSessionChip();
+      const msg = resData.detail || 'Mật khẩu cấp 2 không chính xác hoặc không đủ thẩm quyền.';
+      if (fromModal) document.getElementById('umErr').textContent = msg;
+      StegToast.show('Mở khóa bị từ chối (403): ' + msg, 'err');
+      return false;
+    }
+    if (!res.ok) throw new Error(resData.detail || 'Lỗi xác thực mở khóa (' + res.status + ').');
 
-   // Giải mã ZK THẬT ngay trên máy BGH: fetch PNG → trích SGSH → AES-256-GCM
-   const stegoUrl = d.stegoImagePath
-     ? (d.stegoImagePath.startsWith('http') ? d.stegoImagePath : API_URL + d.stegoImagePath)
-     : null;
-   if (stegoUrl) {
-     const payload = await zkDecodeReport(stegoUrl, secret);
-     unlockedReports[curId] = true;
-     d.sourceRaw = payloadToEvidenceText(payload);
-     d.decodedImages = Array.isArray(payload.images) ? payload.images : [];
-   } else {
-     unlockedReports[curId] = true;
-     d.sourceRaw = resData.raw_evidence || 'Hồ sơ này chỉ có metadata — không có ảnh stego đính kèm.';
-     d.decodedImages = [];
-   }
+    if (resData.image_url) {
+      d.stegoImagePath = resData.image_url;
+    } else if (resData.stego_image_path) {
+      d.stegoImagePath = resData.stego_image_path.startsWith('/') ? resData.stego_image_path : '/' + resData.stego_image_path.replace(/\\/g, '/');
+    }
 
-   await loadAuditLogsFromAPI();
-   render();
- } catch (err) {
-   alert('MỞ KHÓA THẤT BẠI: ' + (err.message || err) + '\n\nNguyên nhân phổ biến nhất: SAI MÃ BẢO MẬT TRƯỜNG (demo: MA-BAO-MAT-2026).');
- }
+    const stegoUrl = d.stegoImagePath
+      ? (d.stegoImagePath.startsWith('http') ? d.stegoImagePath : API_URL + d.stegoImagePath)
+      : null;
+
+    if (stegoUrl) {
+      try {
+        const payload = await zkDecodeReport(stegoUrl, secret);
+        unlockedReports[reportId] = true;
+        d.sourceRaw = payloadToEvidenceText(payload);
+        d.decodedImages = Array.isArray(payload.images) ? payload.images : [];
+      } catch (decErr) {
+        cachedSecret = null;
+        updateSessionChip();
+        const msg = 'Giải mã AES-256-GCM thất bại — kiểm tra lại MÃ BẢO MẬT TRƯỜNG (demo: MA-BAO-MAT-2026).';
+        if (fromModal) document.getElementById('umErr').textContent = msg;
+        StegToast.show(msg, 'err');
+        return false;
+      }
+    } else {
+      unlockedReports[reportId] = true;
+      d.sourceRaw = resData.raw_evidence || 'Hồ sơ này chỉ có metadata — không có ảnh stego đính kèm.';
+      d.decodedImages = [];
+    }
+
+    // Lưu 2 khóa trong RAM thuần + đặt mốc hoạt động 15 phút
+    cachedSecret = secret;
+    cachedPass2 = pass2;
+    sessionLastActive = Date.now();
+    updateSessionChip();
+
+    await loadAuditLogsFromAPI();
+    render();
+    StegToast.show(`Đã giải mã hồ sơ ${d.id} (phiên RAM tự khóa sau 15 phút không thao tác).`, 'ok');
+    return true;
+  } catch (err) {
+    const msg = 'Mở khóa thất bại: ' + (err.message || err);
+    if (fromModal) document.getElementById('umErr').textContent = msg;
+    StegToast.show(msg, 'err');
+    return false;
+  }
 }
 
 function toggleLock(val) {
  unlockedReports[curId] = val;
+ if (!val && DATA[curId]) {
+   DATA[curId].sourceRaw = null;
+   DATA[curId].decodedImages = [];
+ }
  render();
 }
 
@@ -617,6 +857,7 @@ async function setExp(l) {
 async function setStatus(s) {
  statusStore[curId] = s;
  render();
+ updateSlaChip();
  if (token) {
    try {
      await fetch(`${API_URL}/api/reports/${DATA[curId].id}/status`, {
@@ -641,22 +882,24 @@ async function loadReportsFromAPI() {
         list.forEach(r => {
           const key = r.id;
           const stegoPath = r.stego_image_path ? (r.stego_image_path.startsWith('/') ? r.stego_image_path : '/' + r.stego_image_path.replace(/\\/g, '/')) : null;
-          // Zero-Knowledge: nội dung khai báo thật CHỈ tồn tại trong ảnh stego —
-          // server không có plaintext, giải mã tại máy BGH khi mở khóa (unlockPrompt)
           const initialRaw = r.decrypted_text || null;
+          const scope = r.recipient_scope || 'SCHOOL';
           DATA[key] = {
             id: r.id,
-            cls: r.target_class || '10A1',
+            cls: scope === 'DOET' ? 'Vượt cấp' : (r.target_class || '10A1'),
             level: r.severity_level || 2,
             levelText: `Cấp ${r.severity_level} · ${r.severity_level >= 4 ? 'Nguy cơ bạo lực khẩn cấp' : r.severity_level >= 3 ? 'Đe dọa & Mâu thuẫn' : 'Mâu thuẫn học đường'}`,
             role: r.reporter_type === 'SELF' ? 'Bản thân em (Nạn nhân)' : r.reporter_type === 'FRIEND' ? 'Một bạn của em' : 'Người chứng kiến',
             sourceRaw: initialRaw,
             stegoImagePath: stegoPath,
+            recipientScope: scope,
+            emergency: !!r.emergency,
+            slaDueAt: r.sla_due_at || null,
             sanitized: {
-              alert: r.sanitized_summary || `CẢNH BÁO CẤP ${r.severity_level}: TÍN HIỆU TỪ LỚP ${r.target_class}`,
+              alert: r.sanitized_summary || `CẢNH BÁO CẤP ${r.severity_level}: TÍN HIỆU TỪ ${scope === 'DOET' ? 'KÊNH VƯỢT CẤP' : 'LỚP ' + (r.target_class || '—')}`,
               loc: r.sanitized_location || 'Trong khuôn viên trường',
               time: r.sanitized_time || 'Gần đây',
-              target: r.sanitized_target || `Học sinh lớp ${r.target_class}`,
+              target: r.sanitized_target || `Học sinh lớp ${r.target_class || '—'}`,
               behavior: r.sanitized_behavior || 'Hành vi xung đột cần giám sát',
               trust: `${Math.round((r.trust_score || 0.88) * 100)}% (PhoBERT)`,
               task: `Nhiệm vụ kiểm tra hiện trường: Phối hợp giám thị quan sát khu vực ${r.sanitized_location || 'lớp học'}, không gọi học sinh đối chất trực tiếp.`
@@ -665,7 +908,7 @@ async function loadReportsFromAPI() {
           };
           statusStore[key] = r.status || 'pending';
           exposureStore[key] = r.exposure_level || 0;
-          if (r.decrypted_text) unlockedReports[key] = true;
+          if (r.decrypted_text && scope !== 'DOET') unlockedReports[key] = true;
         });
         if (!curId || !DATA[curId]) {
           curId = Object.keys(DATA)[0];
@@ -674,6 +917,7 @@ async function loadReportsFromAPI() {
         curId = null;
       }
       updateSidebarList();
+      updateSlaChip();
       render();
     }
   } catch (e) {
@@ -706,13 +950,6 @@ async function loadAuditLogsFromAPI() {
   }
 }
 
-document.querySelectorAll('.side .nv').forEach(btn => {
- btn.addEventListener('click', () => {
-   curId = btn.dataset.id;
-   render();
- });
-});
-
 if (!token) {
   document.getElementById('mainView').innerHTML = `
     <div class="card" style="text-align:center;padding:50px 24px;border:2px dashed var(--line)">
@@ -722,6 +959,7 @@ if (!token) {
       <a href="trang-chu.html" class="btn" style="text-decoration:none">Đến trang đăng nhập</a>
     </div>`;
 } else {
+  updateSessionChip();
   render();
   loadReportsFromAPI();
   loadAuditLogsFromAPI();

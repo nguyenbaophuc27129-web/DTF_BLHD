@@ -66,6 +66,12 @@ class Settings(BaseSettings):
     KDF_ITERATIONS: int = 150_000  # PBKDF2-SHA256
     MAX_STEGO_IMAGE_BYTES: int = 3 * 1024 * 1024  # giới hạn ảnh stego nhận vào
 
+    # Kênh vượt cấp Sở GD&ĐT — khóa công khai RSA-2048 của Sở (hybrid RSA-OAEP).
+    # Env override cho Render (DOET_PUBLIC_KEY_PEM); khi bỏ trống đọc file
+    # DOET_PUBLIC_KEY_PATH (commit trong repo → ổn định qua reset SQLite).
+    DOET_PUBLIC_KEY_PEM: Optional[str] = None
+    DOET_PUBLIC_KEY_PATH: str = "app/keys/doet_public.pem"
+
     # Dispatch Settings
     EMERGENCY_PHONE: Optional[str] = None
     PRINCIPAL_EMAIL: Optional[str] = None

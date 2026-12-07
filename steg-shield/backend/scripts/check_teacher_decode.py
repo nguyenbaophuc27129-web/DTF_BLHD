@@ -111,6 +111,7 @@ def main() -> None:
     r = c.get(f"/api/v1/schools/{SLUG}/public")
     salt = base64.b64decode(r.json()["kdf_salt"])
     key = hashlib.pbkdf2_hmac("sha256", SECRET.encode(), salt, 150_000, dklen=32)
+    challenge = hashlib.sha256(key).hexdigest()
 
     payload = {
         "v": 2,
@@ -138,6 +139,7 @@ def main() -> None:
         "signals": ["ex"],
         "stego_image": "data:image/png;base64," + base64.b64encode(png).decode(),
         "image_sha256": sha,
+        "challenge": challenge,
     })
     step("1. Widget gửi báo cáo (chỉ ảnh + metadata)", r.status_code == 200, r.json().get("id", ""))
     rid = r.json().get("id", "")

@@ -43,6 +43,12 @@ class RateLimiter:
 # Nộp báo cáo: 10 lần / phút / IP (học sinh hợp lệ không cần quá 1-2 lần)
 submit_limiter = RateLimiter(max_requests=10, window_seconds=60)
 
+# Nộp báo cáo: 30 lần / NGÀY / IP — lớp 2 chống spam báo động giả trong story
+# "Daily Salted IP Rate-Limiting" (fingerprint muối có sẵn trong trust.py).
+# 30 gấp 15-30x nhu cầu thật (1 HS tối đa 1-2 phiếu/ngày) → không ảnh hưởng
+# người dùng chính đáng, kể cả WiFi NAT hội trường.
+daily_limiter = RateLimiter(max_requests=30, window_seconds=86400)
+
 # Xác minh mã bảo mật: 5 lần / phút / IP — chặn dò mã theo kiểu brute-force
 challenge_limiter = RateLimiter(max_requests=5, window_seconds=60)
 

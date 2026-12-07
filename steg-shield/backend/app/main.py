@@ -17,7 +17,7 @@ from datetime import datetime, timedelta
 from typing import Optional, List, Dict, Any
 
 import uvicorn
-from fastapi import BackgroundTasks, Depends, FastAPI, HTTPException, Request, status
+from fastapi import BackgroundTasks, Depends, FastAPI, HTTPException, Request, Response, status
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel
 
@@ -33,9 +33,10 @@ from app.services.ai_engine import ai_engine
 from app.services.auth_service import (
     create_access_token, get_current_user, verify_password,
 )
-from app.services.dispatcher import dispatch_report, escalate_sla_breach
+from app.services.dispatcher import dispatch_doet_report, dispatch_report, escalate_sla_breach
 from app.services.ratelimit import (
-    challenge_limiter, client_ip, submit_limiter, track_limiter, verify_limiter,
+    challenge_limiter, client_ip, daily_limiter, submit_limiter, track_limiter,
+    verify_limiter,
 )
 from app.services.steganography import steganography_service
 from app.services.trust import compute_device_fingerprint, trust_manager
@@ -489,18 +490,31 @@ class ReportSubmitPayload(BaseModel):
     signals: Optional[List[str]] = []
     stego_image: Optional[str] = None  # Base64 data URL
     encrypted_payload: Optional[str] = None  # AES-256 / RSA ciphertext
-    evidence_text: Optional[str] = None  # Plain text for AI de-identification
+    # challenge = SHA-256 hex của AES key (phái sinh từ mã bảo mật trường) —
+    # server đối chiếu bcrypt: KHÔNG nhận plaintext nào ngoài ảnh + metadata
+    challenge: Optional[str] = None
+    # Cờ KHẨN CẤP học sinh bấm — boolean định tuyến điều phối L4 tức thời,
+    # KHÔNG phải nội dung → zero-knowledge giữ nguyên
+    emergency: bool = False
     image_sha256: Optional[str] = None
 
 
 @app.post("/api/reports/submit")
-async def submit_report_api(payload: ReportSubmitPayload, request: Request):
+async def submit_report_api(
+    payload: ReportSubmitPayload,
+    request: Request,
+    background_tasks: BackgroundTasks,
+):
     """
     Tiếp nhận bài nộp ngụy trang LSB Steganography từ học sinh:
     1. Lưu ảnh stego vào thư mục lưu trữ thực tế.
     2. Chạy PhoBERT AI de-identification tạo Báo cáo nghiệp vụ hiện trường.
     3. Lưu bản ghi vào PostgreSQL / SQLite.
     4. Ghi nhận nhật ký kiểm toán.
+
+    Hardening (phản biện "spam báo động giả"):
+      - BẮT BUỘC challenge: ai không có mã bảo mật trường không thể nộp
+      - Rate-limit 2 lớp: 10/phút + 30/ngày mỗi IP (fingerprint muối trong trust)
     """
     school_id = payload.school_id
     if not school_id:
@@ -517,6 +531,28 @@ async def submit_report_api(payload: ReportSubmitPayload, request: Request):
         raise HTTPException(status_code=404, detail="Không tìm thấy trường học tương ứng trong hệ thống.")
     school_id = school["id"]
 
+    # Chống spam 2 lớp (trước khi lưu gì cả)
+    submit_limiter.check(client_ip(request))
+    daily_limiter.check(client_ip(request))
+
+    # Xác minh mã bảo mật không lộ mã — mirror luồng v1 (bcrypt(challenge))
+    if not payload.challenge or not school.get("secret_challenge_hash") or not verify_password(
+        (payload.challenge or "").lower().strip(), school["secret_challenge_hash"]
+    ):
+        db_service.create_audit_log({
+            "school_id": school_id,
+            "user_email": "anonymous_student",
+            "user_role": "STUDENT",
+            "action": "Từ chối nộp hồ sơ — mã bảo mật sai/thiếu (legacy)",
+            "details": f"IP {client_ip(request)} — chặn trước khi lưu ảnh",
+        })
+        raise HTTPException(status_code=403, detail="Mã bảo mật trường không đúng.")
+
+    # Trust-score + shadow-ban chống spam ẩn danh (fingerprint muối IP+UA)
+    user_agent = request.headers.get("user-agent", "unknown")
+    device_fp = compute_device_fingerprint(client_ip(request), user_agent)
+    trust_score, is_shadow_banned = trust_manager.check_and_record(device_fp)
+
     report_id = f"RPT-2026-{uuid.uuid4().hex[:6].upper()}"
     storage_path = f"storage/evidence/{school_id}/{report_id}.png"
 
@@ -531,13 +567,19 @@ async def submit_report_api(payload: ReportSubmitPayload, request: Request):
         except Exception as e:
             print(f"[Upload] Warning saving stego image: {e}")
 
-    # Chạy AI Evidence Sanitization
+    # Chạy AI Evidence Sanitization — KHÔNG nhận evidence_text từ ngoài
+    # (chỉ ảnh stego + metadata); gọi rỗng để giữ signature ai_engine.
     ai_result = await de_identify_report(
-        evidence_text=payload.evidence_text or "",
+        evidence_text="",
         target_class=payload.target_class,
         reporter_type=payload.reporter_type,
         severity=payload.severity_level
     )
+
+    # Cờ khẩn cấp → SLA 2h (hạn BGH xác nhận hành động đầu tiên)
+    sla_due_at = None
+    if payload.emergency:
+        sla_due_at = datetime.utcnow() + timedelta(hours=2)
 
     created_report = db_service.create_report({
         "id": report_id,
@@ -555,23 +597,36 @@ async def submit_report_api(payload: ReportSubmitPayload, request: Request):
         "trust_score": ai_result["trust_score"],
         "status": "NEW",
         "exposure_level": 0,
-        "reporter_type": payload.reporter_type
+        "reporter_type": payload.reporter_type,
+        "emergency": bool(payload.emergency),
+        "sla_due_at": sla_due_at,
     })
 
     db_service.create_audit_log({
         "school_id": school_id,
         "user_email": "anonymous_student",
         "user_role": "STUDENT",
-        "action": f"Tiếp nhận báo cáo ẩn giấu LSB ({report_id})",
+        "action": f"Tiếp nhận báo cáo ẩn giấu LSB ({report_id})" + (" — CỜ KHẨN CẤP" if payload.emergency else ""),
         "report_id": report_id,
         "details": f"Lớp {payload.target_class}, Cấp độ {ai_result['severity_level']}, Hash: {actual_hash[:16]}..."
     })
+
+    # Cờ KHẨN CẤP → điều phối L4 tức thời (SMS/email đa điểm kiểu PCCC),
+    # trừ thiết bị đã bị shadow-ban (cô lập tàng hình, không cảnh báo ai).
+    if payload.emergency and not is_shadow_banned:
+        dispatch_report(
+            report_id=report_id,
+            school_id=school_id,
+            level=4,
+            background_tasks=background_tasks,
+        )
 
     return {
         "id": report_id,
         "status": "NEW",
         "report_hash": actual_hash,
         "severity_level": ai_result["severity_level"],
+        "emergency": bool(payload.emergency),
         "created_at": created_report["created_at"]
     }
 
@@ -584,7 +639,14 @@ async def get_reports_api(user: dict = Depends(get_current_user)):
     Lấy danh sách báo cáo theo phân quyền RBAC:
     - BGH & SUPER_ADMIN: xem toàn bộ báo cáo của trường.
     - GVCN: CHỈ xem báo cáo thuộc lớp mình phụ trách!
+    - SO_GDDT: 403 — Sở dùng bảng giám sát metadata-only riêng, không liệt kê phiếu.
     """
+    if (user.get("role") or "").upper() == "SO_GDDT":
+        raise HTTPException(
+            status_code=403,
+            detail="Tài khoản Sở GD&ĐT không xem danh sách phiếu — dùng bảng giám sát "
+                   "liên trường /api/v1/supervisor/stats (chỉ số, không nội dung).",
+        )
     school_id = user["school_id"]
     role = user["role"]
     assigned_class = user.get("assigned_class")
@@ -615,13 +677,33 @@ async def decrypt_report_request(
     if not report:
         raise HTTPException(status_code=404, detail="Không tìm thấy báo cáo.")
 
+    # Hồ sơ VƯỢT CẤP (scope DOET): mã hóa bằng AES key ngẫu nhiên bọc RSA
+    # khóa công khai Sở — mã bảo mật trường KHÔNG giải được → BGH chỉ 403.
+    if (report.get("recipient_scope") or "SCHOOL") == "DOET":
+        db_service.create_audit_log({
+            "school_id": report["school_id"],
+            "user_id": user["id"],
+            "user_email": user["email"],
+            "user_role": user["role"],
+            "action": f"Chặn mở khóa hồ sơ vượt cấp {report_id} (trường không có thẩm quyền)",
+            "report_id": report_id,
+            "details": "Hồ sơ kênh DOET — chỉ Thanh tra Sở GD&ĐT giữ khóa riêng",
+        })
+        raise HTTPException(
+            status_code=403,
+            detail="Hồ sơ vượt cấp Sở GD&ĐT — trường không có quyền xem nội dung "
+                   "(mã hóa bằng khóa công khai của Sở).",
+        )
+
     school = db_service.get_school_by_id(report["school_id"])
     if not school:
         raise HTTPException(status_code=404, detail="Không tìm thấy thông tin trường học.")
 
     try:
         from app.core.database import unlock_private_key
-        private_key_pem = unlock_private_key(school["encrypted_private_key"], body.secondary_password)
+        # PEM chỉ giải ra ĐỂ XÁC MINH mật khẩu cấp 2 đúng — KHÔNG trả về client
+        # (tránh rò khóa tài; client tự giải mã AES bằng mã bảo mật trường).
+        unlock_private_key(school["encrypted_private_key"], body.secondary_password)
     except Exception as e:
         db_service.create_audit_log({
             "school_id": school["id"],
@@ -640,7 +722,7 @@ async def decrypt_report_request(
         "user_id": user["id"],
         "user_email": user["email"],
         "user_role": user["role"],
-        "action": f"Mở khóa giải mã chứng cứ gốc hồ sơ {report_id} (RSA-4096 Level 2)",
+        "action": f"Mở khóa giải mã chứng cứ gốc hồ sơ {report_id} (Mật khẩu cấp 2)",
         "report_id": report_id,
         "details": "Ban Giám Hiệu giải mã chứng cứ gốc phục vụ bảo vệ khẩn cấp theo NĐ 13/2023"
     })
@@ -678,7 +760,6 @@ async def decrypt_report_request(
         "raw_evidence": raw_evidence,
         "image_url": image_url,
         "stego_image_path": stego_path,
-        "private_key": private_key_pem,
         "encrypted_payload": report.get("encrypted_payload"),
         "unlocked_at": datetime.utcnow().isoformat()
     }
@@ -992,8 +1073,22 @@ async def submit_report(
         raise HTTPException(404, "Không tìm thấy trường")
 
     submit_limiter.check(client_ip(request))
+    daily_limiter.check(client_ip(request))
 
-    # 1. Xác minh mã bảo mật không lộ mã (bcrypt(challenge))
+    # 0. Kênh nhận: SCHOOL (trường giải mã) hoặc DOET (vượt cấp Sở GD&ĐT)
+    scope = (req.recipient_scope or "SCHOOL").strip().upper()
+    if scope not in ("SCHOOL", "DOET"):
+        raise HTTPException(400, "recipient_scope chỉ nhận SCHOOL hoặc DOET")
+    if scope == "DOET" and not req.wrapped_key:
+        raise HTTPException(
+            400,
+            "Hồ sơ vượt cấp bắt buộc có wrapped_key — AES key bọc RSA-OAEP bằng "
+            "khóa công khai Sở GD&ĐT (GET /api/v1/doet/public-key)",
+        )
+
+    # 1. Xác minh mã bảo mật không lộ mã (bcrypt(challenge)) — vẫn bắt buộc cả
+    # kênh DOET: chứng minh học sinh thuộc trường đó (mã trường chỉ dùng chứng
+    # minh, KHÔNG mã hóa nội dung hồ sơ vượt cấp).
     if not verify_password(req.challenge.lower(), school["secret_challenge_hash"]):
         db_service.audit(action="submit_rejected", detail={"school": req.school_slug,
                         "reason": "wrong_secret"}, ip=request.client.host if request.client else None)
@@ -1012,7 +1107,11 @@ async def submit_report(
 
     pre_level = req.pre_level or 1
     tracking_code = _new_tracking_code()
-    sla_due_at = datetime.utcnow() + timedelta(hours=SLA_XU_LY_GIO.get(pre_level, 24))
+    # Cờ khẩn cấp: SLA không dài hơn 2h bất kể cấp độ + điều phối L4
+    sla_hours = SLA_XU_LY_GIO.get(pre_level, 24)
+    if req.emergency:
+        sla_hours = min(sla_hours, 2)
+    sla_due_at = datetime.utcnow() + timedelta(hours=sla_hours)
     report = db_service.create_report({
         "id": report_id,
         "school_id": school["id"],
@@ -1025,6 +1124,12 @@ async def submit_report(
         "evidence_count": req.evidence_count,
         "tracking_code": tracking_code,
         "sla_due_at": sla_due_at,
+        "recipient_scope": scope,
+        # Scope DOET: AES key bọc RSA-OAEP khóa công khai Sở — server chỉ giữ
+        # bọc khóa; ẩn lớp đích (chống truy retaliation người tố cáo)
+        "wrapped_key": req.wrapped_key,
+        **({"target_class": "VUOT-CAP"} if scope == "DOET" else {}),
+        "emergency": bool(req.emergency),
         "client_meta": {
             **(req.client_meta or {}),
             "key_version": school["key_version"],
@@ -1036,19 +1141,28 @@ async def submit_report(
     device_fp = compute_device_fingerprint(client_ip(request), user_agent)
     trust_score, is_shadow_banned = trust_manager.check_and_record(device_fp)
 
-    # Điều phối theo pre-triage (nếu bị shadow-ban: không gửi email/SMS ra ngoài, cô lập tàng hình)
-    dispatch_info = dispatch_report(
-        report_id=report_id,
-        school_id=school["id"],
-        level=pre_level,
-        background_tasks=None if is_shadow_banned else background_tasks,
-    )
+    # Điều phối: DOET → chỉ Sở (không đụng trường); thường → theo pre-triage,
+    # cờ khẩn cấp nâng cấp lên L4 (SMS/email đa điểm tức thời).
+    if scope == "DOET":
+        dispatch_info = (
+            dispatch_doet_report(report_id=report_id, background_tasks=background_tasks)
+            if not is_shadow_banned else {"target_roles": []}
+        )
+    else:
+        dispatch_level = 4 if req.emergency else pre_level
+        dispatch_info = dispatch_report(
+            report_id=report_id,
+            school_id=school["id"],
+            level=dispatch_level,
+            background_tasks=None if is_shadow_banned else background_tasks,
+        )
 
     db_service.audit(
         action="submit",
         report_id=report_id,
         detail={"pre_level": pre_level, "bytes": len(png_bytes),
-                "sha256": actual_hash[:16] + "…"},
+                "sha256": actual_hash[:16] + "…",
+                "scope": scope, "emergency": bool(req.emergency)},
         ip=request.client.host if request.client else None,
     )
 
@@ -1381,17 +1495,115 @@ async def supervisor_stats(user: dict = Depends(get_current_user)):
     return db_service.supervisor_stats()
 
 
+# ===== KÊNH VƯỢT CẤP SỞ GD&ĐT (HYBRID RSA-OAEP) =====
+# Hồ sơ tố cáo cán bộ/giáo viên/BGH: AES key NGẪU NHIÊN (không phái sinh từ mã
+# trường) bọc RSA-2048-OAEP(SHA-256) bằng KHÓA CÔNG KHAI của Sở. Server chỉ giữ
+# wrapped_key + ảnh stego → vẫn mù. Trường thấy metadata nhưng KHÔNG thể mở nội
+# dung — người bị tố (có thể là chính BGH) không đọc được tin tố cáo mình.
+
+def _load_doet_public_key_pem() -> str:
+    """Khóa công khai Sở: ưu tiên env DOET_PUBLIC_KEY_PEM (Render secret),
+    fallback file DOET_PUBLIC_KEY_PATH (commit trong repo — ổn định qua reset)."""
+    if settings.DOET_PUBLIC_KEY_PEM:
+        return settings.DOET_PUBLIC_KEY_PEM.strip()
+    path = os.path.join(os.getcwd(), settings.DOET_PUBLIC_KEY_PATH)
+    if not os.path.isfile(path):
+        alt = os.path.join(
+            os.path.dirname(os.path.dirname(os.path.abspath(__file__))),
+            settings.DOET_PUBLIC_KEY_PATH,
+        )
+        if os.path.isfile(alt):
+            path = alt
+        else:
+            raise HTTPException(
+                503,
+                "Hệ thống chưa cấu hình khóa công khai Sở GD&ĐT (kênh vượt cấp tạm khóa)",
+            )
+    with open(path, "r", encoding="utf-8") as f:
+        return f.read().strip()
+
+
+@app.get("/api/v1/doet/public-key")
+async def doet_public_key():
+    """Khóa công khai Sở GD&ĐT — công khai, không cần đăng nhập.
+    Widget mã hóa hồ sơ vượt cấp ngay trên máy học sinh bằng khóa này."""
+    pem = _load_doet_public_key_pem()
+    key_id = hashlib.sha256(pem.encode("utf-8")).hexdigest()[:16]
+    return {"public_key_pem": pem, "alg": "RSA-OAEP-256", "key_id": key_id}
+
+
+def _require_doet_role(user: dict) -> None:
+    if (user.get("role") or "").upper() not in ("SO_GDDT", "SUPER_ADMIN", "ADMIN"):
+        raise HTTPException(
+            403,
+            "Chỉ Thanh tra Sở GD&ĐT mới truy cập kênh vượt cấp "
+            "(hồ sơ mã hóa bằng khóa công khai của Sở — trường không có thẩm quyền).",
+        )
+
+
+@app.get("/api/v1/doet/reports")
+async def doet_list_reports(user: dict = Depends(get_current_user)):
+    """Danh sách hồ sơ vượt cấp — chỉ Sở GD&ĐT. Trả metadata + wrapped_key
+    (Sở bọc bằng khóa công khai của chính mình → mở được); KHÔNG có image_url
+    tĩnh — ảnh tải qua endpoint có xác thực."""
+    _require_doet_role(user)
+    rows = db_service.list_doet_reports()
+    db_service.audit(action="doet_list", user_id=user["id"],
+                     detail={"count": len(rows)})
+    return rows
+
+
+@app.get("/api/v1/doet/reports/{report_id}")
+async def doet_get_report(report_id: str, user: dict = Depends(get_current_user)):
+    """Chi tiết 1 hồ sơ vượt cấp (metadata + wrapped_key) — chỉ Sở GD&ĐT."""
+    _require_doet_role(user)
+    rows = db_service.list_doet_reports()
+    report = next((r for r in rows if r["id"] == report_id), None)
+    if not report:
+        raise HTTPException(404, "Không tìm thấy hồ sơ vượt cấp")
+    db_service.audit(action="doet_view", user_id=user["id"], report_id=report_id)
+    return report
+
+
+@app.get("/api/v1/doet/reports/{report_id}/image")
+async def doet_get_report_image(report_id: str, user: dict = Depends(get_current_user)):
+    """Ảnh stego hồ sơ vượt cấp — đọc từ kho riêng (ngoài mount tĩnh) qua JWT
+    SO_GDDT. Sở giải mã SGSH phía client sau khi trích LSB."""
+    _require_doet_role(user)
+    rows = db_service.list_doet_reports()
+    report = next((r for r in rows if r["id"] == report_id), None)
+    if not report:
+        raise HTTPException(404, "Không tìm thấy hồ sơ vượt cấp")
+    png = db_service.read_evidence_png(report["storage_path"])
+    if not png:
+        raise HTTPException(404, "Không tìm thấy ảnh bằng chứng trong kho")
+    db_service.audit(action="doet_image_download", user_id=user["id"],
+                     report_id=report_id)
+    return Response(content=png, media_type="image/png")
+
+
 @app.get("/api/v1/reports/{report_id}")
 async def get_report(report_id: str, user: dict = Depends(get_current_user)):
     """
     Chi tiết báo cáo (dashboard) — KHÔNG trả plaintext (server không có).
     Trả metadata + signed URL 10 phút để client tự decode.
+
+    Hồ sơ VƯỢT CẤP (scope DOET): chặn mọi vai của trường (BGH/GVCN/TTL/GV) —
+    chỉ Sở GD&ĐT (kênh riêng /api/v1/doet/*) mở nội dung bằng khóa riêng.
     """
     report = db_service.get_report(report_id)
     if not report:
         raise HTTPException(404, "Không tìm thấy báo cáo")
     if report["school_id"] != user["school_id"] and user["role"] != "admin":
         raise HTTPException(403, "Không đủ quyền truy cập")
+    if (report.get("recipient_scope") or "SCHOOL") == "DOET" and (
+        user.get("role") or ""
+    ).upper() not in ("SO_GDDT", "SUPER_ADMIN", "ADMIN"):
+        raise HTTPException(
+            403,
+            "Hồ sơ vượt cấp Sở GD&ĐT — trường không có quyền xem nội dung "
+            "(mã hóa bằng khóa công khai của Sở).",
+        )
 
     db_service.audit(action="view", user_id=user["id"], report_id=report_id)
 
@@ -1449,6 +1661,9 @@ async def list_reports(
             "target_class": r.get("target_class"),
             "sla_due_at": r.get("sla_due_at"),
             "sla_escalated": bool(r.get("sla_escalated")),
+            # Kênh nhận + cờ khẩn cấp (metadata — không lộ nội dung)
+            "recipient_scope": r.get("recipient_scope") or "SCHOOL",
+            "emergency": bool(r.get("emergency")),
             "created_at": r["created_at"],
         }
         for r in reports

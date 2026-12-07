@@ -45,6 +45,12 @@ class FakeDB:
     def get_school_by_slug(self, slug):
         return self.schools.get(slug)
 
+    def get_school_by_id(self, school_id):
+        for s in self.schools.values():
+            if s["id"] == school_id:
+                return s
+        return None
+
     def get_school_name(self, school_id):
         for s in self.schools.values():
             if s["id"] == school_id:
@@ -72,6 +78,20 @@ class FakeDB:
             u for u in self.users.values()
             if u["school_id"] == school_id
             and canon.get(u["role"].lower(), u["role"].upper()) in wanted
+            and u.get("is_active")
+        ]
+
+    def get_users_by_role_all(self, role):
+        """Mọi user 1 vai trên toàn hệ thống (kênh vượt cấp — SO_GDDT)."""
+        canon = {
+            "principal": "BGH", "psychologist": "TTL", "admin": "SUPER_ADMIN",
+            "gvcn": "GVCN", "gv": "GV", "bgh": "BGH", "ttl": "TTL",
+            "super_admin": "SUPER_ADMIN", "so_gddt": "SO_GDDT",
+        }
+        wanted = canon.get((role or "").lower(), (role or "").upper())
+        return [
+            u for u in self.users.values()
+            if canon.get(u["role"].lower(), u["role"].upper()) == wanted
             and u.get("is_active")
         ]
 
@@ -122,6 +142,18 @@ class FakeDB:
     def update_report(self, rid, fields):
         if rid in self.reports:
             self.reports[rid].update(fields)
+
+    def list_doet_reports(self, limit=200):
+        """Hồ sơ vượt cấp (scope DOET) — metadata + wrapped_key cho Thanh tra Sở."""
+        rows = [
+            r for r in self.reports.values()
+            if (r.get("recipient_scope") or "SCHOOL") == "DOET"
+        ]
+        rows.sort(key=lambda r: r.get("created_at") or "", reverse=True)
+        return rows[:limit]
+
+    def read_evidence_png(self, storage_path):
+        return self.uploads.get(storage_path)
 
     def list_sla_breached(self, now=None):
         """Phiếu quá SLA chưa resolved/false_alarm, chưa escalated (ISO string so được)."""
@@ -248,6 +280,17 @@ class FakeDB:
         self.audits.append({"action": action, "user_id": user_id,
                             "report_id": report_id, "detail": detail})
 
+    def create_audit_log(self, fields):
+        row = {**fields, "id": f"aud{len(self.audits)}"}
+        self.audits.append(row)
+        return row
+
+    def get_audit_logs(self, school_id=None, limit=50):
+        rows = list(self.audits)
+        if school_id:
+            rows = [a for a in rows if a.get("school_id") == school_id]
+        return rows[:limit]
+
     # feedback
     def create_feedback(self, report_id, user_id, is_correct,
                         suggested_level=None, comment=None, sample_text=None):
@@ -321,6 +364,13 @@ def seed_fake_db() -> FakeDB:
         "is_active": True,
         "created_at": datetime.now(timezone.utc).isoformat(),
     }
+    # Thanh tra Sở GD&ĐT — kênh vượt cấp (ngoài trường, get_users_by_role_all bắt)
+    db.users["sogddt@test.vn"] = {
+        "id": "user-sogddt", "school_id": "school-1", "email": "sogddt@test.vn",
+        "password_hash": hash_password("matkhau-dung"), "full_name": "SO GD&DT TEST",
+        "role": "SO_GDDT", "assigned_class": "ALL", "is_active": True,
+        "created_at": datetime.now(timezone.utc).isoformat(),
+    }
     return db
 
 
@@ -340,16 +390,18 @@ def fake_db(monkeypatch):
 def _reset_rate_limiters():
     """Limiter và trust_manager là state toàn cục — reset mỗi test để không nhiễm chéo."""
     from app.services.ratelimit import (
-        challenge_limiter, submit_limiter, track_limiter, verify_limiter,
+        challenge_limiter, daily_limiter, submit_limiter, track_limiter, verify_limiter,
     )
     from app.services.trust import trust_manager
     submit_limiter.reset()
+    daily_limiter.reset()
     challenge_limiter.reset()
     verify_limiter.reset()
     track_limiter.reset()
     trust_manager.reset()
     yield
     submit_limiter.reset()
+    daily_limiter.reset()
     challenge_limiter.reset()
     verify_limiter.reset()
     track_limiter.reset()

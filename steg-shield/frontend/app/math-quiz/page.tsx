@@ -7,6 +7,7 @@ export default function MathQuizPage() {
   const [timeLeft, setTimeLeft] = useState(900) // 15 mins
   const [answers, setAnswers] = useState<Record<number, string>>({})
   const [submitted, setSubmitted] = useState(false)
+  const [toastMsg, setToastMsg] = useState<string | null>(null)
 
   useEffect(() => {
     const timer = setInterval(() => {
@@ -62,6 +63,22 @@ export default function MathQuizPage() {
   return (
     <div className="min-h-screen bg-[#f3f5fa] text-[#101828] font-sans">
       {/* Top Header Decoy K12Online */}
+      {toastMsg && (
+        <div
+          role="status"
+          className="fixed top-4 right-4 z-50 max-w-sm bg-[#0f172a] text-white border-l-4 border-emerald-500 rounded-xl px-4 py-3 shadow-xl flex items-start gap-3 text-xs"
+        >
+          <span className="flex-1 leading-relaxed">{toastMsg}</span>
+          <button
+            type="button"
+            onClick={() => setToastMsg(null)}
+            className="text-slate-400 hover:text-white font-bold"
+            aria-label="Đóng thông báo"
+          >
+            ✕
+          </button>
+        </div>
+      )}
       <header className="bg-white border-b border-[#e1e6f0] px-6 py-3 flex items-center justify-between sticky top-0 z-10 shadow-sm">
         <div className="flex items-center gap-3">
           <div className="w-9 h-9 rounded-lg bg-[#2b50c8] text-white font-bold flex items-center justify-center text-sm shadow">
@@ -131,11 +148,12 @@ export default function MathQuizPage() {
             <button
               onClick={() => {
                 setSubmitted(true)
-                alert('Đã nộp bài kiểm tra thành công! Điểm số sẽ được thông báo sau khi hết giờ.')
+                setToastMsg('Đã nộp bài kiểm tra thành công! Điểm số sẽ được thông báo sau khi hết giờ.')
+                setTimeout(() => setToastMsg(null), 5000)
               }}
               className="bg-[#2b50c8] hover:bg-[#1f3fa8] text-white px-6 py-2 rounded-lg text-sm font-semibold shadow"
             >
-              Nộp bài thi
+              {submitted ? 'Đã nộp bài thi' : 'Nộp bài thi'}
             </button>
           </div>
         </div>

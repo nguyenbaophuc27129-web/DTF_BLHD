@@ -305,7 +305,7 @@ body {
         <input type="password" id="password" class="input-text" placeholder="Mật khẩu" required value="An@2026" />
       </div>
       <div class="forgot-link">
-        <a href="javascript:void(0)" onclick="alert('Vui lòng liên hệ quản trị viên nhà trường để được hỗ trợ cấp lại mật khẩu.')">Bạn chưa biết cách đăng nhập?</a>
+        <a href="javascript:void(0)" onclick="StegModal.alert('Vui lòng liên hệ quản trị viên nhà trường hoặc GVCN để được hỗ trợ cấp lại mật khẩu.', { title: 'Hướng dẫn đăng nhập' })">Bạn chưa biết cách đăng nhập?</a>
       </div>
       <button type="submit" id="submitBtn" class="btn-submit">Đồng ý</button>
       <div id="errorMsg" class="error-msg"></div>
@@ -324,6 +324,7 @@ body {
   &copy; 2026 Cổng học tập — Trường THPT Dương Văn Thì · 161 Lã Xuân Oai, P. Tăng Nhơn Phú, TP. Thủ Đức
 </div>
 
+<script src="assets/ui.js"></script>
 <script>
 let currentRole = 'STUDENT';
 const API_URL=(location.hostname==='localhost'||location.hostname==='127.0.0.1')?'http://127.0.0.1:8000':'https://steg-shield-api.onrender.com';
