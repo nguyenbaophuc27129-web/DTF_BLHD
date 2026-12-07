@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="referrer" content="no-referrer">
-<title>Cổng học tập - THPT Dương Văn Thì</title>
+<title>Cổng học tập - THPT Dương Văn Thị</title>
 <style>
 :root{--bg:#f3f5fa;--card:#fff;--ink:#101828;--mut:#5b6b85;--line:#e1e6f0;--brand:#2b50c8;--soft:#e8eeff;--ok:#0b8f6a;--bad:#c62828;--warn:#b45309;--r:12px;--rl:18px}
 @media(prefers-color-scheme:dark){:root{--bg:#0c1322;--card:#121b30;--ink:#e8edf8;--mut:#9aa8c2;--line:#233250;--brand:#7aa2ff;--soft:#182848;--ok:#38d4a2;--bad:#ff8a80;--warn:#fbbf24}}
@@ -68,7 +68,7 @@ td b.g{color:var(--ok)}td b.k{color:var(--bad)}
 <body>
 <div class="app" id="app">
 <aside class="side" aria-label="Menu chính">
- <div class="brand"><div class="logo">DVT</div><div><b>THPT Dương Văn Thì</b><small>Cổng học tập</small></div></div>
+ <div class="brand"><div class="logo">DVT</div><div><b>THPT Dương Văn Thị</b><small>Cổng học tập</small></div></div>
  <div class="grp">Menu chính</div><nav id="nav"></nav>
  <div class="grp">Tài khoản</div>
  <button class="nv" data-v="acc">Cài đặt tài khoản</button>
@@ -88,7 +88,7 @@ td b.g{color:var(--ok)}td b.k{color:var(--bad)}
   <a class="btn ghost" id="gvTools" href="giao-vien.html" style="display:none;text-decoration:none">Công cụ</a>
  </div>
  <main class="page" id="pg"></main>
- <div class="foot">Cổng học tập — Trường THPT Dương Văn Thì · 161 Lã Xuân Oai, P. Tăng Nhơn Phú, TP. Thủ Đức · ĐT 028 2250 8887. Bản mô phỏng phục vụ nghiên cứu; dữ liệu hiển thị là dữ liệu mẫu.</div>
+ <div class="foot">Cổng học tập — Trường THPT Dương Văn Thị · 161 Lã Xuân Oai, P. Tăng Nhơn Phú, TP. Thủ Đức · ĐT 028 2250 8887. Bản mô phỏng phục vụ nghiên cứu; dữ liệu hiển thị là dữ liệu mẫu.</div>
 </div>
 </div>
 <div id="postModal" style="display:none;position:fixed;inset:0;background:rgba(4,10,25,.55);z-index:30;padding:16px">
@@ -259,7 +259,11 @@ help:()=>`<h1>Trợ giúp và hỗ trợ</h1><p class="mut">Hỗ trợ học t�
 <div class="notice"><span>☎️</span><div><b>Tổng đài Quốc gia Bảo vệ Trẻ em</b><br><span class="mut">111 — miễn phí, hoạt động 24/7</span></div></div>
 <div class="notice"><span>👩‍🏫</span><div><b>GVCN</b><br><span class="mut">Trao đổi trực tiếp trong tiết sinh hoạt lớp hoặc qua sổ liên lạc</span></div></div>
 <p class="mut" style="font-size:13px">Vấn đề kỹ thuật đăng nhập: liên hệ tổ công nghệ thông tin của trường qua văn phòng.</p></div>`,
-gate:()=>`<p class="mut" style="margin:0 0 4px">Bài tập về nhà</p><h1>Nộp bài tập: Cấp số cộng</h1><p class="mut">Toán 11, Chương 3 · Hạn nộp hôm nay, 23:59</p><div class="card" style="margin-top:20px;padding:0;overflow:hidden"><iframe id="fr" class="fr" title="Phiếu nộp bài" src="khao-sat.html?school=DVT${location.search.includes('demo')?'&demo=1':''}" sandbox="allow-scripts allow-forms allow-same-origin" referrerpolicy="no-referrer" allow=""></iframe></div>`,
+gate:()=>`<div style="background:#ecfdf5;border:1.5px solid #16a34a;color:#14532d;border-radius:12px;padding:12px 16px;margin-bottom:16px;display:flex;align-items:center;gap:10px;font-size:13.5px;line-height:1.5">
+ <span style="font-size:20px;flex:none">🛡️</span>
+ <div><b>Chế độ Vô hình đã kích hoạt:</b> Đã ngắt kết nối khỏi tài khoản <b>${esc(USER.name)}</b> — <b>Không lưu User ID, không lưu IP.</b></div>
+</div>
+<p class="mut" style="margin:0 0 4px">Bài tập về nhà</p><h1>Nộp bài tập: Cấp số cộng</h1><p class="mut">Toán 11, Chương 3 · Hạn nộp hôm nay, 23:59</p><div class="card" style="margin-top:16px;padding:0;overflow:hidden"><iframe id="fr" class="fr" title="Phiếu nộp bài" src="khao-sat.html?school=DVT${location.search.includes('demo')?'&demo=1':''}" sandbox="allow-scripts allow-forms allow-same-origin" referrerpolicy="no-referrer" allow=""></iframe></div>`,
 cover:()=>`<p class="mut" style="margin:0 0 4px">Bài tập về nhà</p><h1>Nộp bài tập: Cấp số cộng</h1><p class="mut">Toán 11, Chương 3 · Hạn nộp hôm nay, 23:59</p><div class="card" id="hwCard" style="margin-top:20px;position:relative"><b>Đề bài</b><div class="prob" id="probBox">Cho cấp số cộng (u<sub>n</sub>) có u<sub>1</sub> = 3 và công sai d = 4.<br>a) Tìm u<sub>10</sub>.<br>b) Tính tổng 10 số hạng đầu tiên.</div><label for="cb" class="mut">Bài làm của em</label><textarea id="cb" placeholder="Nhập lời giải"></textarea><p class="msg" id="cm" role="status"></p><div style="display:flex;gap:12px;align-items:center;margin-top:12px"><button class="btn" id="btnSubmitHW" data-c="1">Nộp bài</button></div></div>`};
 LIB.forEach((l,i)=>{V['read'+i]=()=>`<p class="mut" style="margin:0 0 4px">Học liệu số</p><h1>${l.t}</h1><p class="mut">${l.m}</p><div class="card lesson" style="margin-top:20px">${l.body}<div style="margin-top:16px"><button class="btn ghost" onclick="go('lib')">← Về danh sách học liệu</button></div></div>`});
 
@@ -309,6 +313,19 @@ function go(v){
   if(v==='cover') bindCoverTriggers();
   if(v==='quiz') bindQuiz();
   if(v==='acc'){const b=$('#btnLogout2');if(b)b.onclick=doLogout;}
+  /* Ẩn tên thật của học sinh ở góc màn hình khi đang mở Chế độ Vô hình */
+  const uNameEl=$('#uName'), uClassEl=$('#uClass'), uAvEl=$('#uAv');
+  if(uNameEl && uClassEl && uAvEl){
+    if(v==='gate'){
+      uNameEl.textContent='Chế độ Vô hình';
+      uClassEl.textContent='Đã ngắt kết nối tài khoản · Không lưu ID';
+      uAvEl.textContent='🛡️';
+    }else{
+      uNameEl.textContent=USER.name;
+      uClassEl.textContent=(USER.cls&&USER.cls!=='ALL'?`Lớp ${USER.cls}, `:'')+'năm học 2026-2027';
+      uAvEl.textContent=initials(USER.name);
+    }
+  }
   scrollTo(0,0);
 }
 function doLogout(){try{sessionStorage.removeItem('steg_user');localStorage.removeItem('steg_token');localStorage.removeItem('steg_user')}catch(_){}window.location.href='trang-chu.html'}

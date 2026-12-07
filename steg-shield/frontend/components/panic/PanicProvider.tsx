@@ -29,8 +29,8 @@ export const usePanic = () => useContext(PanicContext)
 
 /** URL + title "vô hại" khi bật panic — trỏ về trang chủ trường */
 const FAKE_PATH = '/'
-const FAKE_TITLE = 'THPT Dương Văn Thì - Lớp học trực tuyến'
-const SITE_TITLE = 'THPT Dương Văn Thì'
+const FAKE_TITLE = 'THPT Dương Văn Thị - Lớp học trực tuyến'
+const SITE_TITLE = 'THPT Dương Văn Thị'
 const TOUCH_HOLD_MS = 800 // Giữ 3 ngón 800ms để tránh kích hoạt nhầm khi vuốt
 
 export default function PanicProvider({ children }: { children: React.ReactNode }) {

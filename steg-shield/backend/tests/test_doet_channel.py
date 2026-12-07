@@ -187,3 +187,27 @@ class TestDoetChannel:
     def test_anonymous_doet_401(self, client):
         assert client.get("/api/v1/doet/reports").status_code == 401
         assert client.get("/api/v1/doet/reports/xyz/image").status_code == 401
+
+    def test_doet_directive_reaches_school_bgh(self, client):
+        so = _login(client)
+        r = client.post(
+            "/api/v1/doet/directives",
+            headers={"Authorization": f"Bearer {so}"},
+            json={
+                "target_unit": "SCHOOL_BGH",
+                "title": "Yêu cầu giải trình hồ sơ quá hạn 48h",
+                "content": "Đề nghị Hiệu trưởng báo cáo hướng xử lý trước 17h00 hôm nay.",
+            },
+        )
+        assert r.status_code == 200, r.text
+        body = r.json()
+        assert body["doc_number"].startswith("CVK-2026-")
+        assert body["recipient_count"] >= 1
+        assert "bgh@test.vn" in body["recipients"]
+
+        sent = client.get("/api/v1/doet/directives", headers={"Authorization": f"Bearer {so}"}).json()
+        assert any(body["doc_number"] in x["title"] for x in sent)
+
+        bgh = _login(client, "bgh@test.vn")
+        inbox = client.get("/api/v1/doet/directives", headers={"Authorization": f"Bearer {bgh}"}).json()
+        assert any(body["doc_number"] in x["title"] for x in inbox)

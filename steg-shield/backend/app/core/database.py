@@ -357,13 +357,13 @@ class DatabaseService:
     def seed_defaults(self):
         db: Session = SessionLocal()
         try:
-            # 1. Seed School THPT Dương Văn Thì
+            # 1. Seed School THPT Dương Văn Thị
             school = db.query(SchoolModel).filter(SchoolModel.slug == "thpt-duong-van-thi").first()
             if not school:
                 pub_key, enc_priv_key = generate_rsa_keypair("BGH@2026")
                 school = SchoolModel(
                     id=str(uuid.uuid4()),
-                    name="THPT Dương Văn Thì",
+                    name="THPT Dương Văn Thị",
                     slug="thpt-duong-van-thi",
                     public_key=pub_key,
                     encrypted_private_key=enc_priv_key,
@@ -372,8 +372,10 @@ class DatabaseService:
                 db.add(school)
                 db.commit()
                 db.refresh(school)
-                # School created
-                pass
+            elif school.name == "THPT Dương Văn Thì":
+                school.name = "THPT Dương Văn Thị"
+                db.commit()
+                db.refresh(school)
 
             # Zero-knowledge cho SQLite local: salt PBKDF2 công khai + challenge
             # của mã bảo mật demo "MA-BAO-MAT-2026" (khớp lib/crypto.ts 150.000 vòng).
@@ -1295,49 +1297,82 @@ class DatabaseService:
             db.close()
 
     def supervisor_stats(self) -> Dict[str, Any]:
-        """Bảng giám sát LIÊN TRƯỜNG cho Sở GD&ĐT — CHỈ metadata:
-        số lượng theo cấp/trạng thái + SLA theo từng trường. Sở không thấy,
-        không sửa, không xóa được nội dung phiếu (chống ém nhẹm số liệu)."""
+        """Bảng giám sát LIÊN TRƯỜNG cho Sở GD&ĐT — CHỈ metadata (NĐ 13/2023):
+        số lượng theo cấp/trạng thái + SLA + ngưỡng báo động đỏ > 48h (Điều 31
+        NĐ 56/2017/NĐ-CP) theo từng trường. Sở không thấy, không sửa, không xóa
+        được nội dung phiếu nội bộ (chống bệnh thành tích)."""
         db = SessionLocal()
         try:
             rows = db.query(ReportModel).all()
-            schools = {s["id"]: s["name"] for s in self.get_all_schools()}
+            all_schools = self.get_all_schools()
+            schools = {s["id"]: s["name"] for s in all_schools}
             now = datetime.datetime.utcnow()
             by_level = {str(i): 0 for i in range(1, 5)}
             by_status: Dict[str, int] = {}
             per_school: Dict[str, Dict[str, Any]] = {}
+            for s in all_schools:
+                per_school[s["id"]] = {
+                    "school_id": s["id"],
+                    "name": s["name"],
+                    "total": 0,
+                    "resolved": 0,
+                    "in_progress": 0,
+                    "by_level": {str(i): 0 for i in range(1, 5)},
+                    "sla_escalated": 0,
+                    "sla_overdue": 0,
+                    "overdue_48h": 0,
+                }
             breached = 0
+            overdue_48h_total = 0
             for r in rows:
                 lvl = str(r.severity_level or 1)
                 by_level[lvl] = by_level.get(lvl, 0) + 1
-                st = r.status or "pending"
+                st = (r.status or "NEW")
+                st_low = st.lower()
                 by_status[st] = by_status.get(st, 0) + 1
                 entry = per_school.setdefault(r.school_id, {
                     "school_id": r.school_id,
                     "name": schools.get(r.school_id, "—"),
                     "total": 0,
+                    "resolved": 0,
+                    "in_progress": 0,
                     "by_level": {str(i): 0 for i in range(1, 5)},
                     "sla_escalated": 0,
                     "sla_overdue": 0,
+                    "overdue_48h": 0,
                 })
                 entry["total"] += 1
                 entry["by_level"][lvl] = entry["by_level"].get(lvl, 0) + 1
+                is_closed = st_low in ("resolved", "false_alarm")
+                if is_closed:
+                    entry["resolved"] += 1
+                else:
+                    entry["in_progress"] += 1
                 overdue = (
                     r.sla_due_at is not None
                     and r.sla_due_at < now
-                    and (r.status or "").lower() not in ("resolved", "false_alarm")
+                    and not is_closed
+                )
+                is_over_48h = (
+                    r.created_at is not None
+                    and (now - r.created_at).total_seconds() > 48 * 3600
+                    and not is_closed
                 )
                 if r.sla_escalated:
                     entry["sla_escalated"] += 1
                 if overdue:
                     entry["sla_overdue"] += 1
-                if r.sla_escalated or overdue:
+                if is_over_48h:
+                    entry["overdue_48h"] += 1
+                    overdue_48h_total += 1
+                if r.sla_escalated or overdue or is_over_48h:
                     breached += 1
             return {
                 "total": len(rows),
                 "by_level": by_level,
                 "by_status": by_status,
                 "sla_breached": breached,
+                "overdue_48h": overdue_48h_total,
                 "schools": list(per_school.values()),
             }
         finally:

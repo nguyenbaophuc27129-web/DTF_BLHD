@@ -1567,19 +1567,118 @@ async def doet_get_report(report_id: str, user: dict = Depends(get_current_user)
 
 @app.get("/api/v1/doet/reports/{report_id}/image")
 async def doet_get_report_image(report_id: str, user: dict = Depends(get_current_user)):
-    """Ảnh stego hồ sơ vượt cấp — đọc từ kho riêng (ngoài mount tĩnh) qua JWT
-    SO_GDDT. Sở giải mã SGSH phía client sau khi trích LSB."""
+    """Ảnh stego hồ sơ thuộc thẩm quyền Sở (Điều 18 Luật Tố cáo 2018) — đọc từ
+    kho riêng (ngoài mount tĩnh) qua JWT SO_GDDT."""
     _require_doet_role(user)
     rows = db_service.list_doet_reports()
     report = next((r for r in rows if r["id"] == report_id), None)
     if not report:
-        raise HTTPException(404, "Không tìm thấy hồ sơ vượt cấp")
+        raise HTTPException(404, "Không tìm thấy hồ sơ thuộc thẩm quyền Sở")
     png = db_service.read_evidence_png(report["storage_path"])
     if not png:
         raise HTTPException(404, "Không tìm thấy ảnh bằng chứng trong kho")
     db_service.audit(action="doet_image_download", user_id=user["id"],
                      report_id=report_id)
     return Response(content=png, media_type="image/png")
+
+
+class DoetDirectiveRequest(BaseModel):
+    target_unit: str = "SCHOOL_BGH"  # SCHOOL_BGH | PA03 | HOTLINE_111
+    school_id: Optional[str] = None
+    report_id: Optional[str] = None
+    title: str
+    content: str
+    doc_number: Optional[str] = None
+
+
+@app.post("/api/v1/doet/directives")
+async def create_doet_directive(
+    body: DoetDirectiveRequest,
+    user: dict = Depends(get_current_user),
+):
+    """Sở GD&ĐT phát hành Văn bản khẩn / Phiếu điều phối liên ngành thật vào SQL:
+    - SCHOOL_BGH: gửi trực tiếp thông báo khẩn về Bảng Điều Phối BGH của trường
+      (NotificationModel cho mọi tài khoản BGH trường + Audit Trail bất biến).
+    - PA03 / HOTLINE_111: lập phiếu chuyển tuyến liên ngành chuẩn NĐ 30/2020 + ghi Audit."""
+    _require_doet_role(user)
+    unit = (body.target_unit or "SCHOOL_BGH").strip().upper()
+    if unit not in ("SCHOOL_BGH", "PA03", "HOTLINE_111"):
+        raise HTTPException(400, "target_unit chỉ nhận SCHOOL_BGH, PA03 hoặc HOTLINE_111")
+
+    doc_no = (body.doc_number or "").strip() or f"CVK-2026-{uuid.uuid4().hex[:6].upper()}"
+    school = None
+    if body.school_id:
+        school = db_service.get_school_by_id(body.school_id) or db_service.get_school_by_slug(body.school_id)
+    if not school:
+        all_schools = db_service.get_all_schools() if hasattr(db_service, "get_all_schools") else []
+        school = all_schools[0] if all_schools else {"id": user.get("school_id"), "name": "THPT Dương Văn Thị"}
+    school_id = school["id"]
+    school_name = school["name"]
+
+    recipients: List[str] = []
+    if unit == "SCHOOL_BGH":
+        target_label = f"Ban Giám hiệu Trường {school_name}"
+        channel = "Thông báo khẩn trực tiếp trên Bảng Điều Phối BGH trường (SQL Live) + Nhật ký kiểm toán bất biến"
+        bgh_users = db_service.get_users_by_roles(school_id, ["BGH", "SUPER_ADMIN"])
+        for u in bgh_users:
+            db_service.create_notification(
+                user_id=u["id"],
+                report_id=body.report_id,
+                type_="doet_directive_bgh",
+                title=f"[{doc_no}] {body.title}",
+                content=f"Đơn vị ban hành: ỦY BAN NHÂN DÂN TP.HCM — SỞ GIÁO DỤC VÀ ĐÀO TẠO\nĐơn vị tiếp nhận: {target_label}\n\n{body.content}",
+            )
+            recipients.append(u["email"])
+    elif unit == "PA03":
+        target_label = "Phòng PA03 — Công an TP.HCM & Công an địa bàn"
+        channel = "Phiếu chuyển tuyến liên ngành theo Quy chế 02/QCPH-CATP-SGDĐT (xuất công văn ký số / trực ban PA03)"
+    else:
+        target_label = "Tổng đài Quốc gia Bảo vệ Trẻ em 111 (Cục Trẻ em)"
+        channel = "Kích hoạt kết nối can thiệp khẩn cấp đường dây nóng 111 (miễn phí 24/7 — Điều 31 NĐ 56/2017/NĐ-CP)"
+
+    # Lưu bản sao nhật ký gửi ngay trên tài khoản Sở để hiển thị lịch sử văn bản đã phát hành
+    sent_rec = db_service.create_notification(
+        user_id=user["id"],
+        report_id=body.report_id,
+        type_=f"doet_sent_{unit.lower()}",
+        title=f"[{doc_no}] → {target_label}: {body.title}",
+        content=f"Phương thức: {channel}\nNgười nhận hệ thống: {', '.join(recipients) if recipients else target_label}\n\n{body.content}",
+    )
+
+    db_service.create_audit_log({
+        "school_id": school_id,
+        "user_id": user["id"],
+        "user_email": user["email"],
+        "user_role": user["role"],
+        "action": f"Sở GD&ĐT ban hành {doc_no} → {target_label}",
+        "report_id": body.report_id,
+        "details": f"{body.title} | Kênh: {channel}",
+    })
+
+    return {
+        "id": (sent_rec or {}).get("id") or doc_no,
+        "doc_number": doc_no,
+        "target_unit": unit,
+        "target_label": target_label,
+        "school_id": school_id,
+        "school_name": school_name,
+        "delivery_channel": channel,
+        "recipients": recipients,
+        "recipient_count": len(recipients),
+        "created_at": (sent_rec or {}).get("created_at") or datetime.utcnow().isoformat(),
+    }
+
+
+@app.get("/api/v1/doet/directives")
+async def list_doet_directives(user: dict = Depends(get_current_user)):
+    """Lịch sử Văn bản khẩn & chỉ đạo từ Sở GD&ĐT:
+    - SO_GDDT / SUPER_ADMIN: các văn bản Sở đã ban hành (kèm đơn vị nhận & kênh gửi).
+    - BGH / GVCN: các văn bản khẩn Sở đã gửi đích danh về trường mình."""
+    role = (user.get("role") or "").upper()
+    rows = db_service.list_notifications(user["id"])[:50]
+    if role == "SO_GDDT":
+        return [r for r in rows if (r.get("type") or "").startswith("doet_sent_")]
+    return [r for r in rows if (r.get("type") or "") == "doet_directive_bgh"]
 
 
 @app.get("/api/v1/reports/{report_id}")

@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Đăng nhập — Cổng học tập THPT Dương Văn Thì</title>
+<title>Đăng nhập — Cổng học tập THPT Dương Văn Thị</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&display=swap" rel="stylesheet">
@@ -74,6 +74,35 @@ body {
   font-weight: 700;
   letter-spacing: 0.02em;
   box-shadow: 0 10px 24px rgba(6, 52, 97, 0.28);
+  cursor: pointer;
+  user-select: none;
+  touch-action: manipulation;
+  position: relative;
+  transition: transform 0.15s ease, box-shadow 0.2s ease;
+}
+.school-logo.holding {
+  transform: scale(0.95);
+  box-shadow: 0 0 0 6px rgba(22, 163, 74, 0.35), 0 10px 24px rgba(6, 52, 97, 0.28);
+}
+.hold-hint {
+  margin-top: 8px;
+  font-size: 11px;
+  min-height: 16px;
+  color: #15803d;
+  font-weight: 600;
+}
+.preset-box {
+  background: #f8fafc;
+  border: 1px dashed #cbd5e1;
+  border-radius: 9px;
+  padding: 7px 10px;
+  margin: 6px 0 10px;
+}
+.preset-label {
+  font-size: 11px;
+  font-weight: 700;
+  color: #475569;
+  margin-bottom: 5px;
 }
 .school-brand h2 {
   font-size: 19px;
@@ -269,8 +298,9 @@ body {
 <div class="center-box">
   <div class="left-banner">
     <div class="school-brand">
-      <div class="school-logo">DVT</div>
-      <h2>TRƯỜNG THPT<br>DƯƠNG VĂN THÌ</h2>
+      <div class="school-logo" id="schoolLogo" title="Nhấn giữ 3 giây để vào chế độ nộp bài nhanh không cần đăng nhập">DVT</div>
+      <div class="hold-hint" id="logoHoldHint"></div>
+      <h2>TRƯỜNG THPT<br>DƯƠNG VĂN THỊ</h2>
       <div class="motto">"Vững tri thức — Hướng hội nhập!"</div>
       <div class="addr">CỔNG HỌC TẬP — NĂM HỌC 2026–2027<br>161 Lã Xuân Oai, P. Tăng Nhơn Phú, TP. Thủ Đức<br>ĐT: 028 2250 8887</div>
     </div>
@@ -294,12 +324,12 @@ body {
       <div class="form-group">
         <input type="text" id="username" class="input-text" placeholder="Tài khoản học sinh" required value="nguyenvanan" />
       </div>
-      <div id="quickPresets" class="quick-preset" style="display:none">
-        <span class="preset-tag" onclick="setPreset('bgh@duongvanthi.edu.vn','Bgh@2026')">Ban Giám Hiệu</span>
-        <span class="preset-tag" onclick="setPreset('gv10a1@duongvanthi.edu.vn','Gvcn@2026')">GVCN 10A1</span>
-        <span class="preset-tag" onclick="setPreset('gv11a3@duongvanthi.edu.vn','Gvcn@2026')">GVCN 11A3</span>
-        <span class="preset-tag" onclick="setPreset('huynh_minh_tri@duongvanthi.edu.vn','Dvt@2026')">GV Tin học</span>
-        <span class="preset-tag" onclick="setPreset('gv11a1@duongvanthi.edu.vn','Dvt@2026')">GVCN 11A1</span>
+      <div id="presetBox" class="preset-box">
+        <div class="preset-label">[Tài khoản trải nghiệm nhanh dành cho Hội đồng Giám khảo]</div>
+        <div id="quickPresets" class="quick-preset" style="display:flex;flex-wrap:wrap;margin:0">
+          <span class="preset-tag" onclick="setPreset('nguyenvanan','An@2026')">HS 11A1 (nguyenvanan)</span>
+          <span class="preset-tag" onclick="setPreset('pham_thu_thao','Dvt@2026')">HS 11A3</span>
+        </div>
       </div>
       <div class="form-group">
         <input type="password" id="password" class="input-text" placeholder="Mật khẩu" required value="An@2026" />
@@ -315,13 +345,14 @@ body {
       <b>Thông báo</b>
       <p>* Học sinh đăng nhập bằng <b>tài khoản do trường cấp</b> (vd: nguyenvanan)</p>
       <p>* Phụ huynh đăng nhập bằng <b>số điện thoại đã đăng ký với GVCN</b></p>
+      <p>* Dùng máy thư viện hoặc điện thoại bạn bè: <b>nhấn giữ logo trường DVT 3 giây</b> để vào chế độ nộp bài nhanh không cần đăng nhập</p>
       <p>* Quên mật khẩu? Liên hệ GVCN hoặc văn phòng trường</p>
     </div>
   </div>
 </div>
 
 <div class="footer-text">
-  &copy; 2026 Cổng học tập — Trường THPT Dương Văn Thì · 161 Lã Xuân Oai, P. Tăng Nhơn Phú, TP. Thủ Đức
+  &copy; 2026 Cổng học tập — Trường THPT Dương Văn Thị · 161 Lã Xuân Oai, P. Tăng Nhơn Phú, TP. Thủ Đức
 </div>
 
 <script src="assets/ui.js"></script>
@@ -348,10 +379,9 @@ roleBtns.forEach(btn => {
       usernameInput.value = 'nguyenvanan';
       passwordInput.value = 'An@2026';
       quickPresets.innerHTML = `
-        <span class="preset-tag" onclick="setPreset('nguyenvanan','An@2026')">HS 11A1 (cũ)</span>
+        <span class="preset-tag" onclick="setPreset('nguyenvanan','An@2026')">HS 11A1 (nguyenvanan)</span>
         <span class="preset-tag" onclick="setPreset('pham_thu_thao','Dvt@2026')">HS 11A3</span>
       `;
-      quickPresets.style.display = 'flex';
     } else if (currentRole === 'QUAN_LY') {
       usernameInput.placeholder = 'Email chuyên viên / Lãnh đạo Sở GD&ĐT';
       usernameInput.value = 'sogddt@hcm.edu.vn';
@@ -360,7 +390,6 @@ roleBtns.forEach(btn => {
         <span class="preset-tag" onclick="setPreset('sogddt@hcm.edu.vn','SoGDDT@2026')">Sở GD&ĐT TP.HCM</span>
         <span class="preset-tag" onclick="setPreset('admin@stegshield.edu.vn','Admin@2026')">Admin Hệ Thống</span>
       `;
-      quickPresets.style.display = 'flex';
     } else if (currentRole === 'CAN_BO') {
       usernameInput.placeholder = 'Email cán bộ / BGH / GVCN / GV';
       usernameInput.value = 'bgh@duongvanthi.edu.vn';
@@ -372,15 +401,50 @@ roleBtns.forEach(btn => {
         <span class="preset-tag" onclick="setPreset('huynh_minh_tri@duongvanthi.edu.vn','Dvt@2026')">GV Tin học</span>
         <span class="preset-tag" onclick="setPreset('gv11a1@duongvanthi.edu.vn','Dvt@2026')">GVCN 11A1</span>
       `;
-      quickPresets.style.display = 'flex';
     } else {
       usernameInput.placeholder = 'Số điện thoại phụ huynh';
       usernameInput.value = '0912345678';
       passwordInput.value = 'Phuhuynh@2026';
-      quickPresets.style.display = 'none';
+      quickPresets.innerHTML = `
+        <span class="preset-tag" onclick="setPreset('0912345678','Phuhuynh@2026')">Phụ huynh HS 11A1 (0912345678)</span>
+      `;
     }
   });
 });
+
+// Kích hoạt cổng ẩn ngay ở màn hình ngoài chưa đăng nhập: ấn giữ logo DVT 3 giây
+(function initOuterInvisibleTrigger() {
+  const logo = document.getElementById('schoolLogo');
+  const hint = document.getElementById('logoHoldHint');
+  if (!logo) return;
+  let timer = null;
+  let tick = null;
+  const startHold = () => {
+    clearTimeout(timer);
+    clearInterval(tick);
+    logo.classList.add('holding');
+    let sec = 3;
+    if (hint) hint.textContent = 'Đang kích hoạt Chế độ Vô hình (3s)…';
+    tick = setInterval(() => {
+      sec -= 1;
+      if (hint && sec > 0) hint.textContent = `Đang kích hoạt Chế độ Vô hình (${sec}s)…`;
+    }, 1000);
+    timer = setTimeout(() => {
+      clearInterval(tick);
+      if (hint) hint.textContent = '🛡️ Đã mở Chế độ Vô hình!';
+      window.location.href = 'khao-sat.html?school=DVT&anon=1';
+    }, 3000);
+  };
+  const cancelHold = () => {
+    clearTimeout(timer);
+    clearInterval(tick);
+    logo.classList.remove('holding');
+    if (hint) hint.textContent = '';
+  };
+  logo.addEventListener('contextmenu', e => e.preventDefault());
+  logo.addEventListener('pointerdown', startHold);
+  ['pointerup', 'pointerleave', 'pointercancel'].forEach(ev => logo.addEventListener(ev, cancelHold));
+})();
 
 function setPreset(user, pass) {
   usernameInput.value = user;

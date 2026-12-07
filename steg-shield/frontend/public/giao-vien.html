@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>Bảng Quản Trị STEG-SHIELD 3.0 — THPT Dương Văn Thì</title>
+<title>Bảng Quản Trị STEG-SHIELD 3.0 — THPT Dương Văn Thị</title>
 <style>
 :root{--bg:#f3f5fa;--card:#fff;--ink:#101828;--mut:#5b6b85;--line:#e1e6f0;--brand:#2b50c8;--soft:#e8eeff;--ok:#0b8f6a;--bad:#c62828;--warn:#f59e0b;--r:12px;--rl:18px}
 @media(prefers-color-scheme:dark){:root{--bg:#0c1322;--card:#121b30;--ink:#e8edf8;--mut:#9aa8c2;--line:#233250;--brand:#7aa2ff;--soft:#182848;--ok:#38d4a2;--bad:#ff8a80;--warn:#fbbf24}}
@@ -62,7 +62,7 @@ h2{font-size:16px;margin:0 0 10px}
  <aside class="side">
   <div class="brand">
    <div class="logo">SOC</div>
-   <div><b>THPT Dương Văn Thì</b><small>STEG-SHIELD 3.0 Admin</small></div>
+   <div><b>THPT Dương Văn Thị</b><small>STEG-SHIELD 3.0 Admin</small></div>
   </div>
 
   <div class="grp">Điều phối khẩn cấp</div>
@@ -85,7 +85,7 @@ h2{font-size:16px;margin:0 0 10px}
   <header class="top">
    <div>
     <b>Bảng Điều Phối An Toàn Học Đường</b> · <span class="tag ok">PhoBERT AI Active</span>
-    <span id="userBadge" style="margin-left:10px;font-size:12.5px;color:var(--mut);font-weight:600">THPT Dương Văn Thì</span>
+    <span id="userBadge" style="margin-left:10px;font-size:12.5px;color:var(--mut);font-weight:600">THPT Dương Văn Thị</span>
    </div>
    <div style="margin-left:auto;display:flex;gap:8px;align-items:center;flex-wrap:wrap">
     <span id="sessionChip" class="tag warn" title="Khóa mở phiên chỉ lưu trong RAM trình duyệt, tự xóa sau 15 phút không thao tác">🔒 Phiên khóa</span>
@@ -136,7 +136,7 @@ h2{font-size:16px;margin:0 0 10px}
   <div style="background:var(--card);border-radius:18px;max-width:860px;width:100%;max-height:94vh;display:flex;flex-direction:column;overflow:hidden;box-shadow:0 25px 60px -15px rgba(0,0,0,0.6);border:1.5px solid var(--line)" onclick="event.stopPropagation()">
     <div style="padding:14px 20px;border-bottom:1px solid var(--line);display:flex;justify-content:space-between;align-items:center;background:var(--soft)">
       <div style="display:flex;align-items:center;gap:10px">
-        <b style="font-size:15px;color:var(--brand)">Minh Chứng Gốc (Mã Hóa LSB)</b>
+        <b id="lbTitle" style="font-size:15px;color:var(--brand)">Bằng Chứng Gốc Đã Giải Mã</b>
         <span id="lbReportId" class="tag bad" style="font-size:11px"></span>
       </div>
       <button class="btn ghost" style="padding:4px 10px;font-size:16px;line-height:1;border-radius:8px;cursor:pointer" onclick="closeLightbox()">✕</button>
@@ -176,6 +176,7 @@ let statusStore = {};
 let exposureStore = {};
 let unlockedReports = {};
 let auditLogs = [];
+let doetDirectives = [];
 let curId = null;
 
 // ===== PHIÊN MỞ KHÓA THUẦN RAM CHO BGH (ITEM 3) =====
@@ -285,30 +286,120 @@ const EXPOSURE = [
  {lvl: 3, title: "Mức 3: Can thiệp trực diện", desc: "Chỉ khi đủ bằng chứng khách quan độc lập và BGH phê duyệt bảo vệ 24/7."}
 ];
 
-function openImageLightbox(path, rptId) {
-  if (!path) return;
-  const cleanPath = path.startsWith('/') ? path : '/' + path;
-  const fallbackUrl = `${API_URL}${cleanPath}`;
+function downloadDataUrl(dataUrl, filename) {
+  const a = document.createElement('a');
+  a.href = dataUrl;
+  a.download = filename;
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+}
+
+function downloadDecodedReport(reportId) {
+  const d = DATA[reportId];
+  if (!d || !unlockedReports[reportId]) {
+    StegToast.show('Cần mở khóa hồ sơ trước khi tải bằng chứng.', 'warn');
+    return;
+  }
+  const lines = [
+    '============================================================',
+    'BIÊN BẢN TRÍCH XUẤT BẰNG CHỨNG ĐÃ GIẢI MÃ (MẬT — NĐ 13/2023)',
+    'TRƯỜNG THPT DƯƠNG VĂN THỊ — HỆ THỐNG STEG-SHIELD 3.0',
+    '============================================================',
+    `Mã hồ sơ: ${d.id}`,
+    `Lớp / Kênh: ${d.cls}`,
+    `Mức độ: ${d.levelText}`,
+    `Nguồn báo cáo: ${d.role}`,
+    `Số ảnh minh chứng giải mã đính kèm: ${(d.decodedImages || []).length}`,
+    `Thời điểm trích xuất: ${new Date().toLocaleString('vi-VN')}`,
+    '------------------------------------------------------------',
+    'NỘI DUNG KHAI BÁO NGUYÊN VĂN CỦA HỌC SINH:',
+    d.sourceRaw || '(Không có văn bản khai báo)',
+    '------------------------------------------------------------',
+    'LƯU Ý PHÁP LÝ: Tài liệu chỉ phục vụ Ban Giám hiệu xác minh bảo vệ học sinh theo Khoản 3 Điều 6 NĐ 80/2017/NĐ-CP và NĐ 13/2023/NĐ-CP. Tuyệt đối không tiết lộ cho người bị phản ánh.'
+  ];
+  const blob = new Blob([lines.join('\n')], { type: 'text/plain;charset=utf-8' });
+  const url = URL.createObjectURL(blob);
+  downloadDataUrl(url, `bang_chung_giai_ma_${d.id}.txt`);
+  setTimeout(() => URL.revokeObjectURL(url), 2000);
+  StegToast.show(`Đã tải biên bản bằng chứng giải mã (${d.id}).`, 'ok');
+}
+
+async function downloadRemoteFile(url, filename) {
+  try {
+    const res = await fetch(url);
+    if (!res.ok) throw new Error('HTTP ' + res.status);
+    const blob = await res.blob();
+    const objUrl = URL.createObjectURL(blob);
+    downloadDataUrl(objUrl, filename);
+    setTimeout(() => URL.revokeObjectURL(objUrl), 2500);
+  } catch (err) {
+    window.open(url, '_blank');
+  }
+}
+
+function openImageLightbox(src, rptId, opts) {
+  if (!src) return;
+  const o = opts || {};
+  const isDataUrl = src.startsWith('data:') || src.startsWith('blob:');
+  const fullUrl = isDataUrl ? src : (src.startsWith('http') ? src : `${API_URL}${src.startsWith('/') ? src : '/' + src}`);
 
   const modal = document.getElementById('imgLightbox');
   const img = document.getElementById('lbImg');
+  const titleEl = document.getElementById('lbTitle');
   const rptSpan = document.getElementById('lbReportId');
   const pathSpan = document.getElementById('lbPath');
   const dlBtn = document.getElementById('lbDownloadBtn');
   const tabBtn = document.getElementById('lbNewTabBtn');
 
+  if (titleEl) titleEl.textContent = o.title || (isDataUrl ? 'Ảnh Minh Chứng Gốc Đã Giải Mã (AES-256-GCM)' : 'Ảnh Ngụy Trang Vận Chuyển (Tờ Bài Tập Chứa Mã LSB)');
   if (rptSpan) rptSpan.textContent = rptId || (curId ? DATA[curId].id : '');
-  if (pathSpan) pathSpan.textContent = cleanPath;
+  if (pathSpan) pathSpan.textContent = isDataUrl ? 'Giải mã trực tiếp trong RAM trình duyệt (AES-256-GCM)' : fullUrl;
 
   if (img) {
-    img.src = cleanPath;
-    img.onerror = () => { img.src = fallbackUrl; };
+    img.onerror = null;
+    img.src = fullUrl;
   }
 
-  if (dlBtn) dlBtn.href = fallbackUrl;
-  if (tabBtn) tabBtn.href = fallbackUrl;
+  if (dlBtn) {
+    dlBtn.href = fullUrl;
+    const dlName = o.filename || (isDataUrl ? `bang_chung_${rptId || 'hoc_sinh'}.jpg` : `anh_nguy_trang_lsb_${rptId || 'steg'}.png`);
+    dlBtn.download = dlName;
+    dlBtn.textContent = isDataUrl ? '📥 Tải ảnh minh chứng gốc (.JPG)' : '📥 Tải ảnh ngụy trang LSB (.PNG)';
+    dlBtn.onclick = (e) => {
+      if (!isDataUrl) {
+        e.preventDefault();
+        downloadRemoteFile(fullUrl, dlName);
+      }
+    };
+  }
+  if (tabBtn) {
+    tabBtn.style.display = isDataUrl ? 'none' : 'inline-flex';
+    tabBtn.href = fullUrl;
+  }
 
   if (modal) modal.style.display = 'flex';
+}
+
+function renderDoetDirectivesBanner() {
+  if (!doetDirectives || !doetDirectives.length) return '';
+  return `
+    <div class="card" style="border-left:5px solid var(--bad);background:color-mix(in srgb,var(--bad) 5%,var(--card))">
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:8px">
+        <b style="color:var(--bad);font-size:15px">🏛️ Văn Bản Khẩn & Chỉ Đạo Từ Sở GD&ĐT TP.HCM (${doetDirectives.length})</b>
+        <span class="tag bad">Cần Hiệu trưởng xử lý & giải trình</span>
+      </div>
+      ${doetDirectives.slice(0, 3).map(n => `
+        <div style="background:var(--card);border:1px solid var(--line);border-radius:10px;padding:10px 14px;margin-top:8px">
+          <div style="display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap">
+            <b style="font-size:13.5px">${esc(n.title)}</b>
+            <small class="mut">${n.created_at ? new Date(n.created_at).toLocaleString('vi-VN') : ''}</small>
+          </div>
+          <div style="font-size:12.5px;color:var(--ink);white-space:pre-line;margin-top:6px">${esc(n.content)}</div>
+        </div>
+      `).join('')}
+    </div>
+  `;
 }
 
 function closeLightbox() {
@@ -357,6 +448,7 @@ function render() {
 
  if (!d) {
    document.getElementById('mainView').innerHTML = `
+    ${renderDoetDirectivesBanner()}
     <div class="card" style="text-align:center;padding:50px 24px;border:2px dashed var(--line)">
       <div style="font-size:42px;margin-bottom:12px">📭</div>
       <h2 style="font-size:18px;margin-bottom:8px">Chưa Có Báo Cáo Nào Trong Cơ Sở Dữ Liệu SQL</h2>
@@ -408,15 +500,17 @@ function render() {
  }
 
  const isDoet = d.recipientScope === 'DOET';
- const clsTitle = isDoet ? 'Vượt cấp (Sở GD&ĐT)' : `Lớp ${esc(d.cls)}`;
+ const clsTitle = isDoet ? 'Thẩm quyền Sở (Điều 18 Luật Tố cáo 2018)' : `Lớp ${esc(d.cls)}`;
+ const fullStegoUrl = d.stegoImagePath ? (d.stegoImagePath.startsWith('http') ? d.stegoImagePath : `${API_URL}${d.stegoImagePath.startsWith('/') ? d.stegoImagePath : '/' + d.stegoImagePath}`) : null;
 
  document.getElementById('mainView').innerHTML = `
+  ${renderDoetDirectivesBanner()}
   <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:12px;flex-wrap:wrap;margin-bottom:16px">
    <div>
     <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
      <h1>Hồ Sơ: ${esc(d.id)} · ${clsTitle}</h1>
      ${d.emergency ? '<span class="tag bad" style="font-size:12.5px">🚨 KHẨN CẤP</span>' : ''}
-     ${isDoet ? '<span class="tag warn" style="font-size:12.5px">🏛️ Vượt cấp Sở GD&ĐT</span>' : ''}
+     ${isDoet ? '<span class="tag warn" style="font-size:12.5px">🏛️ Thẩm quyền Giám đốc Sở (Đ.18 Luật Tố cáo)</span>' : ''}
     </div>
     <p class="mut">${esc(d.levelText)} · Nguồn: <b>${esc(d.role)}</b></p>
    </div>
@@ -446,41 +540,51 @@ function render() {
       </div>
       ${isDoet ? `
        <div class="doet-banner">
-        <b>🔒 Hồ sơ vượt cấp Sở GD&ĐT — trường không có quyền xem nội dung (chỉ Sở GD&ĐT)</b><br>
-        Học sinh đã gửi trực tiếp hồ sơ này lên Thanh tra Sở GD&ĐT bằng khóa công khai <b>RSA-2048-OAEP</b> của Sở. Ban Giám Hiệu và nhà trường chỉ thấy metadata & mốc SLA; mọi yêu cầu mở khóa tại trường đều bị chặn <code>403</code>.
+        <b>🔒 Hồ sơ thuộc thẩm quyền Giám đốc Sở GD&ĐT (Điều 18 Luật Tố cáo 2018) — nhà trường không có quyền xem nội dung</b><br>
+        Hồ sơ liên quan trực tiếp Ban Giám hiệu được mã hóa bằng khóa công khai <b>RSA-2048-OAEP</b> của Sở GD&ĐT. Nhà trường chỉ thấy metadata & mốc SLA; mọi yêu cầu mở khóa tại trường bị chặn <code>403</code>.
        </div>
       ` : isUnlocked ? `
        <div style="background:color-mix(in srgb,var(--bad) 8%,#fff);border:1.5px solid var(--bad);border-radius:10px;padding:14px;margin:8px 0">
-        <b style="color:var(--bad);font-size:12px;text-transform:uppercase;letter-spacing:0.04em;display:block;margin-bottom:6px">Văn bản khai báo nguyên văn của học sinh:</b>
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:6px">
+         <b style="color:var(--bad);font-size:12px;text-transform:uppercase;letter-spacing:0.04em">Văn bản khai báo nguyên văn (đã giải mã AES-256-GCM):</b>
+         <button type="button" class="btn ok" style="padding:5px 11px;font-size:12px" onclick="downloadDecodedReport('${esc(d.id)}')">
+          📥 Tải biên bản bằng chứng (.TXT)
+         </button>
+        </div>
         <div style="margin:0 0 12px;color:var(--ink);font-size:14px;line-height:1.6;white-space:pre-wrap;background:#fff;padding:12px 14px;border-radius:8px;border:1px solid var(--line);font-style:italic">"${esc(d.sourceRaw || 'Không có văn bản khai báo')}"</div>
 
         ${d.decodedImages && d.decodedImages.length ? `
-          <b style="color:var(--bad);font-size:12px;text-transform:uppercase;letter-spacing:0.04em;display:block;margin-bottom:6px">Ảnh minh chứng giải mã từ bên trong tin giấu (AES-256-GCM):</b>
-          <div style="display:flex;gap:10px;flex-wrap:wrap;margin:0 0 12px">
-            ${d.decodedImages.map((u, i) => `<img src="${u}" alt="minh chứng giải mã ${i + 1}" style="max-width:200px;max-height:150px;border-radius:8px;border:1px solid var(--line);background:#fff;box-shadow:0 2px 8px rgba(0,0,0,0.15)">`).join('')}
-          </div>
-        ` : ''}
-
-        ${d.stegoImagePath ? `
-          <b style="color:var(--bad);font-size:12px;text-transform:uppercase;letter-spacing:0.04em;display:block;margin-bottom:6px">Ảnh bài tập / Minh chứng đính kèm (chứa mã LSB):</b>
-          <div style="border:1.5px solid var(--line);border-radius:10px;overflow:hidden;background:#0f172a;text-align:center;padding:12px;cursor:pointer" onclick="openImageLightbox('${esc(d.stegoImagePath)}', '${esc(d.id)}')" title="Bấm vào để mở ảnh kích thước lớn trong trang">
-            <img src="${esc(d.stegoImagePath)}" alt="Minh chứng gốc LSB" style="max-width:100%;max-height:260px;object-fit:contain;border-radius:6px;display:block;margin:0 auto;box-shadow:0 4px 14px rgba(0,0,0,0.3)" onerror="if(this.src!=='${API_URL}${esc(d.stegoImagePath)}')this.src='${API_URL}${esc(d.stegoImagePath)}';">
-            <div style="color:#94a3b8;font-size:11.5px;margin-top:8px">🔍 Bấm vào ảnh để phóng to & xem chi tiết thuật toán</div>
-          </div>
-          <div style="display:flex;justify-content:space-between;align-items:center;margin-top:8px;flex-wrap:wrap;gap:6px">
-            <small style="color:var(--mut);font-size:11.5px">🔍 Tệp: <code>${esc(d.stegoImagePath)}</code></small>
-            <div style="display:flex;gap:6px">
-              <button type="button" class="tag" style="cursor:pointer;background:var(--soft);color:var(--brand);border:1.5px solid var(--brand);font-size:12px;padding:4px 10px;font-weight:600" onclick="openImageLightbox('${esc(d.stegoImagePath)}', '${esc(d.id)}')">
-                🔍 Xem Phóng To
-              </button>
-              <a href="${esc(d.stegoImagePath)}" download="minh_chung_goc_${esc(d.id)}.png" class="tag ok" style="text-decoration:none;font-size:12px;padding:4px 10px;font-weight:600">
-                📥 Tải Ảnh (.PNG)
-              </a>
-            </div>
+          <b style="color:var(--bad);font-size:12px;text-transform:uppercase;letter-spacing:0.04em;display:block;margin-bottom:8px">Ảnh minh chứng gốc giải mã từ bên trong tin giấu (${d.decodedImages.length} ảnh):</b>
+          <div style="display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:10px;margin:0 0 12px">
+            ${d.decodedImages.map((u, i) => `
+              <div style="background:#fff;border:1.5px solid var(--brand);border-radius:10px;padding:8px;display:flex;flex-direction:column;gap:6px">
+                <img src="${u}" alt="Bằng chứng gốc ${i + 1}" style="width:100%;height:130px;object-fit:cover;border-radius:6px;cursor:pointer;background:#0f172a" onclick="openImageLightbox(DATA['${esc(d.id)}'].decodedImages[${i}], '${esc(d.id)}', { title: 'Ảnh Minh Chứng Gốc #${i + 1} (Đã Giải Mã)', filename: 'bang_chung_${esc(d.id)}_${i + 1}.jpg' })">
+                <div style="display:flex;gap:6px">
+                  <button type="button" class="tag" style="flex:1;justify-content:center;cursor:pointer;border:1px solid var(--brand)" onclick="openImageLightbox(DATA['${esc(d.id)}'].decodedImages[${i}], '${esc(d.id)}', { title: 'Ảnh Minh Chứng Gốc #${i + 1} (Đã Giải Mã)', filename: 'bang_chung_${esc(d.id)}_${i + 1}.jpg' })">🔍 Phóng to</button>
+                  <button type="button" class="tag ok" style="flex:1;justify-content:center;cursor:pointer;border:1px solid var(--ok)" onclick="downloadDataUrl(DATA['${esc(d.id)}'].decodedImages[${i}], 'bang_chung_${esc(d.id)}_${i + 1}.jpg')">📥 Tải ảnh #${i + 1}</button>
+                </div>
+              </div>
+            `).join('')}
           </div>
         ` : `
-          <small style="color:var(--mut);display:block;margin-top:6px;font-size:12px">Không có ảnh đính kèm theo hồ sơ này.</small>
+          <div style="background:#fff;border:1px dashed var(--line);border-radius:8px;padding:10px 12px;margin:0 0 10px;font-size:12.5px;color:var(--mut)">
+            ℹ️ Học sinh không đính kèm ảnh chụp trong hồ sơ này — bằng chứng gốc là <b>văn bản khai báo nguyên văn</b> ở trên (bấm <b>"Tải biên bản bằng chứng (.TXT)"</b> để lưu hồ sơ).
+          </div>
         `}
+
+        ${fullStegoUrl ? `
+          <details style="margin-top:8px;background:#fff;border:1px solid var(--line);border-radius:10px;padding:8px 12px">
+            <summary style="cursor:pointer;font-size:12px;font-weight:600;color:var(--mut)">📎 Xem ảnh ngụy trang vận chuyển (tờ bài tập chứa mã LSB — dùng kiểm tra SHA-256)</summary>
+            <div style="margin-top:10px;border:1px solid var(--line);border-radius:8px;overflow:hidden;background:#0f172a;text-align:center;padding:10px;cursor:pointer" onclick="openImageLightbox('${esc(fullStegoUrl)}', '${esc(d.id)}', { title: 'Ảnh Ngụy Trang Vận Chuyển (Tờ Bài Tập LSB)', filename: 'anh_nguy_trang_lsb_${esc(d.id)}.png' })">
+              <img src="${esc(fullStegoUrl)}" alt="Ảnh ngụy trang LSB" style="max-width:100%;max-height:200px;object-fit:contain;border-radius:6px;display:block;margin:0 auto">
+              <div style="color:#94a3b8;font-size:11px;margin-top:6px">Đây là lớp vỏ ngụy trang dùng truyền tin (không phải ảnh bằng chứng). Bấm để phóng to đối chiếu LSB.</div>
+            </div>
+            <div style="display:flex;justify-content:space-between;align-items:center;margin-top:8px;flex-wrap:wrap;gap:6px">
+              <small style="color:var(--mut);font-size:11px">Tệp vận chuyển: <code>${esc(d.stegoImagePath)}</code></small>
+              <button type="button" class="tag" style="cursor:pointer;border:1px solid var(--line);font-size:11.5px;padding:4px 10px" onclick="downloadRemoteFile('${esc(fullStegoUrl)}', 'anh_nguy_trang_lsb_${esc(d.id)}.png')">📥 Tải vỏ ngụy trang (.PNG)</button>
+            </div>
+          </details>
+        ` : ''}
        </div>
        <small style="color:var(--mut);display:block;margin-top:6px;font-size:11.5px">⚠️ Lưu ý: Thông tin bảo mật cấp 2 chỉ dành riêng cho Ban Giám Hiệu xử lý khẩn cấp theo NĐ 13/2023.</small>
       ` : `
@@ -723,7 +827,10 @@ function payloadToEvidenceText(p) {
   const parts = [];
   if (p.messages && p.messages.length) parts.push(p.messages.map(m => '• ' + m).join('\n'));
   if (p.description) parts.push(p.description);
-  if (p.pre_triage) parts.push(`Phân loại tại máy học sinh: cấp ${p.pre_triage.level} — tin cậy ${Math.round((p.pre_triage.confidence || 0) * 100)}%${p.pre_triage.keywords && p.pre_triage.keywords.length ? ' · từ khóa: ' + p.pre_triage.keywords.join(', ') : ''}`);
+  if (p.pre_triage) {
+    const lvl = p.pre_triage.level != null ? p.pre_triage.level : 'chưa gán từ khóa';
+    parts.push(`Phân loại tại máy học sinh: cấp ${lvl} — tin cậy ${Math.round((p.pre_triage.confidence || 0) * 100)}%${p.pre_triage.keywords && p.pre_triage.keywords.length ? ' · từ khóa: ' + p.pre_triage.keywords.join(', ') : ''}`);
+  }
   if (p.submitted_at) parts.push('Thời điểm gửi: ' + new Date(p.submitted_at).toLocaleString('vi-VN'));
   if (p.contact) parts.push('Liên hệ tự nguyện: ' + p.contact);
   return parts.join('\n') || 'Báo cáo không có nội dung tin nhắn.';
@@ -901,7 +1008,7 @@ async function loadReportsFromAPI() {
               time: r.sanitized_time || 'Gần đây',
               target: r.sanitized_target || `Học sinh lớp ${r.target_class || '—'}`,
               behavior: r.sanitized_behavior || 'Hành vi xung đột cần giám sát',
-              trust: `${Math.round((r.trust_score || 0.88) * 100)}% (PhoBERT)`,
+              trust: `${(r.trust_score != null ? (r.trust_score > 1 ? Math.round(r.trust_score) : Math.round(r.trust_score * 100)) : 88)}% (PhoBERT)`,
               task: `Nhiệm vụ kiểm tra hiện trường: Phối hợp giám thị quan sát khu vực ${r.sanitized_location || 'lớp học'}, không gọi học sinh đối chất trực tiếp.`
             },
             exposureDefault: r.exposure_level || 0
@@ -950,6 +1057,21 @@ async function loadAuditLogsFromAPI() {
   }
 }
 
+async function loadDoetDirectivesFromAPI() {
+  if (!token) return;
+  try {
+    const res = await fetch(`${API_URL}/api/v1/doet/directives`, {
+      headers: { 'Authorization': `Bearer ${token}` }
+    });
+    if (res.ok) {
+      doetDirectives = await res.json();
+      render();
+    }
+  } catch (e) {
+    console.warn('API fetch directives error:', e);
+  }
+}
+
 if (!token) {
   document.getElementById('mainView').innerHTML = `
     <div class="card" style="text-align:center;padding:50px 24px;border:2px dashed var(--line)">
@@ -963,6 +1085,7 @@ if (!token) {
   render();
   loadReportsFromAPI();
   loadAuditLogsFromAPI();
+  loadDoetDirectivesFromAPI();
 }
 
 </script>

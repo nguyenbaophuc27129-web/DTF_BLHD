@@ -139,8 +139,8 @@ tính ra TRƯỚC KHI mã hóa, gửi kèm metadata để server điều phối 
 chạm vào nội dung. PhoBERT tinh chỉnh chỉ chạy SAU KHI BGH đã mở khóa client-side — công đoạn
 con người có thẩm quyền, có audit — và server chỉ LƯU KẾT QUẢ nhãn, không lưu plaintext."
 
-**Q18. Mã bảo mật trường bị một em chụp màn hình gửi ra ngoài — hoặc chính BGH là người bị tố cáo thì sao?**
-→ "Cảm ơn câu hỏi rất sắc bén — đội đã tách làm 2 tầng rõ ràng: (1) Với vụ việc nội bộ giữa học sinh (`SCHOOL`), mã bảo mật chỉ phổ biến NỘI BỘ và BGH xoay mã qua `key_version`, mở xem vẫn bắt buộc mật khẩu cấp 2 + audit log; (2) Với hồ sơ **tố cáo cán bộ/giáo viên/BGH**, **Kênh vượt cấp Sở GD&ĐT dùng Hybrid RSA-2048-OAEP ĐÃ LIVE từ 07/12/2026**: mỗi báo cáo sinh một khóa AES-256 ngẫu nhiên riêng rồi bọc bằng khóa công khai của Sở, server ép ẩn lớp đích (`VUOT-CAP`) và chặn BGH 403 — chỉ máy Thanh tra Sở giữ khóa riêng `.pem` mới giải mã được."
+**Q18. Mã bảo mật trường bị một em chụp màn hình gửi ra ngoài — hoặc chính BGH là người bị tố cáo — hay gửi thẳng lên Sở có bị lỗi vượt cấp không?**
+→ "Thưa Hội đồng, STEG-SHIELD KHÔNG tạo ra một kênh vượt cấp gây rối loạn quản lý hành chính. Ngược lại, hệ thống trả đúng thẩm quyền xử lý ban đầu về cho Hiệu trưởng theo **Khoản 3 Điều 6 Nghị định 80/2017/NĐ-CP** (100% tin báo học đường đi đúng tuyến về Trường), đồng thời trao cho Sở GD&ĐT công cụ giám sát bằng **Bản đồ nhiệt (Metadata-only theo NĐ 13/2023/NĐ-CP)** và **Văn bản khẩn tự động** nếu trường chậm trễ quá **48 giờ** theo tinh thần **Điều 31 Nghị định 56/2017/NĐ-CP** & **Công văn 3147/BGDĐT-HSSV**. Nhờ vậy vừa giữ kỷ cương ngành, vừa triệt tiêu bệnh thành tích. Ngoại lệ duy nhất đúng luật theo **Điều 18 Luật Tố cáo 2018** là khi người bị tố cáo là chính Hiệu trưởng/Ban Giám hiệu — hồ sơ đó thuộc thẩm quyền trực tiếp Giám đốc Sở GD&ĐT và được mã hóa bằng **Hybrid RSA-2048-OAEP** khóa công khai Sở (trường bị chặn 403)."
 
 **Q19. Học sinh dùng hệ thống ẩn danh để VU KHỐNG bạn bè/thầy cô thì xử lý sao?**
 → "4 lớp chống: (1) Trust-Score + shadow-ban theo vân tay thiết bị — spam bị cô lập tàng hình

@@ -51,6 +51,9 @@ class FakeDB:
                 return s
         return None
 
+    def get_all_schools(self):
+        return list(self.schools.values())
+
     def get_school_name(self, school_id):
         for s in self.schools.values():
             if s["id"] == school_id:
