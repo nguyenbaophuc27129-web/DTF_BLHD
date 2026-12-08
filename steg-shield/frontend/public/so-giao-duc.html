@@ -242,22 +242,46 @@ button,input,select,textarea{font:inherit;color:inherit}
 
 .modal-overlay{display:none;position:fixed;inset:0;background:rgba(11,19,43,0.78);backdrop-filter:blur(6px);z-index:99999;align-items:center;justify-content:center;padding:20px}
 .compose-box{background:#fff;width:100%;max-width:620px;max-height:92vh;border-radius:16px;overflow-y:auto;box-shadow:0 25px 60px rgba(0,0,0,0.45);padding:24px 26px}
-.doc-sheet{background:#fff;width:100%;max-width:880px;max-height:92vh;border-radius:12px;overflow-y:auto;box-shadow:0 25px 60px rgba(0,0,0,0.45);padding:44px 50px;color:#000;font-family:"Times New Roman",Times,serif;line-height:1.45}
-.doc-header{display:grid;grid-template-columns:1fr 1fr;text-align:center;margin-bottom:28px;gap:12px}
-.doc-title{text-align:center;margin:28px 0 20px}
-.doc-title h1{font-size:19px;font-weight:700;text-transform:uppercase;margin:0 0 6px}
-.doc-body{font-size:15px;line-height:1.6}
-.doc-body table{width:100%;border-collapse:collapse;margin:16px 0}
-.doc-body th,.doc-body td{border:1px solid #000;padding:8px 10px;font-size:14px}
-.doc-sign{display:grid;grid-template-columns:1fr 1fr;text-align:center;margin-top:36px;page-break-inside:avoid}
+.doc-sheet{background:#fff;width:100%;max-width:794px;max-height:92vh;border-radius:10px;overflow-y:auto;box-shadow:0 25px 60px rgba(0,0,0,0.45);padding:48px 54px 52px 86px;color:#000;font-family:"Times New Roman",Times,serif;font-size:14pt;line-height:1.38}
+.doc-header{display:grid;grid-template-columns:43% 57%;text-align:center;margin-bottom:22px;gap:8px;align-items:start}
+.doc-agency-parent{font-size:12pt;font-weight:400;text-transform:uppercase;line-height:1.25}
+.doc-agency-main{font-size:12pt;font-weight:700;text-transform:uppercase;line-height:1.25;margin-top:2px}
+.doc-rule-agency{width:96px;border-top:1px solid #000;margin:4px auto 8px}
+.doc-num{font-size:13pt;font-weight:400;line-height:1.35}
+.doc-vv{font-size:12pt;font-weight:400;line-height:1.3;margin-top:4px;text-align:center}
+.doc-urgent-stamp{display:inline-block;margin-top:8px;padding:2px 12px;border:2px solid #b91c1c;color:#b91c1c;font-size:12pt;font-weight:700;letter-spacing:1.5px;text-transform:uppercase}
+.doc-nat-title{font-size:12pt;font-weight:700;text-transform:uppercase;line-height:1.25;white-space:nowrap}
+.doc-nat-motto{display:inline-block;font-size:13pt;font-weight:700;line-height:1.25;margin-top:2px;padding-bottom:3px;border-bottom:1px solid #000}
+.doc-date{font-size:13pt;font-style:italic;margin-top:8px;line-height:1.3}
+.doc-title{text-align:center;margin:14px 0 14px}
+.doc-title h1{font-size:14pt;font-weight:700;text-transform:uppercase;margin:0 0 4px;line-height:1.3}
+.doc-subtitle{font-size:14pt;font-weight:700;margin:0;line-height:1.35}
+.doc-rule-title{width:160px;border-top:1px solid #000;margin:7px auto 12px}
+.doc-kinhgui{font-size:14pt;line-height:1.4;margin:10px 0 14px;text-align:center}
+.doc-kinhgui-multi{display:inline-grid;grid-template-columns:auto 1fr;column-gap:8px;text-align:left;margin:0 auto}
+.doc-body{font-size:14pt;line-height:1.42;text-align:justify}
+.doc-body p{margin:0 0 8px;text-indent:1.27cm}
+.doc-body p.no-indent{text-indent:0}
+.doc-body h3{font-size:14pt;font-weight:700;margin:14px 0 6px;text-indent:0;text-align:left}
+.doc-body table{width:100%;border-collapse:collapse;margin:12px 0;text-align:left}
+.doc-body th,.doc-body td{border:1px solid #000;padding:6px 8px;font-size:12.5pt;line-height:1.3}
+.doc-body th{text-align:center;font-weight:700}
+.doc-sign{display:grid;grid-template-columns:52% 48%;margin-top:26px;page-break-inside:avoid;align-items:start}
+.doc-recipients{text-align:left;font-size:11pt;line-height:1.35}
+.doc-recipients-hd{font-size:12pt;font-weight:700;font-style:italic;margin-bottom:2px}
+.doc-signer{text-align:center;font-size:13pt;line-height:1.3}
+.doc-signer-title{font-weight:700;text-transform:uppercase}
+.doc-signer-space{height:68px}
+.doc-signer-name{font-weight:700}
 
 @media(max-width:1080px){.kpi-row{grid-template-columns:1fr 1fr}.grid-2,.grid-3{grid-template-columns:1fr}}
-@media(max-width:640px){.kpi-row{grid-template-columns:1fr}.header{padding:12px 16px}.wrap{padding:0 12px}.tab-body{padding:16px}}
+@media(max-width:640px){.kpi-row{grid-template-columns:1fr}.header{padding:12px 16px}.wrap{padding:0 12px}.tab-body{padding:16px}.doc-sheet{padding:24px 18px}}
+@page{size:A4;margin:20mm 15mm 20mm 30mm}
 @media print{
   body *{visibility:hidden}
   .modal-overlay, .modal-overlay *{visibility:visible}
-  .modal-overlay{position:absolute;inset:0;background:none;padding:0}
-  .doc-sheet{box-shadow:none;padding:0;max-width:none}
+  .modal-overlay{position:absolute;inset:0;background:none;padding:0;display:block!important}
+  .doc-sheet{box-shadow:none;padding:0;max-width:none;max-height:none;border-radius:0;overflow:visible}
   .no-print{display:none!important}
 }
 </style>
@@ -616,33 +640,35 @@ button,input,select,textarea{font:inherit;color:inherit}
 
   <div class="doc-header">
    <div>
-    ỦY BAN NHÂN DÂN THÀNH PHỐ HỒ CHÍ MINH<br>
-    <b>SỞ GIÁO DỤC VÀ ĐÀO TẠO</b><br>
-    <span id="docNumberLine">Số: ...../BC-SGDĐT-CTTT</span>
+    <div class="doc-agency-parent">ỦY BAN NHÂN DÂN<br>THÀNH PHỐ HỒ CHÍ MINH</div>
+    <div class="doc-agency-main">SỞ GIÁO DỤC VÀ ĐÀO TẠO</div>
+    <div class="doc-rule-agency"></div>
+    <div class="doc-num" id="docNumberLine">Số: ...../BC-SGDĐT</div>
+    <div class="doc-vv" id="docVvLine" style="display:none"></div>
+    <div id="docUrgentStampWrap" style="display:none"><span class="doc-urgent-stamp">KHẨN</span></div>
    </div>
    <div>
-    <b>CỘNG HÒA XÃ HỘI CHỦ NGHĨA VIỆT NAM</b><br>
-    <u>Độc lập - Tự do - Hạnh phúc</u><br>
-    <small style="font-style:italic" id="docDateLine">Thành phố Hồ Chí Minh, ngày ... tháng ... năm 2026</small>
+    <div class="doc-nat-title">CỘNG HÒA XÃ HỘI CHỦ NGHĨA VIỆT NAM</div>
+    <div class="doc-nat-motto">Độc lập - Tự do - Hạnh phúc</div>
+    <div class="doc-date" id="docDateLine">Thành phố Hồ Chí Minh, ngày 08 tháng 12 năm 2026</div>
    </div>
   </div>
 
   <div id="docDynamicContent"></div>
 
   <div class="doc-sign">
-   <div style="text-align:left;font-size:13px">
-    <b><i>Nơi nhận:</i></b><br>
+   <div class="doc-recipients" id="docRecipientsBox">
+    <div class="doc-recipients-hd">Nơi nhận:</div>
     - Như trên;<br>
-    - Ban Giám đốc Sở (để b/c);<br>
+    - Ban Giám đốc Sở (để báo cáo);<br>
     - Hiệu trưởng cơ sở giáo dục liên quan;<br>
-    - Công an Thành phố (PA03 — phối hợp);<br>
+    - Phòng PA03 - Công an Thành phố (để phối hợp);<br>
     - Lưu: VT, CTTT.
    </div>
-   <div>
-    <b>GIÁM ĐỐC</b><br>
-    <i>(Ký tên và đóng dấu)</i>
-    <div style="height:50px"></div>
-    <b>ỦY BAN NHÂN DÂN THÀNH PHỐ HỒ CHÍ MINH<br>SỞ GIÁO DỤC VÀ ĐÀO TẠO</b>
+   <div class="doc-signer">
+    <div class="doc-signer-title">KT. GIÁM ĐỐC<br>PHÓ GIÁM ĐỐC</div>
+    <div class="doc-signer-space"></div>
+    <div class="doc-signer-name" id="docSignerName">[Họ và tên người ký]</div>
    </div>
   </div>
  </div>
@@ -863,11 +889,15 @@ async function saveDoetUserRole(userId) {
   }
 }
 
-/* ===== CÔNG VĂN KHẨN & BÁO CÁO CẤP SỞ (CHUẨN NĐ 30/2020/NĐ-CP) ===== */
+/* ===== CÔNG VĂN KHẨN & BÁO CÁO CẤP SỞ (CHUẨN NĐ 30/2020/NĐ-CP PHỤ LỤC I) ===== */
 function setDocDate() {
   const now = new Date();
+  const dd = now.getDate() < 10 ? '0' + now.getDate() : String(now.getDate());
+  const mmNum = now.getMonth() + 1;
+  // Theo NĐ 30/2020/NĐ-CP: ngày dưới 10 và tháng 1, 2 phải ghi thêm số 0 phía trước
+  const mm = mmNum <= 2 ? '0' + mmNum : String(mmNum);
   document.getElementById('docDateLine').textContent =
-    `Thành phố Hồ Chí Minh, ngày ${now.getDate()} tháng ${now.getMonth() + 1} năm ${now.getFullYear()}`;
+    `Thành phố Hồ Chí Minh, ngày ${dd} tháng ${mm} năm ${now.getFullYear()}`;
 }
 
 function getActiveStats() {
@@ -878,64 +908,101 @@ function openDocModal(mode, customData) {
   setDocDate();
   const box = document.getElementById('docDynamicContent');
   const numLine = document.getElementById('docNumberLine');
+  const vvLine = document.getElementById('docVvLine');
+  const stampWrap = document.getElementById('docUrgentStampWrap');
+  const recBox = document.getElementById('docRecipientsBox');
   const barTitle = document.getElementById('docModalBarTitle');
 
   if (mode === 'urgent' && customData) {
-    barTitle.textContent = 'Văn Bản Khẩn / Chỉ Đạo Hành Chính (Chuẩn NĐ 30/2020/NĐ-CP)';
-    numLine.textContent = `Số: ${customData.docNumber || '.....'}/SGDĐT-CTTT (KHẨN)`;
+    barTitle.textContent = 'Công Văn Khẩn (Chuẩn Thể Thức Nghị Định 30/2020/NĐ-CP)';
+    // Chuẩn NĐ 30/2020: Công văn chỉ ghi Số: .../SGDĐT-CTTT (KHÔNG nối "(KHẨN)" vào dòng Số),
+    // dòng "V/v ..." đặt dưới Số và đóng dấu khung đỏ "KHẨN" riêng bên dưới.
+    const cleanNum = String(customData.docNumber || '.....').replace(/\s*\(KHẨN\)\s*/gi, '').trim();
+    numLine.textContent = cleanNum.includes('/') ? `Số: ${cleanNum}` : `Số: ${cleanNum}/SGDĐT-CTTT`;
+    vvLine.style.display = 'block';
+    vvLine.textContent = `V/v ${customData.title || 'khẩn trương xử lý tín hiệu an toàn học đường'}`;
+    stampWrap.style.display = 'block';
+    const paragraphs = String(customData.content || '')
+      .split(/\n+/)
+      .map(s => s.trim())
+      .filter(Boolean)
+      .map(p => `<p>${esc(p)}</p>`)
+      .join('');
     box.innerHTML = `
-      <div class="doc-title">
-        <h1>VĂN BẢN KHẨN<br>${esc(customData.title)}</h1>
-        <div style="font-style:italic">Kính gửi: ${esc(customData.recipientLabel)}</div>
-      </div>
+      <div class="doc-kinhgui">Kính gửi: ${esc(customData.recipientLabel)}.</div>
       <div class="doc-body">
-        <p>Căn cứ <b>Nghị định số 80/2017/NĐ-CP</b> quy định về môi trường giáo dục an toàn, lành mạnh, phòng chống bạo lực học đường; <b>Điều 31 Nghị định số 56/2017/NĐ-CP</b> về thời hạn can thiệp bảo vệ trẻ em (khẩn cấp ≤ 12 giờ, hoàn tất đánh giá nguy cơ và kế hoạch can thiệp ≤ 48 giờ); <b>Nghị định số 13/2023/NĐ-CP</b> về bảo vệ dữ liệu cá nhân và <b>Công văn 3147/BGDĐT-HSSV năm 2026</b>,</p>
-        <p><b>ỦY BAN NHÂN DÂN THÀNH PHỐ HỒ CHÍ MINH — SỞ GIÁO DỤC VÀ ĐÀO TẠO</b> yêu cầu đơn vị tiếp nhận khẩn trương thực hiện:</p>
-        <div style="border:1px solid #000;padding:14px 16px;margin:14px 0;white-space:pre-line">${esc(customData.content)}</div>
-        <p><b>Phương thức chuyển giao &amp; đối soát:</b> ${esc(customData.channel)}</p>
-        <p>Đề nghị Thủ trưởng đơn vị nghiêm túc triển khai, tuyệt đối bảo vệ bí mật danh tính nguồn tin và báo cáo kết quả xử lý trên hệ thống STEG-SHIELD đúng thời hạn quy định.</p>
+        <p>Căn cứ Nghị định số 80/2017/NĐ-CP ngày 17 tháng 7 năm 2017 của Chính phủ quy định về môi trường giáo dục an toàn, lành mạnh, thân thiện, phòng, chống bạo lực học đường; Điều 31 Nghị định số 56/2017/NĐ-CP ngày 09 tháng 5 năm 2017 quy định chi tiết một số điều của Luật Trẻ em; Nghị định số 13/2023/NĐ-CP ngày 17 tháng 4 năm 2023 về bảo vệ dữ liệu cá nhân và Công văn số 3147/BGDĐT-HSSV của Bộ Giáo dục và Đào tạo,</p>
+        <p>Sở Giáo dục và Đào tạo Thành phố Hồ Chí Minh đề nghị đơn vị khẩn trương tổ chức thực hiện các nội dung sau:</p>
+        ${paragraphs}
+        <p>Kênh chuyển giao và đối soát điện tử: ${esc(customData.channel)}.</p>
+        <p>Sở Giáo dục và Đào tạo đề nghị Thủ trưởng đơn vị nghiêm túc triển khai, tuyệt đối giữ bí mật danh tính nguồn tin và báo cáo kết quả xử lý trên hệ thống STEG-SHIELD đúng thời hạn quy định./.</p>
       </div>
+    `;
+    recBox.innerHTML = `
+      <div class="doc-recipients-hd">Nơi nhận:</div>
+      - Như trên;<br>
+      - Giám đốc Sở (để báo cáo);<br>
+      - Thanh tra Sở;<br>
+      - Lưu: VT, CTTT.
     `;
   } else {
     const stats = getActiveStats();
     const schools = stats.schools && stats.schools.length ? stats.schools : [{ name: 'THPT Dương Văn Thì', total: stats.total || 0, resolved: 0, in_progress: stats.total || 0, by_level: stats.by_level || {}, sla_overdue: 0, sla_escalated: 0, overdue_48h: 0 }];
     const scCount = stats.school_count_override || schools.length;
-    barTitle.textContent = 'Báo Cáo Cấp Sở (Chuẩn Thể Thức Công Văn Số 30/2020/NĐ-CP)';
-    numLine.textContent = 'Số: ...../BC-SGDĐT-CTTT';
+    barTitle.textContent = 'Báo Cáo Cấp Sở (Chuẩn Thể Thức Nghị Định 30/2020/NĐ-CP)';
+    numLine.textContent = 'Số: ...../BC-SGDĐT';
+    vvLine.style.display = 'none';
+    stampWrap.style.display = 'none';
     box.innerHTML = `
       <div class="doc-title">
-        <h1>BÁO CÁO GIÁM SÁT AN TOÀN HỌC ĐƯỜNG (${viewMode === 'demo' ? 'MÔ PHỎNG TOÀN TP' : 'GIAI ĐOẠN THÍ ĐIỂM'})<br>HỆ THỐNG CẢNH BÁO SỚM STEG-SHIELD 3.0</h1>
-        <div style="font-style:italic">Kính gửi: Bộ Giáo dục và Đào tạo, Ủy ban nhân dân Thành phố Hồ Chí Minh</div>
+        <h1>BÁO CÁO</h1>
+        <div class="doc-subtitle">Kết quả giám sát an toàn học đường và cảnh báo sớm bạo lực học đường<br>trên hệ thống STEG-SHIELD 3.0 (${viewMode === 'demo' ? 'kịch bản mô phỏng toàn Thành phố' : 'giai đoạn thí điểm'})</div>
+        <div class="doc-rule-title"></div>
+      </div>
+      <div class="doc-kinhgui">
+        <div class="doc-kinhgui-multi">
+          <div>Kính gửi:</div>
+          <div>- Bộ Giáo dục và Đào tạo;<br>- Ủy ban nhân dân Thành phố Hồ Chí Minh.</div>
+        </div>
       </div>
       <div class="doc-body">
-        <p>Thực hiện <b>Khoản 3 Điều 6 Nghị định số 80/2017/NĐ-CP</b>, <b>Điều 31 Nghị định số 56/2017/NĐ-CP</b>, <b>Nghị định số 13/2023/NĐ-CP</b> và <b>Công văn 3147/BGDĐT-HSSV năm 2026</b>, <b>Ủy ban nhân dân Thành phố Hồ Chí Minh — Sở Giáo dục và Đào tạo</b> báo cáo kết quả giám sát Bản đồ nhiệt và tiến độ xử lý (chỉ số metadata, không thu thập nội dung/danh tính học sinh) như sau:</p>
+        <p>Thực hiện Khoản 3 Điều 6 Nghị định số 80/2017/NĐ-CP ngày 17 tháng 7 năm 2017 của Chính phủ; Điều 31 Nghị định số 56/2017/NĐ-CP ngày 09 tháng 5 năm 2017; Nghị định số 13/2023/NĐ-CP ngày 17 tháng 4 năm 2023 và Công văn số 3147/BGDĐT-HSSV của Bộ Giáo dục và Đào tạo, Sở Giáo dục và Đào tạo Thành phố Hồ Chí Minh báo cáo kết quả giám sát Bản đồ nhiệt và tiến độ xử lý tín hiệu an toàn học đường (chỉ số tổng hợp metadata, không thu thập nội dung và danh tính học sinh) như sau:</p>
 
         <h3>I. CHỈ SỐ GIÁM SÁT LIÊN TRƯỜNG</h3>
-        <p>Tổng số tín hiệu ghi nhận tại <b>${scCount} cơ sở giáo dục</b>: <b>${stats.total || 0} tín hiệu</b> (trong đó có <b>${stats.sla_breached || 0} hồ sơ quá hạn SLA / &gt; 48 giờ</b>; đã phát hành <b>${directivesLog.length} văn bản khẩn/phiếu điều phối</b>).</p>
+        <p>Tổng số tín hiệu ghi nhận tại ${scCount} cơ sở giáo dục: ${stats.total || 0} tín hiệu, trong đó có ${stats.sla_breached || 0} hồ sơ quá hạn SLA / quá 48 giờ; Sở đã phát hành ${directivesLog.length} công văn khẩn và phiếu phối hợp liên ngành.</p>
         <table>
           <thead>
             <tr>
-              <th style="width:40px">STT</th>
+              <th style="width:42px">STT</th>
               <th>Cơ sở giáo dục</th>
-              <th>Tổng</th>
-              <th>C1 / C2 / C3 / C4</th>
-              <th>Đã xử lý / Đang xử lý</th>
-              <th>Quá hạn SLA / &gt; 48h</th>
+              <th style="width:62px">Tổng</th>
+              <th style="width:128px">C1 / C2 / C3 / C4</th>
+              <th style="width:126px">Đã xử lý / Đang xử lý</th>
+              <th style="width:105px">Quá hạn &gt; 48h</th>
             </tr>
           </thead>
           <tbody>
             ${schools.map((s, idx) => {
               const b = s.by_level || {};
-              return `<tr><td>${idx+1}</td><td>${esc(s.name)}</td><td>${s.total||0}</td><td>${b['1']||0} / ${b['2']||0} / ${b['3']||0} / ${b['4']||0}</td><td>${s.resolved||0} / ${s.in_progress != null ? s.in_progress : (s.total||0)}</td><td>${(s.sla_overdue||0)+(s.sla_escalated||0)+(s.overdue_48h||0)}</td></tr>`;
+              return `<tr><td style="text-align:center">${idx+1}</td><td>${esc(s.name)}</td><td style="text-align:center">${s.total||0}</td><td style="text-align:center">${b['1']||0} / ${b['2']||0} / ${b['3']||0} / ${b['4']||0}</td><td style="text-align:center">${s.resolved||0} / ${s.in_progress != null ? s.in_progress : (s.total||0)}</td><td style="text-align:center">${(s.sla_overdue||0)+(s.sla_escalated||0)+(s.overdue_48h||0)}</td></tr>`;
             }).join('')}
           </tbody>
         </table>
 
-        <h3>II. KỶ CƯƠNG PHÂN CẤP &amp; CƠ CHẾ CHỐNG BỆNH THÀNH TÍCH</h3>
-        <p>• <b>Đúng thẩm quyền cơ sở (NĐ 80/2017):</b> 100% tin báo học đường đi thẳng về Ban Giám hiệu nhà trường xử lý ban đầu; Sở chỉ phân quyền cấp đầu mối trường học, nội bộ giáo viên do Ban lãnh đạo trường tự chủ phân quyền.</p>
-        <p>• <b>Giám sát Zero-Knowledge (NĐ 13/2023):</b> Sở chỉ nhận Bản đồ nhiệt và đồng hồ SLA; trường chậm xử lý quá 48 giờ tự động kích hoạt Báo động đỏ khóa mã băm và Sở phát hành Văn bản khẩn trực tiếp về Bảng Điều Phối Hiệu trưởng.</p>
-        <p>• <b>Ngoại lệ Điều 18 Luật Tố cáo 2018:</b> Hồ sơ liên quan trực tiếp Ban Giám hiệu thuộc thẩm quyền Giám đốc Sở (mã hóa Hybrid RSA-OAEP-256). Số hồ sơ hiện tiếp nhận: <b>${doetReports.length}</b>.</p>
+        <h3>II. KỶ CƯƠNG PHÂN CẤP VÀ CƠ CHẾ CHỐNG BỆNH THÀNH TÍCH</h3>
+        <p>1. Đúng thẩm quyền cơ sở (Nghị định số 80/2017/NĐ-CP): 100% tin báo học đường được chuyển thẳng về Ban Giám hiệu nhà trường xử lý ban đầu; Sở Giáo dục và Đào tạo chỉ cấp quyền cho đầu mối Ban Giám hiệu trường, công tác phân quyền nội bộ giáo viên và Tổ Tư vấn tâm lý do Ban lãnh đạo nhà trường tự chủ thực hiện.</p>
+        <p>2. Giám sát không tiết lộ danh tính (Nghị định số 13/2023/NĐ-CP): Cấp Sở chỉ theo dõi Bản đồ nhiệt và đồng hồ SLA. Trường chậm xử lý quá 48 giờ tự động bật cảnh báo đỏ khóa mã băm SHA-256 để Sở phát hành Công văn khẩn trực tiếp về Bảng Điều Phối Hiệu trưởng.</p>
+        <p>3. Ngoại lệ Điều 18 Luật Tố cáo năm 2018: Hồ sơ liên quan trực tiếp Ban Giám hiệu thuộc thẩm quyền giải quyết của Giám đốc Sở (mã hóa hai lớp Hybrid RSA-2048-OAEP và AES-256-GCM). Số hồ sơ hiện tiếp nhận: ${doetReports.length}.</p>
+        <p>Trên đây là báo cáo kết quả giám sát an toàn học đường trên hệ thống STEG-SHIELD 3.0, Sở Giáo dục và Đào tạo kính trình Bộ Giáo dục và Đào tạo và Ủy ban nhân dân Thành phố Hồ Chí Minh xem xét, chỉ đạo./.</p>
       </div>
+    `;
+    recBox.innerHTML = `
+      <div class="doc-recipients-hd">Nơi nhận:</div>
+      - Như trên;<br>
+      - Ban Giám đốc Sở;<br>
+      - Phòng PA03 - Công an Thành phố (để phối hợp);<br>
+      - Hiệu trưởng các cơ sở giáo dục trực thuộc;<br>
+      - Lưu: VT, CTTT.
     `;
   }
   document.getElementById('docModal').style.display = 'flex';

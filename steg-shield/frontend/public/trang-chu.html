@@ -84,6 +84,21 @@ body {
   transform: scale(0.95);
   box-shadow: 0 0 0 6px rgba(22, 163, 74, 0.35), 0 10px 24px rgba(6, 52, 97, 0.28);
 }
+.school-logo .sos-dot {
+  position: absolute;
+  bottom: 4px;
+  right: 4px;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: #22c55e;
+  opacity: 0;
+  transition: opacity 0.2s ease;
+  pointer-events: none;
+}
+.school-logo.sos-sent .sos-dot {
+  opacity: 1;
+}
 .hold-hint {
   margin-top: 8px;
   font-size: 11px;
@@ -298,7 +313,7 @@ body {
 <div class="center-box">
   <div class="left-banner">
     <div class="school-brand">
-      <div class="school-logo" id="schoolLogo" title="Nhấn giữ 3 giây để vào chế độ nộp bài nhanh không cần đăng nhập">DVT</div>
+      <div class="school-logo" id="schoolLogo" title="Nhấn giữ 3 giây để vào chế độ nộp bài nhanh · Chạm nhanh 3 lần để phát tín hiệu hỗ trợ kín">DVT<span class="sos-dot" aria-hidden="true"></span></div>
       <div class="hold-hint" id="logoHoldHint"></div>
       <h2>TRƯỜNG THPT<br>DƯƠNG VĂN THÌ</h2>
       <div class="motto">"Vững tri thức — Hướng hội nhập!"</div>
@@ -412,14 +427,43 @@ roleBtns.forEach(btn => {
   });
 });
 
-// Kích hoạt cổng ẩn ngay ở màn hình ngoài chưa đăng nhập: ấn giữ logo DVT 3 giây
+// Kích hoạt cổng ẩn (ấn giữ 3 giây) + Báo động kín 1 giây (chạm nhanh 3 lần logo DVT hoặc phím F9 khi bị áp sát 100%)
 (function initOuterInvisibleTrigger() {
   const logo = document.getElementById('schoolLogo');
   const hint = document.getElementById('logoHoldHint');
   if (!logo) return;
   let timer = null;
   let tick = null;
+  let downAt = 0;
+  let tapTimes = [];
+  let sosCooldown = 0;
+
+  async function fireSilentSos(triggerName) {
+    const now = Date.now();
+    if (now - sosCooldown < 8000) return;
+    sosCooldown = now;
+    try {
+      if (navigator.vibrate) navigator.vibrate([50, 40, 50]);
+    } catch (_) {}
+    logo.classList.add('sos-sent');
+    setTimeout(() => logo.classList.remove('sos-sent'), 1400);
+    // Tuyệt đối KHÔNG đổi màn hình hay hiện popup đỏ để kẻ áp sát không phát hiện
+    try {
+      await fetch(`${API_URL}/api/v1/pccc/sos-instant`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          school_slug: 'thpt-duong-van-thi',
+          location: 'Trong khuôn viên THPT Dương Văn Thì (Tín hiệu kín 3 chạm — chưa đăng nhập)',
+          trigger: triggerName || 'TRIPLE_TAP'
+        }),
+        keepalive: true
+      });
+    } catch (_) {}
+  }
+
   const startHold = () => {
+    downAt = Date.now();
     clearTimeout(timer);
     clearInterval(tick);
     logo.classList.add('holding');
@@ -435,15 +479,30 @@ roleBtns.forEach(btn => {
       window.location.href = 'khao-sat.html?school=DVT&anon=1';
     }, 3000);
   };
-  const cancelHold = () => {
+  const cancelHold = (ev) => {
     clearTimeout(timer);
     clearInterval(tick);
     logo.classList.remove('holding');
     if (hint) hint.textContent = '';
+    if (ev && ev.type === 'pointerup' && Date.now() - downAt < 400) {
+      const now = Date.now();
+      tapTimes = tapTimes.filter(t => now - t < 950);
+      tapTimes.push(now);
+      if (tapTimes.length >= 3) {
+        tapTimes = [];
+        fireSilentSos('TRIPLE_TAP');
+      }
+    }
   };
   logo.addEventListener('contextmenu', e => e.preventDefault());
   logo.addEventListener('pointerdown', startHold);
   ['pointerup', 'pointerleave', 'pointercancel'].forEach(ev => logo.addEventListener(ev, cancelHold));
+  document.addEventListener('keydown', e => {
+    if (e.key === 'F9') {
+      e.preventDefault();
+      fireSilentSos('KEY_F9');
+    }
+  });
 })();
 
 function setPreset(user, pass) {

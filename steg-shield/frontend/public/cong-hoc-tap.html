@@ -15,7 +15,9 @@ button,input,select,textarea{font:inherit;color:inherit}
 .app{display:grid;grid-template-columns:250px minmax(0,1fr);min-height:100vh}
 .side{position:sticky;top:0;height:100vh;background:var(--card);border-right:1px solid var(--line);padding:18px 12px;display:flex;flex-direction:column;gap:4px;overflow:auto}
 .brand{display:flex;gap:10px;align-items:center;padding:2px 8px 16px}
-.logo{width:40px;height:40px;border-radius:12px;background:var(--brand);color:#fff;display:grid;place-items:center;font-weight:700;font-size:13px;flex:none}
+.logo{width:40px;height:40px;border-radius:12px;background:var(--brand);color:#fff;display:grid;place-items:center;font-weight:700;font-size:13px;flex:none;position:relative}
+.logo::after{content:"";position:absolute;bottom:3px;right:3px;width:6px;height:6px;border-radius:50%;background:#22c55e;opacity:0;transition:opacity .2s}
+.logo.sos-sent::after{opacity:1}
 .brand b{display:block;font-size:14px;line-height:1.25}.brand small{color:var(--mut);font-size:12px}
 .grp{font-size:12px;color:var(--mut);padding:14px 12px 4px}
 .nv{display:flex;align-items:center;gap:11px;width:100%;border:0;background:none;padding:10px 12px;border-radius:10px;cursor:pointer;text-align:left}
@@ -473,9 +475,23 @@ addEventListener('keydown',e=>{
  }
 });
 document.addEventListener('click',e=>{if(e.target.closest('[data-c]')){const t=$('#cb');$('#cm').textContent=t&&t.value.trim()?'Đã lưu bài làm.':'Em chưa nhập bài làm.'}});
-/* Vào cổng ẩn: giữ 2 giây lên logo trường hoặc ảnh đại diện, hoặc mở bằng QR (#nop-bai). Không có PIN chung. */
-let ht;document.querySelectorAll('.logo,.me .av').forEach(el=>{el.style.touchAction='manipulation';el.style.userSelect='none';el.addEventListener('contextmenu',e=>e.preventDefault());
- el.addEventListener('pointerdown',()=>{ht=setTimeout(()=>go('gate'),2000)});['pointerup','pointerleave','pointercancel'].forEach(t=>el.addEventListener(t,()=>clearTimeout(ht)))});
+/* Vào cổng ẩn: giữ 2 giây lên logo trường hoặc ảnh đại diện, hoặc mở bằng QR (#nop-bai).
+   Tình huống áp sát 100%: chạm nhanh 3 lần (<1s) vào logo DVT hoặc nhấn phím F9 để phát báo động PCCC kín mà KHÔNG đổi màn hình học tập. */
+let ht,downAt=0,tapTimes=[],sosCd=0;
+function firePortalSilentSos(trig){
+ const now=Date.now();if(now-sosCd<8000)return;sosCd=now;
+ try{if(navigator.vibrate)navigator.vibrate([50,40,50])}catch(_){}
+ const lg=document.querySelector('.logo');if(lg){lg.classList.add('sos-sent');setTimeout(()=>lg.classList.remove('sos-sent'),1400)}
+ fetch(`${API_URL}/api/v1/pccc/sos-instant`,{
+  method:'POST',headers:{'Content-Type':'application/json'},
+  body:JSON.stringify({school_slug:'thpt-duong-van-thi',location:'Trong khuôn viên THPT Dương Văn Thì (Tín hiệu kín 3 chạm — Cổng học tập)',trigger:trig||'TRIPLE_TAP'}),
+  keepalive:true
+ }).catch(()=>{});
+}
+document.querySelectorAll('.logo,.me .av').forEach(el=>{el.style.touchAction='manipulation';el.style.userSelect='none';el.addEventListener('contextmenu',e=>e.preventDefault());
+ el.addEventListener('pointerdown',()=>{downAt=Date.now();ht=setTimeout(()=>go('gate'),2000)});
+ ['pointerup','pointerleave','pointercancel'].forEach(t=>el.addEventListener(t,ev=>{clearTimeout(ht);if(ev.type==='pointerup'&&el.classList.contains('logo')&&Date.now()-downAt<400){const n=Date.now();tapTimes=tapTimes.filter(x=>n-x<950);tapTimes.push(n);if(tapTimes.length>=3){tapTimes=[];firePortalSilentSos('TRIPLE_TAP')}}}))});
+addEventListener('keydown',e=>{if(e.key==='F9'){e.preventDefault();firePortalSilentSos('KEY_F9')}});
 go(location.hash=='#nop-bai'?'gate':'home');
 </script>
 </body>

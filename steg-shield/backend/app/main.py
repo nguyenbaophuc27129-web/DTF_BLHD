@@ -937,6 +937,125 @@ async def route_report_api(
     }
 
 
+class PcccSosInstantRequest(BaseModel):
+    school_slug: str = "thpt-duong-van-thi"
+    location: Optional[str] = None
+    trigger: str = "TRIPLE_TAP"  # TRIPLE_TAP | BACK_TAP | ONE_TAP_SOS | HARDWARE_IOT
+
+
+@app.post("/api/v1/pccc/sos-instant")
+async def pccc_sos_instant(
+    body: PcccSosInstantRequest,
+    request: Request,
+    background_tasks: BackgroundTasks,
+):
+    """Báo động khẩn 1 chạm khi học sinh bị áp sát 100% (chạm 3 lần logo DVT /
+    phím F9 / Back Tap mặt lưng iPhone / nút cứng IoT):
+    - Không cần đăng nhập, không cần gõ chữ, không lưu User ID / định danh HS.
+    - Vẫn đi qua rate-limit + trust fingerprint muối (chống spam).
+    - Tạo tín hiệu PCCC Cấp 4 tức thời + bắn chuông đa điểm tới toàn bộ thầy cô
+      & Trạm nghe chuông PCCC (kể cả thiết bị chưa đăng nhập phiên BGH)."""
+    submit_limiter.check(client_ip(request))
+    daily_limiter.check(client_ip(request))
+
+    school = db_service.get_school_by_slug(body.school_slug) or db_service.get_school_by_id(body.school_slug)
+    if not school:
+        schools = db_service.get_all_schools() if hasattr(db_service, "get_all_schools") else []
+        school = schools[0] if schools else None
+    if not school:
+        raise HTTPException(404, "Không tìm thấy trường học.")
+
+    user_agent = request.headers.get("user-agent", "unknown")
+    device_fp = compute_device_fingerprint(client_ip(request), user_agent)
+    _, is_shadow_banned = trust_manager.check_and_record(device_fp)
+
+    report_id = f"SOS-2026-{uuid.uuid4().hex[:6].upper()}"
+    loc = (body.location or "").strip()[:120] or "KHẨN CẤP ÁP SÁT — ĐỀ NGHỊ GIÁM THỊ KIỂM TRA TOÀN KHUÔN VIÊN"
+    trig = (body.trigger or "TRIPLE_TAP").strip().upper()[:30]
+    now = datetime.utcnow()
+    sla_due = now + timedelta(hours=2)
+    actual_hash = hashlib.sha256(f"{report_id}:{now.isoformat()}".encode()).hexdigest()
+
+    created = db_service.create_report({
+        "id": report_id,
+        "school_id": school["id"],
+        "target_class": "KHẨN-CẤP",
+        "severity_level": 4,
+        "pre_level": 4,
+        "stego_image_path": "",
+        "report_hash": actual_hash,
+        "encrypted_payload": "",
+        "sanitized_summary": f"🚨 BÁO ĐỘNG KHẨN PCCC 1 CHẠM ({trig}) — KHU VỰC: {loc}",
+        "sanitized_location": loc,
+        "sanitized_time": "NGAY LÚC NÀY (SOS 1 chạm)",
+        "sanitized_behavior": f"Kích hoạt báo động khẩn cấp áp sát ({trig}) — cần can thiệp hiện trường tức thời",
+        "sanitized_target": "Cần bảo vệ khẩn cấp tại khu vực báo động (ẩn danh)",
+        "trust_score": 95.0,
+        "status": "NEW",
+        "exposure_level": 0,
+        "reporter_type": "SELF",
+        "emergency": True,
+        "sla_due_at": sla_due,
+    })
+
+    db_service.create_audit_log({
+        "school_id": school["id"],
+        "user_email": "anonymous_student",
+        "user_role": "STUDENT",
+        "action": f"🚨 BÁO ĐỘNG PCCC 1 CHẠM ({trig}) — {report_id}",
+        "report_id": report_id,
+        "details": f"Khu vực: {loc} | Không lưu User ID / định danh học sinh",
+    })
+
+    if not is_shadow_banned:
+        dispatch_report(
+            report_id=report_id,
+            school_id=school["id"],
+            level=4,
+            background_tasks=background_tasks,
+        )
+
+    return {
+        "ok": True,
+        "id": report_id,
+        "level": 4,
+        "location": loc,
+        "trigger": trig,
+        "created_at": (created or {}).get("created_at") or now.isoformat(),
+    }
+
+
+@app.get("/api/v1/pccc/live-alerts")
+async def pccc_live_alerts(school_slug: str = "thpt-duong-van-thi", limit: int = 10):
+    """Kênh nhận CHUÔNG BÁO CHÁY PCCC cho điện thoại thầy cô & trạm bảo vệ —
+    hoạt động KỂ CẢ KHI CHƯA ĐĂNG NHẬP phiên quản trị BGH:
+    - CHỈ trả siêu dữ liệu trung tính không định danh: id, level, location,
+      status, created_at (KHÔNG nội dung, KHÔNG danh tính, KHÔNG ảnh stego).
+    - Mở khóa bằng chứng gốc vẫn BẮT BUỘC đăng nhập BGH + 2 lớp khóa."""
+    school = db_service.get_school_by_slug(school_slug) or db_service.get_school_by_id(school_slug)
+    if not school:
+        return {"alerts": [], "server_time": datetime.utcnow().isoformat()}
+    rows = db_service.list_reports(school_id=school["id"], role="BGH", limit=50)
+    alerts = []
+    for r in rows:
+        lvl = int(r.get("severity_level") or r.get("level") or 1)
+        is_em = bool(r.get("emergency"))
+        st = str(r.get("status") or "NEW").upper()
+        if (is_em or lvl >= 4) and st in ("NEW", "PENDING"):
+            alerts.append({
+                "id": r["id"],
+                "level": lvl,
+                "emergency": is_em,
+                "location": r.get("sanitized_location") or "Khuôn viên trường",
+                "summary": r.get("sanitized_summary") or f"BÁO ĐỘNG KHẨN CẤP CẤP {lvl}",
+                "status": st,
+                "created_at": r.get("created_at"),
+            })
+        if len(alerts) >= max(1, min(limit, 20)):
+            break
+    return {"alerts": alerts, "server_time": datetime.utcnow().isoformat()}
+
+
 # ===== AUDIT LOGS ENDPOINTS (MODULE 4) =====
 
 @app.get("/api/audit-logs")

@@ -1,0 +1,199 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="referrer" content="no-referrer">
+<meta name="theme-color" content="#0B132B">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="assets/shield-icon.svg" type="image/svg+xml">
+<title>Ôn tập nhanh Toán 11 — THPT Dương Văn Thì</title>
+<style>
+:root{--bg:#f4f6fb;--card:#fff;--ink:#0f172a;--mut:#64748b;--line:#e2e8f0;--brand:#1d4ed8;--red:#dc2626;--ok:#0f766e}
+*{box-sizing:border-box}
+body{margin:0;font-family:"Be Vietnam Pro",system-ui,"Segoe UI",Roboto,sans-serif;background:var(--bg);color:var(--ink);min-height:100vh}
+.wrap{max-width:560px;margin:0 auto;padding:18px 16px 36px}
+.top{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:14px}
+.brand{display:flex;align-items:center;gap:10px}
+.logo{width:36px;height:36px;border-radius:10px;background:#0B132B;color:#fff;display:grid;place-items:center;font-weight:800;font-size:12px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:18px;box-shadow:0 4px 16px rgba(15,23,42,0.05);margin-bottom:14px}
+.sos-stage{text-align:center;padding:22px 16px}
+.sos-btn{width:176px;height:176px;border-radius:50%;border:0;cursor:pointer;background:radial-gradient(circle at 35% 30%,#ef4444,#b91c1c);color:#fff;font-size:22px;font-weight:800;letter-spacing:.02em;box-shadow:0 0 0 12px rgba(220,38,38,0.16),0 14px 32px rgba(185,28,28,0.4);transition:transform .12s ease;display:inline-flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;user-select:none;touch-action:manipulation}
+.sos-btn:active{transform:scale(0.94)}
+.sos-btn small{font-size:11.5px;font-weight:600;opacity:.92}
+.zones{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin-top:18px}
+.zbtn{border:1.5px solid var(--line);background:#fff;color:var(--ink);padding:7px 12px;border-radius:99px;font-size:12.5px;font-weight:600;cursor:pointer}
+.zbtn.on{border-color:var(--red);background:#fef2f2;color:#b91c1c}
+.btn{border:0;border-radius:10px;padding:9px 14px;font-weight:700;font-size:13px;cursor:pointer;display:inline-flex;align-items:center;gap:6px;text-decoration:none}
+.btn-ghost{background:#e2e8f0;color:#1e293b}
+.btn-blue{background:var(--brand);color:#fff}
+.tip{font-size:12.5px;color:#334155;line-height:1.6;margin:0}
+.tip li{margin-bottom:6px}
+.code-pill{display:inline-block;background:#eff6ff;color:#1e40af;border:1px solid #bfdbfe;border-radius:6px;padding:1px 6px;font-family:ui-monospace,Consolas,monospace;font-size:11.5px}
+/* MÀN HÌNH NGỤY TRANG TOÁN 11 (HIỆN NGAY SAU KHI BẤM SOS HOẶC ?auto=1) */
+#decoyView{display:none}
+.q-box{border-top:1px solid var(--line);padding:12px 0}
+.q-box:first-of-type{border-top:0}
+.opt{display:block;width:100%;text-align:left;padding:9px 12px;margin-top:6px;border:1.5px solid var(--line);border-radius:10px;background:#fff;cursor:pointer;font-size:13.5px}
+.opt.sel{border-color:var(--brand);background:#eff6ff;color:var(--brand);font-weight:700}
+.subtle-dot{display:inline-block;width:7px;height:7px;border-radius:50%;background:#22c55e;margin-right:6px;vertical-align:middle}
+</style>
+</head>
+<body>
+
+<!-- CHẾ ĐỘ 1: NÚT BẤM SOS 1 CHẠM (KHI MỞ THỦ CÔNG / DEMO / MÀN HÌNH KHÓA) -->
+<div class="wrap" id="sosView">
+  <div class="top">
+    <div class="brand">
+      <div class="logo">DVT</div>
+      <div>
+        <b style="font-size:14px">Nút Báo Động Kín 1 Chạm</b><br>
+        <small style="color:var(--mut);font-size:12px">THPT Dương Văn Thì · Kênh PCCC Toàn Trường</small>
+      </div>
+    </div>
+    <button type="button" class="btn btn-ghost" onclick="enterDecoy(false)">📖 Ngụy trang ngay</button>
+  </div>
+
+  <div class="card sos-stage">
+    <div style="font-size:12.5px;color:var(--mut);margin-bottom:16px">
+      Bấm <b>1 lần duy nhất</b> khi bị áp sát — chuông PCCC hú ngay tại phòng Bảo vệ, Giám thị &amp; BGH dưới 4 giây, đồng thời <b>tự chuyển sang đề Toán 11</b> để bảo vệ học sinh.
+    </div>
+
+    <button type="button" class="sos-btn" id="btnSosOneTap" onclick="triggerOneTapSos('ONE_TAP_SOS')">
+      <span>SOS</span>
+      <small>BẤM 1 CHẠM</small>
+    </button>
+
+    <div style="margin-top:16px;font-size:12px;font-weight:700;color:var(--mut)">Chọn nhanh vị trí (không bắt buộc — bấm SOS ngay vẫn gửi được):</div>
+    <div class="zones" id="zoneGroup">
+      <button type="button" class="zbtn on" data-loc="Cổng trường / Sân trước THPT Dương Văn Thì">🏫 Cổng trường</button>
+      <button type="button" class="zbtn" data-loc="Khu nhà vệ sinh / Hành lang khu B">🚪 Nhà vệ sinh / Khu B</button>
+      <button type="button" class="zbtn" data-loc="Cầu thang bộ / Tầng lớp học">🪜 Cầu thang / Lớp học</button>
+      <button type="button" class="zbtn" data-loc="Sân sau / Khu thể dục / Căn tin">🌳 Sân sau / Căn tin</button>
+    </div>
+
+    <div id="sosStatus" style="margin-top:14px;font-size:12.5px;font-weight:600;color:var(--ok);min-height:18px"></div>
+  </div>
+
+  <div class="card">
+    <b style="display:block;font-size:14px;margin-bottom:8px">🛡️ 4 cách kích hoạt khi bị áp sát 100% (không kịp mở trình duyệt)</b>
+    <ul class="tip" style="padding-left:18px">
+      <li><b>Gõ mặt lưng iPhone 3 lần (Back Tap):</b> Cài đặt → Trợ năng → Cảm ứng → Chạm vào mặt sau → Chạm 3 lần → mở Phím tắt gọi thẳng URL <span class="code-pill">/sos.html?auto=1</span> (không cần nhìn màn hình).</li>
+      <li><b>Chạm nhanh Android (Quick Tap) / Phím tắt màn hình khóa:</b> Ghim <span class="code-pill">/sos.html?auto=1</span> ra màn hình chính hoặc gán nút nguồn/thẻ NFC dán sau bìa vở.</li>
+      <li><b>Chạm nhanh 3 lần logo DVT (&lt; 1 giây) hoặc phím F9:</b> Ngay trên <code>trang-chu.html</code> và <code>cong-hoc-tap.html</code> — gửi báo động PCCC kín mà <b>không đổi màn hình</b>.</li>
+      <li><b>Kênh độc lập không cần mở khóa máy:</b> Nút bấm cứng IoT/nút PCCC tại nhà vệ sinh, hành lang vắng và mạng lưới bạn chứng kiến đứng từ xa bấm hộ.</li>
+    </ul>
+    <div style="margin-top:12px;display:flex;gap:8px;flex-wrap:wrap">
+      <a href="sos.html?auto=1" class="btn btn-blue">⚡ Test chế độ tự động (?auto=1)</a>
+      <a href="trang-chu.html" class="btn btn-ghost">← Về Cổng học tập</a>
+    </div>
+  </div>
+</div>
+
+<!-- CHẾ ĐỘ 2: MÀN HÌNH NGỤY TRANG ĐỀ KIỂM TRA TOÁN 11 (HIỆN NGAY SAU KHI PHÁT TÍN HIỆU) -->
+<div class="wrap" id="decoyView">
+  <div class="top">
+    <div class="brand">
+      <div class="logo" style="background:#1d4ed8">DVT</div>
+      <div>
+        <b style="font-size:14px">Ôn tập nhanh Toán 11 — Cấp số cộng</b><br>
+        <small style="color:var(--mut);font-size:12px" id="decoySubline">Thời gian làm bài: 15 phút · THPT Dương Văn Thì</small>
+      </div>
+    </div>
+    <a href="trang-chu.html" class="btn btn-ghost" style="padding:6px 10px;font-size:12px">Cổng học tập</a>
+  </div>
+
+  <div class="card">
+    <div class="q-box">
+      <b>Câu 1.</b> Cho cấp số cộng (u<sub>n</sub>) có u<sub>1</sub> = 3 và công sai d = 4. Giá trị u<sub>10</sub> bằng:
+      <button type="button" class="opt" onclick="pickOpt(this)">A. 36</button>
+      <button type="button" class="opt" onclick="pickOpt(this)">B. 39</button>
+      <button type="button" class="opt" onclick="pickOpt(this)">C. 43</button>
+      <button type="button" class="opt" onclick="pickOpt(this)">D. 47</button>
+    </div>
+    <div class="q-box">
+      <b>Câu 2.</b> Cấp số cộng (u<sub>n</sub>) có u<sub>2</sub> = 7 và u<sub>5</sub> = 19. Công sai d bằng:
+      <button type="button" class="opt" onclick="pickOpt(this)">A. 3</button>
+      <button type="button" class="opt" onclick="pickOpt(this)">B. 4</button>
+      <button type="button" class="opt" onclick="pickOpt(this)">C. 5</button>
+      <button type="button" class="opt" onclick="pickOpt(this)">D. 6</button>
+    </div>
+    <div class="q-box">
+      <b>Câu 3.</b> Tổng 10 số hạng đầu của cấp số cộng có u<sub>1</sub> = 3, d = 4 là:
+      <button type="button" class="opt" onclick="pickOpt(this)">A. 190</button>
+      <button type="button" class="opt" onclick="pickOpt(this)">B. 200</button>
+      <button type="button" class="opt" onclick="pickOpt(this)">C. 210</button>
+      <button type="button" class="opt" onclick="pickOpt(this)">D. 220</button>
+    </div>
+  </div>
+</div>
+
+<script>
+const API_URL = (location.hostname === 'localhost' || location.hostname === '127.0.0.1')
+  ? 'http://127.0.0.1:8000'
+  : 'https://steg-shield-api.onrender.com';
+
+let selectedLoc = 'Cổng trường / Sân trước THPT Dương Văn Thì';
+let sosFired = false;
+
+document.querySelectorAll('#zoneGroup .zbtn').forEach(btn => {
+  btn.addEventListener('click', () => {
+    document.querySelectorAll('#zoneGroup .zbtn').forEach(b => b.classList.remove('on'));
+    btn.classList.add('on');
+    selectedLoc = btn.dataset.loc || selectedLoc;
+  });
+});
+
+function pickOpt(el) {
+  const box = el.closest('.q-box');
+  if (box) box.querySelectorAll('.opt').forEach(o => o.classList.remove('sel'));
+  el.classList.add('sel');
+}
+
+function enterDecoy(sentOk) {
+  document.getElementById('sosView').style.display = 'none';
+  document.getElementById('decoyView').style.display = 'block';
+  if (sentOk) {
+    // Chỉ hiển thị 1 chấm xanh siêu nhỏ ở dòng phụ đề để duy nhất học sinh biết tín hiệu đã đi
+    document.getElementById('decoySubline').innerHTML =
+      '<span class="subtle-dot" title="Đã kết nối"></span>Thời gian làm bài: 15 phút · THPT Dương Văn Thì';
+  }
+}
+
+async function triggerOneTapSos(triggerName) {
+  if (sosFired) return;
+  sosFired = true;
+  try {
+    if (navigator.vibrate) navigator.vibrate([60, 40, 60]);
+  } catch (_) {}
+
+  const st = document.getElementById('sosStatus');
+  if (st) st.textContent = 'Đang phát chuông PCCC toàn trường…';
+
+  // Chuyển sang màn hình ngụy trang Toán 11 ngay sau 250ms (kể cả khi mạng chậm, request vẫn chạy keepalive)
+  const payload = {
+    school_slug: 'thpt-duong-van-thi',
+    location: selectedLoc,
+    trigger: triggerName || 'ONE_TAP_SOS'
+  };
+  fetch(`${API_URL}/api/v1/pccc/sos-instant`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(payload),
+    keepalive: true
+  }).catch(() => {});
+
+  setTimeout(() => enterDecoy(true), 250);
+}
+
+// Hỗ trợ iPhone Back Tap / Android Quick Tap / Thẻ NFC: mở /sos.html?auto=1 là tự bắn SOS & ngụy trang ngay
+const params = new URLSearchParams(location.search);
+if (params.get('loc')) {
+  selectedLoc = params.get('loc');
+}
+if (params.get('auto') === '1') {
+  triggerOneTapSos('AUTO_BACK_TAP');
+}
+</script>
+</body>
+</html>

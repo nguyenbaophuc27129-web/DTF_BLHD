@@ -131,3 +131,22 @@ def test_sos_3s_location_and_bgh_three_tier_routing(client, fake_db):
         rr = client.post(f"/api/reports/{rid}/route", headers=h, json={"target": target})
         assert rr.status_code == 200, rr.text
         assert rr.json()["target"] == target
+
+
+def test_pccc_sos_instant_and_prelogin_live_alerts(client, fake_db):
+    r = client.post(
+        "/api/v1/pccc/sos-instant",
+        json={"school_slug": SCHOOL_SLUG, "location": "Cầu thang lầu 3", "trigger": "TRIPLE_TAP"},
+    )
+    assert r.status_code == 200, r.text
+    rid = r.json()["id"]
+    assert rid.startswith("SOS-2026-")
+
+    # Không cần token đăng nhập vẫn nhận được tín hiệu chuông PCCC (chỉ tọa độ, không nội dung)
+    live = client.get(f"/api/v1/pccc/live-alerts?school_slug={SCHOOL_SLUG}")
+    assert live.status_code == 200, live.text
+    alerts = live.json()["alerts"]
+    mine = next((a for a in alerts if a["id"] == rid), None)
+    assert mine is not None
+    assert mine["location"] == "Cầu thang lầu 3"
+    assert "encrypted_payload" not in mine and "stego_image_path" not in mine
