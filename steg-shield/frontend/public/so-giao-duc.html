@@ -4,112 +4,245 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Trung Tâm Giám Sát Sở GD&ĐT TP.HCM — STEG-SHIELD 3.0</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet">
 <style>
-:root{--bg:#f1f5f9;--card:#fff;--ink:#0f172a;--mut:#64748b;--line:#e2e8f0;--brand:#0369a1;--brand2:#0284c7;--navy:#0f172a;--soft:#f0f9ff;--ok:#15803d;--ok-bg:#dcfce7;--bad:#dc2626;--bad-bg:#fee2e2;--warn:#b45309;--warn-bg:#fef3c7;--r:14px}
+:root{
+  --navy:#0B132B;
+  --navy-2:#152244;
+  --bg:#EEF2F6;
+  --card:#FFFFFF;
+  --ink:#0F172A;
+  --mut:#64748B;
+  --line:#E2E8F0;
+  --teal:#0D9488;
+  --teal-soft:#F0FDFA;
+  --cobalt:#1D4ED8;
+  --cobalt-soft:#EFF6FF;
+  --coral:#E11D48;
+  --coral-soft:#FFF1F2;
+  --amber:#D97706;
+  --amber-soft:#FFFBEB;
+  --ok:#059669;
+  --ok-soft:#ECFDF5;
+  --r:14px;
+}
 *{box-sizing:border-box}html,body{margin:0;padding:0}
-body{font:14.5px/1.55 "Be Vietnam Pro",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:var(--bg);color:var(--ink)}
+body{
+  font:14px/1.55 "Inter",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+  background:var(--bg);
+  color:var(--ink);
+  -webkit-font-smoothing:antialiased;
+}
+h1,h2,h3,.kpi-num,.system-title{font-family:"Plus Jakarta Sans","Inter",system-ui,sans-serif}
+.tnum{font-variant-numeric:tabular-nums}
 button,input,select,textarea{font:inherit;color:inherit}
-:focus-visible{outline:3px solid var(--brand2);outline-offset:2px}
+:focus-visible{outline:2.5px solid var(--cobalt);outline-offset:2px}
 
-/* HEADER CHÍNH PHỦ / SỞ */
-.header{background:linear-gradient(135deg,#0c4a6e 0%,#0f172a 100%);color:#fff;padding:16px 28px;border-bottom:3px solid #f59e0b;box-shadow:0 4px 20px rgba(0,0,0,0.16);position:sticky;top:0;z-index:20}
-.top-bar{max-width:1360px;margin:0 auto;display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:14px}
-.agency{display:flex;align-items:center;gap:14px}
-.emblem{width:46px;height:46px;border-radius:50%;background:#b91c1c;border:2px solid #fef08a;color:#fef08a;display:grid;place-items:center;font-weight:900;font-size:21px;flex:none;box-shadow:0 0 12px rgba(234,179,8,0.4)}
-.agency-title{font-size:11.5px;letter-spacing:0.05em;text-transform:uppercase;color:#fde68a;font-weight:700}
-.system-title{font-size:17.5px;font-weight:800;letter-spacing:-0.01em;color:#f8fafc;margin-top:2px}
-.user-panel{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
-.badge-so{background:rgba(255,255,255,0.12);border:1px solid rgba(255,255,255,0.22);border-radius:99px;padding:6px 12px;font-size:12px;color:#e2e8f0;font-weight:600}
-.pilot-chip{background:#fef3c7;color:#92400e;border:1px solid #f59e0b;border-radius:99px;padding:4px 11px;font-size:11px;font-weight:800}
+/* 1. HEADER GOVTECH GỌN GÀNG (#0B132B) */
+.header{
+  background:linear-gradient(135deg,#0B132B 0%,#162447 100%);
+  color:#fff;
+  padding:14px 28px;
+  border-bottom:2px solid rgba(13,148,136,0.55);
+  box-shadow:0 4px 18px rgba(11,19,43,0.18);
+  position:sticky;top:0;z-index:25;
+}
+.top-bar{max-width:1340px;margin:0 auto;display:flex;justify-content:space-between;align-items:center;gap:16px;flex-wrap:wrap}
+.agency{display:flex;align-items:center;gap:13px}
+.emblem{
+  width:42px;height:42px;border-radius:12px;
+  background:linear-gradient(145deg,#b91c1c,#991b1b);
+  border:1.5px solid rgba(254,240,138,0.85);
+  color:#fef08a;display:grid;place-items:center;font-weight:900;font-size:19px;flex:none;
+}
+.agency-title{font-size:11px;letter-spacing:0.06em;text-transform:uppercase;color:#94A3B8;font-weight:700}
+.system-title{font-size:16.5px;font-weight:800;letter-spacing:-0.015em;color:#F8FAFC;margin-top:1px}
+.header-right{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.status-meta{font-size:12px;color:#CBD5E1;font-weight:500;display:flex;align-items:center;gap:7px}
+.status-dot{width:7px;height:7px;border-radius:50%;background:#14B8A6;box-shadow:0 0 0 3px rgba(20,184,166,0.22)}
+.btn-hd-white{
+  background:#FFFFFF;color:var(--navy);border:0;border-radius:9px;
+  padding:8px 14px;font-size:12.5px;font-weight:700;cursor:pointer;
+  display:inline-flex;align-items:center;gap:6px;transition:all .15s;
+}
+.btn-hd-white:hover{background:#F1F5F9;transform:translateY(-1px)}
+.btn-hd-outline{
+  background:transparent;color:#E2E8F0;border:1px solid rgba(226,232,240,0.32);border-radius:9px;
+  padding:8px 13px;font-size:12.5px;font-weight:600;cursor:pointer;transition:all .15s;
+}
+.btn-hd-outline:hover{background:rgba(255,255,255,0.08);border-color:rgba(255,255,255,0.55);color:#fff}
 
-.wrap{max-width:1360px;margin:20px auto 40px;padding:0 24px}
+.wrap{max-width:1340px;margin:18px auto 44px;padding:0 24px}
 
-/* SƠ ĐỒ LIÊN KẾT 3 BƯỚC TRỰC QUAN */
-.pipeline{display:grid;grid-template-columns:1fr auto 1fr auto 1fr;align-items:stretch;gap:10px;margin-bottom:20px;background:#fff;border:1px solid var(--line);border-radius:16px;padding:14px 18px;box-shadow:0 2px 10px rgba(15,23,42,0.04)}
-.pipe-node{background:#f8fafc;border:1.5px solid var(--line);border-radius:12px;padding:12px 14px;cursor:pointer;transition:all .16s ease;text-align:left;display:flex;flex-direction:column;gap:4px}
-.pipe-node:hover{border-color:var(--brand2);background:var(--soft);transform:translateY(-1px)}
-.pipe-node.active{border-color:var(--brand);background:var(--soft);box-shadow:0 0 0 3px rgba(3,105,161,0.12)}
-.pipe-step{font-size:11px;font-weight:800;text-transform:uppercase;letter-spacing:.04em;color:var(--brand)}
-.pipe-node b{font-size:13.5px;color:var(--ink)}
-.pipe-node small{font-size:12px;color:var(--mut);line-height:1.4}
-.pipe-arrow{display:grid;place-items:center;font-size:20px;font-weight:900;color:#94a3b8;padding:0 2px}
+/* 2. HORIZONTAL COMPACT STEPPER (1 -> 2 -> 3) + DEMO MODE SWITCH */
+.stepper-bar{
+  background:var(--card);border:1px solid var(--line);border-radius:var(--r);
+  padding:11px 16px;margin-bottom:18px;
+  box-shadow:0 2px 8px rgba(15,23,42,0.04);
+  display:flex;align-items:center;justify-content:space-between;gap:14px;flex-wrap:wrap;
+}
+.stepper{display:flex;align-items:center;gap:8px;flex:1;min-width:0;flex-wrap:wrap}
+.step-item{
+  display:flex;align-items:center;gap:10px;
+  background:transparent;border:1px solid transparent;border-radius:10px;
+  padding:6px 10px;cursor:pointer;text-align:left;transition:all .15s;position:relative;
+}
+.step-item:hover{background:#F8FAFC;border-color:var(--line)}
+.step-item.on{background:var(--teal-soft);border-color:rgba(13,148,136,0.35)}
+.step-num{
+  width:24px;height:24px;border-radius:50%;flex:none;
+  display:grid;place-items:center;font-size:12px;font-weight:800;
+  background:#E2E8F0;color:#334155;
+}
+.step-item.on .step-num{background:var(--teal);color:#fff}
+.step-txt b{display:block;font-size:13px;color:var(--ink);line-height:1.25}
+.step-txt small{display:block;font-size:11.5px;color:var(--mut);line-height:1.3}
+.step-sep{color:#CBD5E1;font-weight:800;font-size:14px;user-select:none}
+.info-tip{
+  display:inline-grid;place-items:center;width:16px;height:16px;border-radius:50%;
+  background:#E2E8F0;color:#475569;font-size:10px;font-weight:800;margin-left:4px;
+  vertical-align:middle;cursor:help;
+}
+.mode-switch{
+  display:inline-flex;background:#F1F5F9;border:1px solid var(--line);
+  border-radius:10px;padding:3px;gap:3px;flex:none;
+}
+.mode-btn{
+  border:0;background:transparent;color:#475569;
+  padding:6px 11px;border-radius:7px;font-size:12px;font-weight:700;cursor:pointer;transition:all .15s;
+}
+.mode-btn.on{background:#fff;color:var(--navy);box-shadow:0 1px 4px rgba(15,23,42,0.1)}
+.mode-btn.demo-on{background:#FFFBEB;color:#B45309;box-shadow:0 1px 4px rgba(217,119,6,0.18)}
+.demo-banner{
+  display:none;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;
+  background:#FFFBEB;border:1px solid #FCD34D;color:#92400E;
+  border-radius:11px;padding:9px 14px;margin-bottom:14px;font-size:12.5px;
+}
 
-/* KPI LIÊN KẾT (BẤM LÀ NHẢY ĐÚNG PHÂN HỆ) */
+/* 3. VISUAL HIERARCHY — 4 THẺ KPI CÓ WATERMARK ICON + PILL CTA */
 .kpi-row{display:grid;grid-template-columns:repeat(4,1fr);gap:16px;margin-bottom:20px}
-.kpi-card{background:var(--card);border:1.5px solid var(--line);border-radius:var(--r);padding:16px 18px;box-shadow:0 2px 8px rgba(0,0,0,0.03);position:relative;overflow:hidden;cursor:pointer;text-align:left;transition:all .15s ease;width:100%}
-.kpi-card:hover{border-color:var(--brand2);transform:translateY(-2px);box-shadow:0 8px 20px rgba(15,23,42,0.08)}
-.kpi-card::before{content:'';position:absolute;top:0;left:0;right:0;height:4px;background:var(--brand)}
-.kpi-card.ok::before{background:var(--ok)}.kpi-card.warn::before{background:#f59e0b}.kpi-card.bad::before{background:var(--bad)}
-.kpi-hd{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.kpi-card{
+  background:var(--card);border:1px solid var(--line);border-left:4px solid var(--teal);
+  border-radius:var(--r);padding:16px 18px;
+  box-shadow:0 2px 8px rgba(15,23,42,0.04);
+  position:relative;overflow:hidden;text-align:left;cursor:pointer;
+  transition:transform .16s ease,box-shadow .16s ease,border-color .16s ease;
+  display:flex;flex-direction:column;justify-content:space-between;min-height:132px;
+}
+.kpi-card:hover{transform:translateY(-2px);box-shadow:0 10px 24px rgba(15,23,42,0.08)}
+.kpi-card.c-teal{border-left-color:var(--teal)}
+.kpi-card.c-coral{border-left-color:var(--coral)}
+.kpi-card.c-coral.has-alert{background:var(--coral-soft);border-color:#FECDD3;border-left:4px solid var(--coral)}
+.kpi-card.c-cobalt{border-left-color:var(--cobalt)}
+.kpi-card.c-navy{border-left-color:#334155}
+.kpi-wm{
+  position:absolute;right:12px;top:12px;font-size:42px;line-height:1;
+  opacity:0.09;pointer-events:none;user-select:none;
+}
 .kpi-title{font-size:11.5px;font-weight:700;color:var(--mut);text-transform:uppercase;letter-spacing:0.04em}
-.kpi-link{font-size:11px;font-weight:700;color:var(--brand)}
-.kpi-num{font-size:30px;font-weight:900;color:var(--ink);margin:6px 0 4px;letter-spacing:-0.03em}
-.kpi-sub{font-size:12px;color:var(--mut)}
+.kpi-num{font-size:30px;font-weight:800;color:var(--ink);margin:6px 0 3px;letter-spacing:-0.03em;display:flex;align-items:baseline;gap:8px}
+.kpi-num small{font-size:14px;font-weight:700;color:var(--mut)}
+.kpi-sub{font-size:12px;color:var(--mut);margin-bottom:10px}
+.kpi-pill{
+  align-self:flex-start;display:inline-flex;align-items:center;gap:5px;
+  padding:4px 10px;border-radius:99px;font-size:11.5px;font-weight:700;
+  background:#F1F5F9;color:#334155;transition:all .15s;
+}
+.kpi-card.c-teal .kpi-pill{background:var(--teal-soft);color:var(--teal)}
+.kpi-card.c-coral .kpi-pill{background:#FFE4E6;color:var(--coral)}
+.kpi-card.c-cobalt .kpi-pill{background:var(--cobalt-soft);color:var(--cobalt)}
+.kpi-card.c-navy .kpi-pill{background:#E2E8F0;color:#1E293B}
+.pulse-dot{
+  display:inline-block;width:9px;height:9px;border-radius:50%;background:var(--coral);
+  animation:blink 1.4s infinite;
+}
+@keyframes blink{0%,100%{opacity:1;box-shadow:0 0 0 0 rgba(225,29,72,0.5)}50%{opacity:.6;box-shadow:0 0 0 8px rgba(225,29,72,0)}}
 
-/* THANH TAB PHÂN HỆ RÕ RÀNG */
-.tabs{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:18px;background:#fff;padding:8px;border-radius:14px;border:1px solid var(--line);box-shadow:0 2px 8px rgba(0,0,0,0.03)}
-.tab-btn{border:0;background:transparent;color:var(--mut);padding:10px 16px;border-radius:10px;font-weight:700;font-size:13.5px;cursor:pointer;display:inline-flex;align-items:center;gap:8px;transition:all .15s}
-.tab-btn:hover{background:#f1f5f9;color:var(--ink)}
-.tab-btn.on{background:var(--brand);color:#fff;box-shadow:0 3px 10px rgba(3,105,161,0.28)}
-.tab-pill{font-size:11px;padding:2px 8px;border-radius:99px;background:rgba(15,23,42,0.08);color:inherit;font-weight:800}
-.tab-btn.on .tab-pill{background:rgba(255,255,255,0.22);color:#fff}
+/* 4. WORKSPACE SHELL — GẮN LIỀN THANH TAB VỚI NỘI DUNG */
+.workspace{
+  background:var(--card);border:1px solid var(--line);border-radius:16px;
+  box-shadow:0 4px 16px rgba(15,23,42,0.05);overflow:hidden;
+}
+.tabs-header{
+  display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;
+  background:#F8FAFC;border-bottom:1px solid var(--line);padding:0 20px;
+}
+.tabs{display:flex;gap:4px;flex-wrap:wrap}
+.tab-btn{
+  border:0;background:transparent;color:#475569;
+  padding:14px 16px;font-size:14px;font-weight:600;cursor:pointer;
+  display:inline-flex;align-items:center;gap:8px;position:relative;transition:color .15s;
+}
+.tab-btn:hover{color:var(--ink)}
+.tab-btn.on{color:var(--teal);font-weight:700}
+.tab-btn.on::after{
+  content:'';position:absolute;left:10px;right:10px;bottom:0;height:3px;
+  background:var(--teal);border-radius:3px 3px 0 0;
+}
+.tab-pill{
+  font-size:11px;padding:2px 7px;border-radius:99px;
+  background:#E2E8F0;color:#334155;font-weight:700;
+}
+.tab-btn.on .tab-pill{background:var(--teal-soft);color:var(--teal)}
+.tab-body{padding:24px}
 .tab-pane{display:none}.tab-pane.on{display:block}
 
-/* PANELS & GRIDS */
-.grid-2{display:grid;grid-template-columns:1.55fr 1fr;gap:20px;align-items:start}
-.grid-3{display:grid;grid-template-columns:repeat(3,1fr);gap:14px}
-.panel{background:var(--card);border:1px solid var(--line);border-radius:var(--r);padding:20px 22px;box-shadow:0 2px 8px rgba(0,0,0,0.04);margin-bottom:20px}
-.panel-hd{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:14px;padding-bottom:12px;border-bottom:1px solid var(--line)}
-.panel-hd h2{font-size:16px;font-weight:800;margin:0;display:flex;align-items:center;gap:8px}
+/* GRIDS, TABLES & CARDS BÊN TRONG TAB */
+.grid-2{display:grid;grid-template-columns:1.6fr 1fr;gap:22px;align-items:start}
+.grid-3{display:grid;grid-template-columns:repeat(3,1fr);gap:16px}
+.sub-card{background:#F8FAFC;border:1px solid var(--line);border-radius:12px;padding:18px}
+.sec-hd{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:14px}
+.sec-hd h2{font-size:15.5px;font-weight:800;margin:0;color:var(--ink)}
 
-/* BUTTONS & PILLS */
-.btn{border:0;border-radius:9px;padding:8px 14px;font-weight:700;font-size:12.5px;cursor:pointer;display:inline-flex;align-items:center;gap:6px;transition:all 0.15s;text-decoration:none}
-.btn-primary{background:var(--brand);color:#fff}.btn-primary:hover{background:#0284c7}
-.btn-export{background:#047857;color:#fff}.btn-export:hover{background:#059669}
-.btn-rbac{background:#f59e0b;color:#0f172a}.btn-rbac:hover{background:#fbbf24}
-.btn-ghost{background:#e2e8f0;color:var(--ink)}.btn-ghost:hover{background:#cbd5e1}
-.btn-bad{background:#dc2626;color:#fff}.btn-bad:hover{background:#b91c1c}
-.btn-alert{background:#dc2626;color:#fff;animation:pulse 2s infinite}.btn-alert:hover{background:#b91c1c}
-@keyframes pulse{0%,100%{box-shadow:0 0 0 0 rgba(220,38,38,0.4)}50%{box-shadow:0 0 0 9px rgba(220,38,38,0)}}
+.btn{border:0;border-radius:9px;padding:8px 14px;font-weight:700;font-size:12.5px;cursor:pointer;display:inline-flex;align-items:center;gap:6px;transition:all .15s;text-decoration:none}
+.btn-teal{background:var(--teal);color:#fff}.btn-teal:hover{background:#0F766E}
+.btn-cobalt{background:var(--cobalt);color:#fff}.btn-cobalt:hover{background:#1E40AF}
+.btn-coral{background:var(--coral);color:#fff}.btn-coral:hover{background:#BE123C}
+.btn-coral-pulse{background:var(--coral);color:#fff;animation:pulseCoral 1.8s infinite}.btn-coral-pulse:hover{background:#BE123C}
+@keyframes pulseCoral{0%,100%{box-shadow:0 0 0 0 rgba(225,29,72,0.45)}50%{box-shadow:0 0 0 8px rgba(225,29,72,0)}}
+.btn-ghost{background:#E2E8F0;color:#1E293B}.btn-ghost:hover{background:#CBD5E1}
 
-.status-pill{padding:3px 10px;border-radius:99px;font-size:11.5px;font-weight:700;display:inline-flex;align-items:center;gap:4px}
-.status-ok{background:var(--ok-bg);color:var(--ok)}
-.status-warn{background:var(--warn-bg);color:var(--warn)}
-.status-bad{background:var(--bad-bg);color:var(--bad)}
-.status-info{background:#e0f2fe;color:#0369a1}
+.pill{padding:3px 10px;border-radius:99px;font-size:11.5px;font-weight:700;display:inline-flex;align-items:center;gap:4px}
+.pill-ok{background:var(--ok-soft);color:var(--ok)}
+.pill-warn{background:var(--amber-soft);color:var(--amber)}
+.pill-bad{background:var(--coral-soft);color:var(--coral);border:1px solid #FECDD3}
+.pill-info{background:var(--cobalt-soft);color:var(--cobalt)}
+.pill-teal{background:var(--teal-soft);color:var(--teal)}
 
-/* TABLES & PROGRESS */
 .tbl{width:100%;border-collapse:collapse;font-size:13px}
-.tbl th{text-align:left;padding:10px 10px;color:var(--mut);font-weight:700;border-bottom:2px solid var(--line);font-size:11.5px;text-transform:uppercase;letter-spacing:.03em}
+.tbl th{text-align:left;padding:10px 10px;color:var(--mut);font-weight:700;border-bottom:1.5px solid var(--line);font-size:11.5px;text-transform:uppercase;letter-spacing:.03em;background:#F8FAFC}
 .tbl td{padding:12px 10px;border-bottom:1px solid var(--line);vertical-align:middle}
-.tbl tr:hover td{background:#f8fafc}
-.sel-inp{padding:6px 8px;border:1.5px solid var(--line);border-radius:8px;background:#fff;font-size:12.5px}
+.tbl tbody tr:hover td{background:#F8FAFC}
+.tbl tbody tr.row-alert td{background:var(--coral-soft)}
+.sel-inp{padding:6px 9px;border:1.5px solid var(--line);border-radius:8px;background:#fff;font-size:12.5px}
 
-.nlp-stat{background:#f8fafc;border-radius:12px;padding:12px 14px;margin-bottom:10px;border:1px solid var(--line)}
-.bar-wrap{background:#e2e8f0;border-radius:99px;height:8px;margin-top:6px;overflow:hidden}
+.stat-row{background:#fff;border:1px solid var(--line);border-radius:10px;padding:11px 13px;margin-bottom:10px}
+.bar-wrap{background:#E2E8F0;border-radius:99px;height:7px;margin-top:6px;overflow:hidden}
 .bar-fill{height:100%;border-radius:99px;transition:width .3s ease}
 
-.route-card{border:1.5px solid var(--line);border-radius:12px;padding:16px;background:#fff;display:flex;flex-direction:column;justify-content:space-between;gap:12px;transition:border-color .15s}
-.route-card:hover{border-color:var(--brand2)}
-.route-flow{font-size:11.5px;font-weight:700;color:var(--brand);background:var(--soft);padding:5px 10px;border-radius:8px;display:inline-block}
+.route-card{border:1px solid var(--line);border-radius:12px;padding:16px;background:#fff;display:flex;flex-direction:column;justify-content:space-between;gap:12px;transition:border-color .15s,box-shadow .15s}
+.route-card:hover{border-color:var(--cobalt);box-shadow:0 4px 14px rgba(15,23,42,0.06)}
+.route-flow{font-size:11.5px;font-weight:700;color:var(--cobalt);background:var(--cobalt-soft);padding:4px 9px;border-radius:7px;display:inline-block}
 
 .report-item{border:1px solid var(--line);border-radius:12px;padding:14px 16px;margin-bottom:12px;background:#fff}
 .report-item-hd{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:8px}
-.doet-decoded{margin-top:12px;background:#fff7ed;border:1.5px solid #ea580c;border-radius:10px;padding:14px}
-.doet-decoded pre{margin:6px 0 10px;white-space:pre-wrap;font-family:inherit;background:#fff;padding:10px 12px;border-radius:8px;border:1px solid #fed7aa;font-size:13.5px;line-height:1.6}
+.doet-decoded{margin-top:12px;background:#FFF7ED;border:1.5px solid #EA580C;border-radius:10px;padding:14px}
+.doet-decoded pre{margin:6px 0 10px;white-space:pre-wrap;font-family:inherit;background:#fff;padding:10px 12px;border-radius:8px;border:1px solid #FED7AA;font-size:13.5px;line-height:1.6}
 
 /* LOGIN & MODALS */
-.login-wrap{max-width:460px;margin:48px auto;background:var(--card);border:1px solid var(--line);border-radius:16px;padding:28px;box-shadow:0 12px 32px rgba(15,23,42,0.08)}
+.login-wrap{max-width:450px;margin:48px auto;background:var(--card);border:1px solid var(--line);border-radius:16px;padding:28px;box-shadow:0 12px 32px rgba(11,19,43,0.1)}
 .field{margin-bottom:14px}
 .field label{display:block;font-size:12.5px;font-weight:700;color:var(--mut);margin-bottom:6px}
 .field input,.field select,.field textarea{width:100%;padding:10px 12px;border:1.5px solid var(--line);border-radius:10px;font-size:14px;outline:none;background:#fff}
-.field input:focus,.field select:focus,.field textarea:focus{border-color:var(--brand)}
-.demo-hint{background:var(--soft);border:1px solid #bae6fd;border-radius:10px;padding:10px 12px;font-size:12.5px;color:#0c4a6e;margin-bottom:16px}
-.err-box{color:var(--bad);font-size:13px;font-weight:600;margin:8px 0}
+.field input:focus,.field select:focus,.field textarea:focus{border-color:var(--cobalt)}
+.demo-hint{background:var(--cobalt-soft);border:1px solid #BFDBFE;border-radius:10px;padding:10px 12px;font-size:12.5px;color:#1E3A8A;margin-bottom:16px}
+.err-box{color:var(--coral);font-size:13px;font-weight:600;margin:8px 0}
 
-.modal-overlay{display:none;position:fixed;inset:0;background:rgba(15,23,42,0.82);backdrop-filter:blur(6px);z-index:99999;align-items:center;justify-content:center;padding:20px}
-.compose-box{background:#fff;width:100%;max-width:620px;max-height:92vh;border-radius:16px;overflow-y:auto;box-shadow:0 25px 60px rgba(0,0,0,0.5);padding:24px 26px}
-.doc-sheet{background:#fff;width:100%;max-width:880px;max-height:92vh;border-radius:12px;overflow-y:auto;box-shadow:0 25px 60px rgba(0,0,0,0.5);padding:44px 50px;color:#000;font-family:"Times New Roman",Times,serif;line-height:1.45}
+.modal-overlay{display:none;position:fixed;inset:0;background:rgba(11,19,43,0.78);backdrop-filter:blur(6px);z-index:99999;align-items:center;justify-content:center;padding:20px}
+.compose-box{background:#fff;width:100%;max-width:620px;max-height:92vh;border-radius:16px;overflow-y:auto;box-shadow:0 25px 60px rgba(0,0,0,0.45);padding:24px 26px}
+.doc-sheet{background:#fff;width:100%;max-width:880px;max-height:92vh;border-radius:12px;overflow-y:auto;box-shadow:0 25px 60px rgba(0,0,0,0.45);padding:44px 50px;color:#000;font-family:"Times New Roman",Times,serif;line-height:1.45}
 .doc-header{display:grid;grid-template-columns:1fr 1fr;text-align:center;margin-bottom:28px;gap:12px}
 .doc-title{text-align:center;margin:28px 0 20px}
 .doc-title h1{font-size:19px;font-weight:700;text-transform:uppercase;margin:0 0 6px}
@@ -118,8 +251,8 @@ button,input,select,textarea{font:inherit;color:inherit}
 .doc-body th,.doc-body td{border:1px solid #000;padding:8px 10px;font-size:14px}
 .doc-sign{display:grid;grid-template-columns:1fr 1fr;text-align:center;margin-top:36px;page-break-inside:avoid}
 
-@media(max-width:1080px){.kpi-row{grid-template-columns:1fr 1fr}.grid-2,.grid-3{grid-template-columns:1fr}.pipeline{grid-template-columns:1fr}.pipe-arrow{transform:rotate(90deg);padding:2px 0}}
-@media(max-width:640px){.kpi-row{grid-template-columns:1fr}.header{padding:14px 16px}.wrap{padding:0 12px}}
+@media(max-width:1080px){.kpi-row{grid-template-columns:1fr 1fr}.grid-2,.grid-3{grid-template-columns:1fr}}
+@media(max-width:640px){.kpi-row{grid-template-columns:1fr}.header{padding:12px 16px}.wrap{padding:0 12px}.tab-body{padding:16px}}
 @media print{
   body *{visibility:hidden}
   .modal-overlay, .modal-overlay *{visibility:visible}
@@ -137,25 +270,23 @@ button,input,select,textarea{font:inherit;color:inherit}
    <div class="emblem">★</div>
    <div>
     <div class="agency-title">ỦY BAN NHÂN DÂN THÀNH PHỐ HỒ CHÍ MINH — SỞ GIÁO DỤC VÀ ĐÀO TẠO</div>
-    <div class="system-title">Giám Sát Bản Đồ Nhiệt &amp; Cảnh Báo Quá Hạn &gt; 48h (Nghị định 80/2017 &amp; Nghị định 56/2017)</div>
+    <div class="system-title">Giám Sát Bản Đồ Nhiệt &amp; Cảnh Báo Quá Hạn &gt; 48h (NĐ 80/2017 &amp; NĐ 56/2017)</div>
    </div>
   </div>
-  <div class="user-panel">
-   <span class="pilot-chip">Giai đoạn Thí điểm</span>
-   <div class="badge-so" id="soUserBadge">🛡️ Chưa đăng nhập Sở GD&amp;ĐT</div>
-   <button class="btn btn-rbac" id="btnTopDoetRbac" style="display:none" onclick="switchTab('rbac')">🔐 Phân quyền Sở GD&amp;ĐT</button>
-   <button class="btn btn-export" id="btnExportDoc" style="display:none" onclick="openDocModal('summary')">📄 Xuất Báo Cáo Cấp Sở</button>
-   <button class="btn btn-bad" id="btnLogout" style="display:none">Đăng xuất</button>
+  <div class="header-right">
+   <div class="status-meta" id="soStatusMeta"><span class="status-dot"></span><span>Giai đoạn Thí điểm · Chưa đăng nhập</span></div>
+   <button class="btn-hd-white" id="btnExportDoc" style="display:none" onclick="openDocModal('summary')">📄 Xuất Báo Cáo Cấp Sở</button>
+   <button class="btn-hd-outline" id="btnLogout" style="display:none">Đăng xuất</button>
   </div>
  </div>
 </header>
 
-<!-- KHU VỰC ĐĂNG NHẬP SỞ GD&ĐT -->
+<!-- ĐĂNG NHẬP SỞ GD&ĐT -->
 <section id="loginSection" class="wrap" style="display:none">
  <div class="login-wrap">
-  <h2 style="margin:0 0 6px;font-size:20px">🔐 Đăng Nhập Cổng Giám Sát Sở GD&amp;ĐT TP.HCM</h2>
+  <h2 style="margin:0 0 6px;font-size:20px;color:var(--navy)">🔐 Đăng Nhập Cổng Giám Sát Sở GD&amp;ĐT</h2>
   <p style="margin:0 0 16px;color:var(--mut);font-size:13.5px">
-   Chỉ tài khoản vai <b>SO_GDDT</b> (hoặc Quản trị hệ thống) mới xem được Bản đồ nhiệt liên trường (Metadata-only theo NĐ 13/2023/NĐ-CP), phân quyền quản trị Sở và phát hành Văn bản khẩn tới Hiệu trưởng khi chậm xử lý quá 48 giờ.
+   Cổng dành riêng cho vai <b>SO_GDDT</b> (Lãnh đạo / Thanh tra Sở) giám sát Bản đồ nhiệt liên trường (Metadata-only theo NĐ 13/2023), cấp quyền cho Ban lãnh đạo điểm trường và phát hành Văn bản khẩn khi chậm xử lý &gt; 48 giờ.
   </p>
   <div class="demo-hint">
    <b>[Tài khoản trải nghiệm nhanh dành cho Hội đồng Giám khảo]</b><br>
@@ -172,7 +303,7 @@ button,input,select,textarea{font:inherit;color:inherit}
    </div>
    <div id="loginErr" class="err-box"></div>
    <div style="display:flex;gap:10px;align-items:center;margin-top:14px">
-    <button type="submit" class="btn btn-primary" id="btnSoLogin" style="flex:1;justify-content:center">Đăng nhập Sở GD&amp;ĐT</button>
+    <button type="submit" class="btn btn-cobalt" id="btnSoLogin" style="flex:1;justify-content:center;padding:10px">Đăng nhập Sở GD&amp;ĐT</button>
     <a href="trang-chu.html" class="btn btn-ghost">Về trang chủ</a>
    </div>
   </form>
@@ -182,225 +313,256 @@ button,input,select,textarea{font:inherit;color:inherit}
 <!-- DASHBOARD CHÍNH -->
 <main class="wrap" id="dashboardMain" style="display:none">
 
- <!-- SƠ ĐỒ LUỒNG LIÊN KẾT 3 BƯỚC (BẤM VÀO TỪNG BƯỚC ĐỂ XEM PHÂN HỆ TƯƠNG ỨNG) -->
- <section class="pipeline" aria-label="Sơ đồ luồng giám sát 3 bước">
-  <button type="button" class="pipe-node" id="pipe-step1" onclick="switchTab('rbac')">
-   <span class="pipe-step">Bước 1 · Đúng thẩm quyền cơ sở (NĐ 80/2017)</span>
-   <b>🏫 Nhà trường tiếp nhận 100% tin báo</b>
-   <small>Sở cấp quyền cho Hiệu trưởng/BGH điểm trường; BGH tự phân quyền QLHS &amp; Tổ Tư vấn — <b>không vượt cấp</b>.</small>
-  </button>
-  <div class="pipe-arrow" aria-hidden="true">→</div>
-  <button type="button" class="pipe-node active" id="pipe-step2" onclick="switchTab('heatmap')">
-   <span class="pipe-step">Bước 2 · Giám sát vĩ mô (NĐ 13/2023)</span>
-   <b>🗺️ Sở theo dõi Bản đồ nhiệt &amp; SLA</b>
-   <small>Chỉ hiện số lượng, cấp độ L1–L4 &amp; đồng hồ 48h (Metadata-only) — <b>Sở bị chặn 403 xem nội dung thường</b>.</small>
-  </button>
-  <div class="pipe-arrow" aria-hidden="true">→</div>
-  <button type="button" class="pipe-node" id="pipe-step3" onclick="switchTab('directives')">
-   <span class="pipe-step">Bước 3 · Chống bệnh thành tích (NĐ 56/2017)</span>
-   <b>🚨 Quá 48h → Văn bản khẩn &amp; PA03 / 111</b>
-   <small>Tự bật Báo động đỏ khóa mã băm → Sở phát hành Văn bản khẩn bắn thẳng về <b>Bảng Điều Phối BGH trường</b>.</small>
-  </button>
+ <!-- THANH QUY TRÌNH NGANG GỌN NHẸ (HORIZONTAL STEPPER 1 -> 2 -> 3) + CHẾ ĐỘ XEM -->
+ <section class="stepper-bar" aria-label="Quy trình giám sát 3 bước">
+  <div class="stepper">
+   <button type="button" class="step-item" id="step-1" onclick="switchTab('rbac')">
+    <span class="step-num">1</span>
+    <span class="step-txt">
+     <b>Trường tiếp nhận 100% <span class="info-tip" title="Khoản 3 Điều 6 NĐ 80/2017/NĐ-CP: 100% tin báo ban đầu đi đúng tuyến về BGH nhà trường. Sở chỉ cấp quyền cho đầu mối Ban lãnh đạo trường; nội bộ do trường tự phân quyền.">i</span></b>
+     <small>Đúng thẩm quyền · Không vượt cấp</small>
+    </span>
+   </button>
+   <span class="step-sep" aria-hidden="true">→</span>
+   <button type="button" class="step-item on" id="step-2" onclick="switchTab('heatmap')">
+    <span class="step-num">2</span>
+    <span class="step-txt">
+     <b>Sở giám sát Bản đồ nhiệt <span class="info-tip" title="Nghị định 13/2023/NĐ-CP: Sở chỉ theo dõi số liệu tổng hợp (Metadata-only), hoàn toàn không đọc nội dung phiếu thường (bị chặn 403).">i</span></b>
+     <small>Metadata-only · Không lộ danh tính</small>
+    </span>
+   </button>
+   <span class="step-sep" aria-hidden="true">→</span>
+   <button type="button" class="step-item" id="step-3" onclick="switchTab('directives')">
+    <span class="step-num">3</span>
+    <span class="step-txt">
+     <b>Quá 48h → Văn bản khẩn <span class="info-tip" title="Điều 31 NĐ 56/2017/NĐ-CP & Công văn 3147/BGDĐT: Quá 48 giờ trường không xử lý sẽ bật Báo động đỏ khóa mã băm để Sở gửi Văn bản khẩn tới Hiệu trưởng hoặc chuyển PA03/111.">i</span></b>
+     <small>Chống bệnh thành tích · Khóa SHA-256</small>
+    </span>
+   </button>
+  </div>
+  <div class="mode-switch" role="group" aria-label="Nguồn dữ liệu hiển thị">
+   <button type="button" class="mode-btn on" id="btnModeLive" onclick="setViewMode('live')">📊 Dữ liệu SQL Thật</button>
+   <button type="button" class="mode-btn" id="btnModeDemo" onclick="setViewMode('demo')">🎬 Mô phỏng Toàn TP (12 trường)</button>
+  </div>
  </section>
 
- <!-- 4 THẺ KPI LIÊN KẾT TRỰC TIẾP TỚI 4 PHÂN HỆ -->
+ <div class="demo-banner" id="demoModeBanner">
+  <div><b>🎬 Đang bật chế độ Mô phỏng Toàn TP (12 trường · 48 tín hiệu · 1 cảnh báo quá hạn &gt; 48h)</b> — dùng minh họa kịch bản trình diễn trước Hội đồng. Bấm <b>"Dữ liệu SQL Thật"</b> để quay về số liệu thí điểm trực tiếp từ THPT Dương Văn Thì.</div>
+  <button type="button" class="btn btn-ghost" style="padding:5px 10px;font-size:12px" onclick="setViewMode('live')">Về SQL Thật</button>
+ </div>
+
+ <!-- 4 THẺ KPI CÓ PHÂN CẤP THỊ GIÁC + WATERMARK ICON + NÚT PILL -->
  <section class="kpi-row">
-  <button type="button" class="kpi-card ok" onclick="switchTab('heatmap')">
-   <div class="kpi-hd"><span class="kpi-title">Trường Kết Nối &amp; Tín Hiệu</span><span class="kpi-link">Xem bản đồ nhiệt →</span></div>
-   <div class="kpi-num"><span id="kpiSchools">—</span> · <span id="kpiTotal">—</span></div>
-   <div class="kpi-sub" id="kpiSchoolsSub">Metadata-only · THPT Dương Văn Thị</div>
+  <button type="button" class="kpi-card c-teal" onclick="switchTab('heatmap')">
+   <span class="kpi-wm" aria-hidden="true">🗺️</span>
+   <div>
+    <div class="kpi-title">Trường Kết Nối &amp; Tín Hiệu</div>
+    <div class="kpi-num tnum"><span id="kpiSchools">—</span><small id="kpiTotal">— tin</small></div>
+    <div class="kpi-sub" id="kpiSchoolsSub">Metadata-only · THPT Dương Văn Thì</div>
+   </div>
+   <span class="kpi-pill">Xem bản đồ nhiệt →</span>
   </button>
-  <button type="button" class="kpi-card bad" onclick="switchTab('heatmap')">
-   <div class="kpi-hd"><span class="kpi-title">Cảnh Báo Quá Hạn SLA / &gt; 48h</span><span class="kpi-link">Xử lý ngay →</span></div>
-   <div class="kpi-num" id="kpiBreached" style="color:var(--bad)">—</div>
-   <div class="kpi-sub">Nội bộ L3–L4 2h–12h · Báo động đỏ Sở &gt; 48h</div>
+
+  <button type="button" class="kpi-card c-coral" id="kpiOverdueCard" onclick="switchTab('heatmap')">
+   <span class="kpi-wm" aria-hidden="true">🚨</span>
+   <div>
+    <div class="kpi-title">Cảnh Báo Quá Hạn SLA / &gt; 48h</div>
+    <div class="kpi-num tnum" style="color:var(--coral)">
+     <span id="kpiBreached">—</span>
+     <span id="kpiPulseDot" class="pulse-dot" style="display:none"></span>
+    </div>
+    <div class="kpi-sub">Ngưỡng báo động đỏ 48h (NĐ 56/2017)</div>
+   </div>
+   <span class="kpi-pill">Xử lý cảnh báo →</span>
   </button>
-  <button type="button" class="kpi-card" onclick="switchTab('directives')">
-   <div class="kpi-hd"><span class="kpi-title">Văn Bản Khẩn &amp; Điều Phối</span><span class="kpi-link">Mở trung tâm gửi →</span></div>
-   <div class="kpi-num" id="kpiDirectives" style="color:var(--brand)">0</div>
-   <div class="kpi-sub">Gửi trực tiếp BGH trường / PA03 / Tổng đài 111</div>
+
+  <button type="button" class="kpi-card c-cobalt" onclick="switchTab('directives')">
+   <span class="kpi-wm" aria-hidden="true">📨</span>
+   <div>
+    <div class="kpi-title">Văn Bản Khẩn &amp; Điều Phối</div>
+    <div class="kpi-num tnum" id="kpiDirectives" style="color:var(--cobalt)">0</div>
+    <div class="kpi-sub">BGH Trường · PA03 · Tổng đài 111</div>
+   </div>
+   <span class="kpi-pill">Trung tâm gửi →</span>
   </button>
-  <button type="button" class="kpi-card warn" onclick="switchTab('rbac')">
-   <div class="kpi-hd"><span class="kpi-title">Phân Quyền Sở &amp; BGH Trường</span><span class="kpi-link">Mở phân quyền →</span></div>
-   <div class="kpi-num" id="kpiStaffCount" style="color:var(--warn)">—</div>
-   <div class="kpi-sub">Quản trị vai trò SO_GDDT · BGH · QLHS · TTL</div>
+
+  <button type="button" class="kpi-card c-navy" onclick="switchTab('rbac')">
+   <span class="kpi-wm" aria-hidden="true">🏛️</span>
+   <div>
+    <div class="kpi-title">Phân Quyền Cấp Sở → Trường</div>
+    <div class="kpi-num tnum" id="kpiStaffCount">—</div>
+    <div class="kpi-sub">Sở cấp quyền BGH · Nội bộ trường tự chủ</div>
+   </div>
+   <span class="kpi-pill">Phân quyền trường →</span>
   </button>
  </section>
 
- <!-- THANH ĐIỀU HƯỚNG 4 PHÂN HỆ -->
- <nav class="tabs" role="tablist">
-  <button type="button" class="tab-btn on" id="tabbtn-heatmap" onclick="switchTab('heatmap')">
-   🗺️ 1. Bản đồ nhiệt &amp; Tiến độ SLA 48h
-  </button>
-  <button type="button" class="tab-btn" id="tabbtn-directives" onclick="switchTab('directives')">
-   📨 2. Văn bản khẩn &amp; Điều phối liên ngành <span class="tab-pill" id="pillDirectives">0</span>
-  </button>
-  <button type="button" class="tab-btn" id="tabbtn-rbac" onclick="switchTab('rbac')">
-   🔐 3. Phân quyền quản trị Sở GD&amp;ĐT <span class="tab-pill" id="pillRbac">0</span>
-  </button>
-  <button type="button" class="tab-btn" id="tabbtn-dieu18" onclick="switchTab('dieu18')">
-   ⚖️ 4. Ngoại lệ Điều 18 Luật Tố cáo (RSA-OAEP) <span class="tab-pill" id="pillDieu18">0</span>
-  </button>
-  <button type="button" class="btn btn-ghost" style="margin-left:auto" onclick="refreshAll()">🔄 Đồng bộ SQL</button>
- </nav>
+ <!-- KHỐI WORKSPACE THỐNG NHẤT (TAB GẮN LIỀN MÉP TRÊN) -->
+ <section class="workspace">
+  <div class="tabs-header">
+   <nav class="tabs" role="tablist">
+    <button type="button" class="tab-btn on" id="tabbtn-heatmap" onclick="switchTab('heatmap')">
+     🗺️ Bản đồ nhiệt &amp; SLA 48h
+    </button>
+    <button type="button" class="tab-btn" id="tabbtn-directives" onclick="switchTab('directives')">
+     📨 Văn bản khẩn &amp; Liên ngành <span class="tab-pill tnum" id="pillDirectives">0</span>
+    </button>
+    <button type="button" class="tab-btn" id="tabbtn-rbac" onclick="switchTab('rbac')">
+     🔐 Phân quyền cấp Sở → Trường học <span class="tab-pill tnum" id="pillRbac">0</span>
+    </button>
+    <button type="button" class="tab-btn" id="tabbtn-dieu18" onclick="switchTab('dieu18')">
+     ⚖️ Ngoại lệ Điều 18 Luật Tố cáo <span class="tab-pill tnum" id="pillDieu18">0</span>
+    </button>
+   </nav>
+   <button type="button" class="btn btn-ghost" style="padding:6px 11px;font-size:12px" onclick="refreshAll()">🔄 Đồng bộ SQL</button>
+  </div>
 
- <!-- ==================== TAB 1: BẢN ĐỒ NHIỆT & SLA 48H ==================== -->
- <section class="tab-pane on" id="pane-heatmap">
-  <div class="grid-2">
-   <div class="panel">
-    <div class="panel-hd">
-     <h2>🗺️ Bản Đồ Nhiệt An Toàn Học Đường Liên Trường (Metadata-Only)</h2>
-     <span class="status-pill status-info">GET /api/v1/supervisor/stats</span>
+  <div class="tab-body">
+   <!-- ==================== TAB 1: BẢN ĐỒ NHIỆT & SLA 48H ==================== -->
+   <div class="tab-pane on" id="pane-heatmap">
+    <div class="grid-2">
+     <div>
+      <div class="sec-hd">
+       <h2>🗺️ Bản Đồ Nhiệt An Toàn Học Đường Liên Trường (Metadata-Only)</h2>
+       <span class="pill pill-info" id="heatmapSourceBadge">SQL Live · Thí điểm</span>
+      </div>
+      <div style="overflow-x:auto;border:1px solid var(--line);border-radius:12px">
+       <table class="tbl">
+        <thead>
+         <tr>
+          <th>Cơ Sở Giáo Dục</th>
+          <th>Tiến Độ Xử Lý</th>
+          <th>Phân Loại (L1–L4)</th>
+          <th>Cảnh Báo SLA / 48h</th>
+          <th style="text-align:right">Hành Động</th>
+         </tr>
+        </thead>
+        <tbody id="schoolsTableBody">
+         <tr><td colspan="5" style="text-align:center;color:var(--mut);padding:22px">Đang đồng bộ chỉ số thật...</td></tr>
+        </tbody>
+       </table>
+      </div>
+      <div style="margin-top:12px;font-size:12px;color:var(--mut)">
+       🔒 Nhật ký chậm xử lý khóa cứng SHA-256 (Hiệu trưởng không thể tự xóa). Tài khoản Sở bị chặn <code>403</code> trên <code>/api/reports</code> để bảo toàn Zero-Knowledge (NĐ 13/2023/NĐ-CP).
+      </div>
+     </div>
+
+     <div class="sub-card">
+      <div class="sec-hd">
+       <h2>📊 Phân Bố Mức Độ Cảnh Báo</h2>
+       <span class="pill pill-teal tnum" id="levelTotalPill">0 tín hiệu</span>
+      </div>
+      <div id="levelBars">
+       <div style="padding:12px;color:var(--mut);font-size:13px">Đang tính toán phân bố...</div>
+      </div>
+      <div style="margin-top:12px;padding:11px 13px;background:#fff;border-radius:10px;border:1px solid var(--line);font-size:12px;color:#334155;line-height:1.55">
+       <b>Luồng xử lý quá hạn:</b> Khi trường chậm quá <b>48 giờ</b> (dòng tô đỏ bên trái), bấm <b>"📄 Văn bản khẩn"</b> để phát hành công văn trực tiếp về Bảng Điều Phối Hiệu trưởng trường đó.
+      </div>
+     </div>
     </div>
-    <div style="overflow-x:auto">
+   </div>
+
+   <!-- ==================== TAB 2: VĂN BẢN KHẨN & ĐIỀU PHỐI LIÊN NGÀNH ==================== -->
+   <div class="tab-pane" id="pane-directives">
+    <div class="sec-hd">
+     <h2>🚨 Ban Hành Văn Bản Khẩn &amp; Chuyển Tuyến Liên Ngành</h2>
+     <span class="pill pill-info">Chuẩn thể thức NĐ 30/2020/NĐ-CP</span>
+    </div>
+    <div class="grid-3" style="margin-bottom:22px">
+     <div class="route-card" style="border-top:3.5px solid var(--coral)">
+      <div>
+       <span class="route-flow" style="background:var(--coral-soft);color:var(--coral)">Sở GD&amp;ĐT ──► BGH Trường học</span>
+       <h3 style="margin:10px 0 6px;font-size:14.5px">✉️ Văn Bản Khẩn Tới Hiệu Trưởng</h3>
+       <p style="margin:0;font-size:12.5px;color:var(--mut)">Yêu cầu Hiệu trưởng giải trình hồ sơ quá hạn &gt; 48h (Điều 31 NĐ 56/2017 &amp; CV 3147/BGDĐT). Bắn thẳng thông báo SQL vào <code>giao-vien.html</code>.</p>
+      </div>
+      <button class="btn btn-coral" style="justify-content:center" onclick="openDirectiveComposer('SCHOOL_BGH', 'THPT Dương Văn Thì')">Soạn &amp; Gửi Về Trường</button>
+     </div>
+
+     <div class="route-card" style="border-top:3.5px solid #B91C1C">
+      <div>
+       <span class="route-flow" style="background:#FEE2E2;color:#991B1B">Sở GD&amp;ĐT ──► Công an TP.HCM (PA03)</span>
+       <h3 style="margin:10px 0 6px;font-size:14.5px">📞 Phiếu Chuyển Công An (PA03)</h3>
+       <p style="margin:0;font-size:12.5px;color:var(--mut)">Phối hợp vụ việc Cấp 4 vượt thẩm quyền trường (hung khí, tống tiền, phát tán clip) theo Quy chế 02/QCPH-CATP-SGDĐT &amp; NĐ 80/2017.</p>
+      </div>
+      <button class="btn btn-coral-pulse" style="justify-content:center" onclick="openDirectiveComposer('PA03', 'THPT Dương Văn Thì')">Lập Phiếu Chuyển PA03</button>
+     </div>
+
+     <div class="route-card" style="border-top:3.5px solid var(--cobalt)">
+      <div>
+       <span class="route-flow">Sở GD&amp;ĐT ──► Tổng Đài Quốc Gia 111</span>
+       <h3 style="margin:10px 0 6px;font-size:14.5px">🛡️ Kích Hoạt Tổng Đài 111</h3>
+       <p style="margin:0;font-size:12.5px;color:var(--mut)">Kết nối mạng lưới can thiệp tâm lý &amp; bảo trợ trẻ em khẩn cấp ≤ 12 giờ (Điều 31 NĐ 56/2017/NĐ-CP) phối hợp Tổ Tư vấn nhà trường.</p>
+      </div>
+      <button class="btn btn-cobalt" style="justify-content:center" onclick="openDirectiveComposer('HOTLINE_111', 'THPT Dương Văn Thì')">Kích Hoạt Phối Hợp 111</button>
+     </div>
+    </div>
+
+    <div class="sec-hd">
+     <h2>📜 Lịch Sử Văn Bản Khẩn &amp; Điều Phối Đã Phát Hành (SQL Live)</h2>
+     <span class="pill pill-ok">Đồng bộ trực tiếp với BGH Trường</span>
+    </div>
+    <div id="directivesLogList">
+     <div style="padding:18px;text-align:center;color:var(--mut);border:1px dashed var(--line);border-radius:10px">Đang tải lịch sử văn bản...</div>
+    </div>
+   </div>
+
+   <!-- ==================== TAB 3: PHÂN QUYỀN CẤP SỞ -> TRƯỜNG HỌC ==================== -->
+   <div class="tab-pane" id="pane-rbac">
+    <div class="sec-hd">
+     <div>
+      <h2>🔐 Phân Quyền Cấp Sở GD&amp;ĐT → Ban Lãnh Đạo Trường Học</h2>
+      <p style="margin:4px 0 0;font-size:12.5px;color:var(--mut)">Đúng nguyên tắc phân cấp quản trị: <b>Sở GD&amp;ĐT chỉ cấp/thu hồi quyền cho Chuyên viên Sở và Ban lãnh đạo điểm trường (Hiệu trưởng / PHT)</b>. Toàn bộ phân quyền nội bộ trường (QLHS, Tổ Tư vấn Tâm lý, GVCN) do <b>Ban Giám hiệu nhà trường tự chủ thực hiện</b> trên bảng BGH.</p>
+     </div>
+     <button class="btn btn-teal" onclick="loadDoetRbacUsers()">🔄 Tải lại danh sách</button>
+    </div>
+
+    <div class="grid-2" style="margin-bottom:18px;grid-template-columns:1fr 1fr">
+     <div style="background:var(--cobalt-soft);border:1px solid #BFDBFE;border-radius:12px;padding:13px 16px">
+      <span class="pill pill-info">Tầng 1 · Thẩm quyền Sở GD&amp;ĐT</span>
+      <div style="font-weight:800;margin-top:6px;color:var(--navy)">Cấp quyền cho Chuyên viên Sở (SO_GDDT) &amp; Đầu mối Trường (BGH)</div>
+      <small style="color:#334155">Sở kích hoạt hoặc tạm khóa tài khoản Ban Giám hiệu của các trường kết nối vào hệ thống và cấp quyền chuyên viên giám sát cấp Sở.</small>
+     </div>
+     <div style="background:var(--teal-soft);border:1px solid #99F6E4;border-radius:12px;padding:13px 16px">
+      <span class="pill pill-teal">Tầng 2 · Tự chủ Nhà trường (Không can thiệp sâu)</span>
+      <div style="font-weight:800;margin-top:6px;color:var(--navy)">Ban Giám hiệu tự phân quyền nội bộ (QLHS · Tổ Tư vấn · GVCN)</div>
+      <small style="color:#334155">Sở bị chặn <code>403</code> nếu can thiệp vào danh sách giáo viên nội bộ trường — bảo đảm đúng tinh thần tự chủ cơ sở giáo dục theo NĐ 80/2017.</small>
+     </div>
+    </div>
+
+    <div style="overflow-x:auto;border:1px solid var(--line);border-radius:12px">
      <table class="tbl">
       <thead>
        <tr>
-        <th>Cơ Sở Giáo Dục</th>
-        <th>Tổng &amp; Tiến Độ</th>
-        <th>Phân Loại (L1–L4)</th>
-        <th>Trạng Thái SLA / 48h</th>
-        <th style="text-align:right">Hành Động Liên Kết</th>
+        <th>Đầu Mối Quản Lý</th>
+        <th>Đơn Vị / Trường Học</th>
+        <th>Vai Trò Cấp Sở / Điểm Trường</th>
+        <th>Trạng Thái Quyền</th>
+        <th style="text-align:right">Cập Nhật</th>
        </tr>
       </thead>
-      <tbody id="schoolsTableBody">
-       <tr><td colspan="5" style="text-align:center;color:var(--mut);padding:20px">Đang đồng bộ chỉ số thật...</td></tr>
+      <tbody id="doetRbacBody">
+       <tr><td colspan="5" style="text-align:center;color:var(--mut);padding:20px">Đang tải danh sách đầu mối cấp Sở &amp; Ban Giám hiệu trường...</td></tr>
       </tbody>
      </table>
     </div>
-    <div style="margin-top:14px;padding:11px 14px;background:#f8fafc;border-radius:10px;border:1px solid var(--line);font-size:12.5px;color:var(--mut)">
-     🔒 <b>Cam kết Zero-Knowledge (NĐ 13/2023/NĐ-CP):</b> Nhật ký quá hạn khóa cứng bằng SHA-256 (Hiệu trưởng không thể tự xóa). Tài khoản Sở bị chặn <code>403</code> khi gọi <code>/api/reports</code> để đảm bảo không lộ nội dung vụ việc nội bộ trường.
-    </div>
    </div>
 
-   <div class="panel">
-    <div class="panel-hd">
-     <h2>📊 Phân Bố Mức Độ Cảnh Báo (Dữ Liệu Thật)</h2>
-     <span class="status-pill status-ok">SQL Live</span>
-    </div>
-    <div id="levelBars">
-     <div style="padding:12px;color:var(--mut);font-size:13px">Đang tính toán phân bố...</div>
-    </div>
-    <div style="margin-top:14px;padding:12px 14px;background:var(--soft);border-radius:10px;border:1px solid #bae6fd;font-size:12.5px;color:#0c4a6e;line-height:1.55">
-     <b>Mối liên kết sang Bước 3:</b> Nếu dòng trường bên trái xuất hiện <b style="color:var(--bad)">BÁO ĐỘNG ĐỎ (&gt; 48h)</b>, bấm nút <b>"📄 Văn bản khẩn"</b> ngay trên dòng đó — hệ thống sẽ tự điền sẵn Công văn khẩn gửi thẳng tới Hiệu trưởng.
-    </div>
-   </div>
-  </div>
- </section>
-
- <!-- ==================== TAB 2: VĂN BẢN KHẨN & ĐIỀU PHỐI LIÊN NGÀNH ==================== -->
- <section class="tab-pane" id="pane-directives">
-  <div class="panel">
-   <div class="panel-hd">
-    <h2>🚨 Trung Tâm Ban Hành Văn Bản Khẩn &amp; Chuyển Tuyến Liên Ngành</h2>
-    <span class="status-pill status-info">Chuẩn thể thức NĐ 30/2020/NĐ-CP</span>
-   </div>
-   <div class="grid-3">
-    <div class="route-card" style="border-top:4px solid #b91c1c">
-     <div>
-      <span class="route-flow">Sở GD&amp;ĐT ──► Bảng Điều Phối BGH Trường</span>
-      <h3 style="margin:10px 0 6px;font-size:15px">✉️ Văn Bản Khẩn Tới Hiệu Trưởng</h3>
-      <p style="margin:0;font-size:12.5px;color:var(--mut)">Yêu cầu Hiệu trưởng giải trình &amp; xử lý dứt điểm hồ sơ quá hạn &gt; 48 giờ (Điều 31 NĐ 56/2017 &amp; CV 3147/BGDĐT). Bắn thẳng thông báo SQL vào <code>giao-vien.html</code>.</p>
+   <!-- ==================== TAB 4: NGOẠI LỆ ĐIỀU 18 LUẬT TỐ CÁO 2018 ==================== -->
+   <div class="tab-pane" id="pane-dieu18">
+    <div class="sec-hd">
+     <h2>⚖️ Hồ Sơ Thẩm Quyền Trực Tiếp Giám Đốc Sở (Điều 18 Luật Tố Cáo 2018)</h2>
+     <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
+      <span id="keyRamBadge" class="pill pill-warn">🔒 Chưa nạp khóa riêng (.pem)</span>
+      <button class="btn btn-ghost" id="btnClearKey" style="display:none;padding:6px 10px;font-size:12px" onclick="clearRamKey()">Xóa khóa RAM</button>
      </div>
-     <button class="btn btn-bad" style="justify-content:center" onclick="openDirectiveComposer('SCHOOL_BGH', 'THPT Dương Văn Thị')">Soạn &amp; Gửi Về Trường</button>
     </div>
-
-    <div class="route-card" style="border-top:4px solid #dc2626">
-     <div>
-      <span class="route-flow">Sở GD&amp;ĐT ──► Phòng PA03 Công an TP.HCM</span>
-      <h3 style="margin:10px 0 6px;font-size:15px">📞 Phiếu Chuyển Công An (PA03)</h3>
-      <p style="margin:0;font-size:12.5px;color:var(--mut)">Áp dụng cho vụ việc Cấp 4 vượt thẩm quyền nhà trường (hung khí, tống tiền, phát tán clip) theo Quy chế 02/QCPH-CATP-SGDĐT &amp; Khoản 3 Điều 6 NĐ 80/2017.</p>
-     </div>
-     <button class="btn btn-alert" style="justify-content:center" onclick="openDirectiveComposer('PA03', 'THPT Dương Văn Thị')">Lập Phiếu Chuyển PA03</button>
+    <p style="font-size:13px;color:var(--mut);margin:0 0 16px">
+     <b>Ngoại lệ duy nhất đúng luật (không phải vượt cấp):</b> Chỉ áp dụng khi người bị phản ánh là <b>chính Hiệu trưởng / Ban Giám hiệu</b> theo Điều 18 Luật Tố cáo 2018. Hồ sơ mã hóa <b>AES-256-GCM ngẫu nhiên + RSA-2048-OAEP(SHA-256)</b> bằng khóa công khai Sở; trường bị chặn <b>403</b>; khóa riêng <code>.pem</code> chỉ đọc trong RAM trình duyệt.
+    </p>
+    <input type="file" id="doetPemInput" accept=".pem,.key,.txt" style="display:none">
+    <div id="doetReportsList">
+     <div style="padding:18px;text-align:center;color:var(--mut)">Đang kiểm tra hồ sơ thuộc thẩm quyền Điều 18...</div>
     </div>
-
-    <div class="route-card" style="border-top:4px solid #0284c7">
-     <div>
-      <span class="route-flow">Sở GD&amp;ĐT ──► Tổng Đài Quốc Gia 111</span>
-      <h3 style="margin:10px 0 6px;font-size:15px">🛡️ Kích Hoạt Tổng Đài 111</h3>
-      <p style="margin:0;font-size:12.5px;color:var(--mut)">Chuyển tuyến can thiệp tâm lý &amp; bảo trợ trẻ em khẩn cấp ≤ 12 giờ (Điều 31 NĐ 56/2017/NĐ-CP) phối hợp Tổ Tư vấn nhà trường và địa phương.</p>
-     </div>
-     <button class="btn btn-primary" style="justify-content:center" onclick="openDirectiveComposer('HOTLINE_111', 'THPT Dương Văn Thị')">Kích Hoạt Phối Hợp 111</button>
-    </div>
-   </div>
-  </div>
-
-  <div class="panel">
-   <div class="panel-hd">
-    <h2>📜 Lịch Sử Văn Bản Khẩn &amp; Điều Phối Đã Phát Hành (SQL Live)</h2>
-    <span class="status-pill status-ok">Đồng bộ hai chiều với BGH Trường</span>
-   </div>
-   <div id="directivesLogList">
-    <div style="padding:18px;text-align:center;color:var(--mut);border:1px dashed var(--line);border-radius:10px">Đang tải lịch sử văn bản...</div>
-   </div>
-  </div>
- </section>
-
- <!-- ==================== TAB 3: PHÂN QUYỀN QUẢN TRỊ SỞ GD&ĐT ==================== -->
- <section class="tab-pane" id="pane-rbac">
-  <div class="panel">
-   <div class="panel-hd">
-    <div>
-     <h2>🔐 Phân Quyền Quản Trị Cấp Sở GD&amp;ĐT &amp; Liên Trường</h2>
-     <p style="margin:4px 0 0;font-size:12.5px;color:var(--mut)">Sở GD&amp;ĐT quản trị tài khoản Chuyên viên/Thanh tra Sở và cấp quyền cho Ban Giám hiệu (Hiệu trưởng/PHT) các trường thí điểm — đảm bảo rõ thứ bậc, không lạm quyền, mọi thay đổi ghi Audit Trail.</p>
-    </div>
-    <button class="btn btn-primary" onclick="loadDoetRbacUsers()">🔄 Tải lại danh sách</button>
-   </div>
-
-   <div class="grid-3" style="margin-bottom:16px">
-    <div style="background:#f0f9ff;border:1px solid #bae6fd;border-radius:12px;padding:12px 14px">
-     <span class="status-pill status-info">Cấp Sở · Giám sát</span>
-     <div style="font-weight:800;margin-top:6px">Lãnh đạo / Thanh tra Sở (SO_GDDT)</div>
-     <small style="color:var(--mut)">Xem Bản đồ nhiệt liên trường, ban hành Văn bản khẩn &gt; 48h, giữ khóa giải mã Điều 18 Luật Tố cáo.</small>
-    </div>
-    <div style="background:#fef3c7;border:1px solid #fde68a;border-radius:12px;padding:12px 14px">
-     <span class="status-pill status-warn">Cấp Trường · Chủ trì</span>
-     <div style="font-weight:800;margin-top:6px">Ban Giám hiệu Trường (BGH)</div>
-     <small style="color:var(--mut)">Nắm khóa giải mã hồ sơ trường, nhận Văn bản khẩn từ Sở và tự phân quyền cho QLHS, Tổ Tư vấn, GVCN.</small>
-    </div>
-    <div style="background:#dcfce7;border:1px solid #bbf7d0;border-radius:12px;padding:12px 14px">
-     <span class="status-pill status-ok">Bộ phận chuyên trách trường</span>
-     <div style="font-weight:800;margin-top:6px">QLHS · Tổ Tư vấn (TTL) · GVCN</div>
-     <small style="color:var(--mut)">Thực thi tại chỗ theo phân công của BGH; chỉ xem đúng phạm vi lớp/chuyên môn, không vượt thẩm quyền.</small>
-    </div>
-   </div>
-
-   <div style="overflow-x:auto">
-    <table class="tbl">
-     <thead>
-      <tr>
-       <th>Cán Bộ / Tài Khoản</th>
-       <th>Đơn Vị / Trường</th>
-       <th>Vai Trò Phân Quyền</th>
-       <th>Phạm Vi</th>
-       <th>Trạng Thái</th>
-       <th style="text-align:right">Cập Nhật</th>
-      </tr>
-     </thead>
-     <tbody id="doetRbacBody">
-      <tr><td colspan="6" style="text-align:center;color:var(--mut);padding:20px">Đang tải danh sách cán bộ quản lý...</td></tr>
-     </tbody>
-    </table>
-   </div>
-  </div>
- </section>
-
- <!-- ==================== TAB 4: NGOẠI LỆ ĐIỀU 18 LUẬT TỐ CÁO 2018 ==================== -->
- <section class="tab-pane" id="pane-dieu18">
-  <div class="panel" style="border-left:4px solid #ea580c">
-   <div class="panel-hd">
-    <h2>⚖️ Hồ Sơ Thẩm Quyền Trực Tiếp Giám Đốc Sở (Điều 18 Luật Tố Cáo 2018)</h2>
-    <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
-     <span id="keyRamBadge" class="status-pill status-warn">🔒 Chưa nạp khóa riêng (.pem)</span>
-     <button class="btn btn-ghost" id="btnClearKey" style="display:none;padding:6px 10px;font-size:12px" onclick="clearRamKey()">Xóa khóa RAM</button>
-    </div>
-   </div>
-   <p style="font-size:13px;color:var(--mut);margin:0 0 14px">
-    <b>Ngoại lệ duy nhất đúng luật (không gọi là vượt cấp):</b> Theo <b>Điều 18 Luật Tố cáo 2018</b>, chỉ khi người bị phản ánh là <b>chính Hiệu trưởng / Ban Giám hiệu</b> thì thẩm quyền giải quyết thuộc trực tiếp về Giám đốc Sở GD&amp;ĐT. Hồ sơ mã hóa bằng <b>AES-256-GCM ngẫu nhiên + RSA-2048-OAEP(SHA-256)</b> khóa công khai Sở; trường bị chặn <b>403</b>; khóa riêng <code>.pem</code> chỉ đọc trong RAM trình duyệt.
-   </p>
-   <input type="file" id="doetPemInput" accept=".pem,.key,.txt" style="display:none">
-   <div id="doetReportsList">
-    <div style="padding:18px;text-align:center;color:var(--mut)">Đang kiểm tra hồ sơ thuộc thẩm quyền Điều 18...</div>
    </div>
   </div>
  </section>
@@ -412,14 +574,14 @@ button,input,select,textarea{font:inherit;color:inherit}
  <div class="compose-box" onclick="event.stopPropagation()">
   <div style="display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid var(--line);padding-bottom:12px;margin-bottom:14px">
    <div>
-    <div style="font-size:11px;font-weight:700;color:var(--brand);text-transform:uppercase">ỦY BAN NHÂN DÂN THÀNH PHỐ HỒ CHÍ MINH — SỞ GIÁO DỤC VÀ ĐÀO TẠO</div>
+    <div style="font-size:11px;font-weight:700;color:var(--cobalt);text-transform:uppercase">ỦY BAN NHÂN DÂN THÀNH PHỐ HỒ CHÍ MINH — SỞ GIÁO DỤC VÀ ĐÀO TẠO</div>
     <b id="dirModalTitle" style="font-size:16px">Ban hành Văn bản khẩn</b>
    </div>
    <button type="button" class="btn btn-ghost" style="padding:4px 10px" onclick="closeDirectiveModal()">✕</button>
   </div>
   <form id="directiveForm">
    <input type="hidden" id="dirUnit" value="SCHOOL_BGH">
-   <div style="background:var(--soft);border:1px solid #bae6fd;border-radius:10px;padding:10px 12px;font-size:12.5px;color:#0c4a6e;margin-bottom:14px" id="dirRouteBox"></div>
+   <div style="background:var(--cobalt-soft);border:1px solid #BFDBFE;border-radius:10px;padding:10px 12px;font-size:12.5px;color:#1E3A8A;margin-bottom:14px" id="dirRouteBox"></div>
    <div class="field">
     <label for="dirSchool">Cơ sở giáo dục liên quan</label>
     <select id="dirSchool"></select>
@@ -434,8 +596,8 @@ button,input,select,textarea{font:inherit;color:inherit}
    </div>
    <div style="display:flex;justify-content:flex-end;gap:10px;margin-top:14px;flex-wrap:wrap">
     <button type="button" class="btn btn-ghost" onclick="closeDirectiveModal()">Hủy</button>
-    <button type="button" class="btn btn-export" onclick="previewUrgentMemo()">🖨️ Xem trước Công văn NĐ 30/2020</button>
-    <button type="submit" class="btn btn-primary" id="btnSendDirective">📨 Gửi &amp; Ghi Nhật Ký Hệ Thống</button>
+    <button type="button" class="btn btn-teal" onclick="previewUrgentMemo()">🖨️ Xem trước Công văn NĐ 30/2020</button>
+    <button type="submit" class="btn btn-cobalt" id="btnSendDirective">📨 Gửi &amp; Ghi Nhật Ký Hệ Thống</button>
    </div>
   </form>
  </div>
@@ -445,9 +607,9 @@ button,input,select,textarea{font:inherit;color:inherit}
 <div class="modal-overlay" id="docModal" onclick="if(event.target===this)closeDocModal()">
  <div class="doc-sheet" onclick="event.stopPropagation()">
   <div class="no-print" style="display:flex;justify-content:space-between;align-items:center;margin-bottom:20px;border-bottom:1px solid #ccc;padding-bottom:12px;flex-wrap:wrap;gap:8px">
-   <b style="font-family:sans-serif;color:var(--brand);font-size:14px" id="docModalBarTitle">Thể Thức Văn Bản Hành Chính Số 30/2020/NĐ-CP</b>
+   <b style="font-family:sans-serif;color:var(--cobalt);font-size:14px" id="docModalBarTitle">Thể Thức Văn Bản Hành Chính Số 30/2020/NĐ-CP</b>
    <div style="display:flex;gap:10px">
-    <button class="btn btn-export" style="font-family:sans-serif;font-size:12px" onclick="window.print()">🖨️ In / Lưu PDF</button>
+    <button class="btn btn-teal" style="font-family:sans-serif;font-size:12px" onclick="window.print()">🖨️ In / Lưu PDF</button>
     <button class="btn btn-ghost" style="font-family:sans-serif;font-size:12px" onclick="closeDocModal()">Đóng [Esc]</button>
    </div>
   </div>
@@ -496,17 +658,43 @@ let currentUser = null;
 try { currentUser = JSON.parse(localStorage.getItem('steg_user') || 'null'); } catch(e) {}
 
 let cachedPrivatePem = null;
-let lastStats = null;
+let liveStats = null;
 let doetReports = [];
 let directivesLog = [];
 let doetRbacUsers = [];
 let pendingDecodeId = null;
 let activeTab = 'heatmap';
+let viewMode = 'live'; // 'live' | 'demo'
+
+// Dữ liệu mô phỏng minh họa sân khấu (CHỈ hiển thị khi bấm nút "Mô phỏng Toàn TP", có banner ghi rõ)
+const DEMO_CITY_STATS = {
+  total: 48,
+  by_level: { '1': 18, '2': 16, '3': 10, '4': 4 },
+  sla_breached: 1,
+  overdue_48h: 1,
+  schools: [
+    { school_id: '', name: 'THPT Dương Văn Thì', area: 'TP. Thủ Đức (Thí điểm)', total: 9, resolved: 8, in_progress: 1, by_level: {'1':3,'2':3,'3':2,'4':1}, sla_overdue: 0, sla_escalated: 0, overdue_48h: 0 },
+    { school_id: '', name: 'THPT Nguyễn Hữu Huân', area: 'TP. Thủ Đức (Mô phỏng)', total: 7, resolved: 5, in_progress: 2, by_level: {'1':2,'2':2,'3':2,'4':1}, sla_overdue: 1, sla_escalated: 0, overdue_48h: 1 },
+    { school_id: '', name: 'THPT Thủ Đức', area: 'TP. Thủ Đức (Mô phỏng)', total: 6, resolved: 6, in_progress: 0, by_level: {'1':3,'2':2,'3':1,'4':0}, sla_overdue: 0, sla_escalated: 0, overdue_48h: 0 },
+    { school_id: '', name: 'THPT Gia Định', area: 'Q. Bình Thạnh (Mô phỏng)', total: 5, resolved: 5, in_progress: 0, by_level: {'1':2,'2':2,'3':1,'4':0}, sla_overdue: 0, sla_escalated: 0, overdue_48h: 0 },
+    { school_id: '', name: 'THPT Lê Hồng Phong', area: 'Quận 5 (Mô phỏng)', total: 4, resolved: 4, in_progress: 0, by_level: {'1':2,'2':1,'3':1,'4':0}, sla_overdue: 0, sla_escalated: 0, overdue_48h: 0 },
+    { school_id: '', name: '7 trường THPT cụm khác', area: 'Q.1 · Q.3 · Q.8 · Bình Tân (Mô phỏng)', total: 17, resolved: 15, in_progress: 2, by_level: {'1':6,'2':6,'3':3,'4':2}, sla_overdue: 0, sla_escalated: 0, overdue_48h: 0 },
+  ],
+  school_count_override: 12
+};
 
 function isDoetUser(u) {
   if (!u || !u.role) return false;
   const r = String(u.role).toUpperCase();
   return r === 'SO_GDDT' || r === 'SUPER_ADMIN' || r === 'ADMIN';
+}
+
+function setViewMode(mode) {
+  viewMode = mode;
+  document.getElementById('btnModeLive').className = 'mode-btn' + (mode === 'live' ? ' on' : '');
+  document.getElementById('btnModeDemo').className = 'mode-btn' + (mode === 'demo' ? ' demo-on' : '');
+  document.getElementById('demoModeBanner').style.display = mode === 'demo' ? 'flex' : 'none';
+  renderStatsView(mode === 'demo' ? DEMO_CITY_STATS : liveStats);
 }
 
 function switchTab(tab) {
@@ -517,10 +705,10 @@ function switchTab(tab) {
     if (p) p.classList.toggle('on', k === tab);
     if (b) b.classList.toggle('on', k === tab);
   });
-  const mapPipe = { rbac: 'pipe-step1', heatmap: 'pipe-step2', directives: 'pipe-step3' };
-  ['pipe-step1', 'pipe-step2', 'pipe-step3'].forEach(id => {
+  const mapStep = { rbac: 'step-1', heatmap: 'step-2', directives: 'step-3' };
+  ['step-1', 'step-2', 'step-3'].forEach(id => {
     const el = document.getElementById(id);
-    if (el) el.classList.toggle('active', mapPipe[tab] === id);
+    if (el) el.classList.toggle('on', mapStep[tab] === id);
   });
   if (tab === 'rbac' && !doetRbacUsers.length) loadDoetRbacUsers();
 }
@@ -530,14 +718,13 @@ function updateAuthUI() {
   document.getElementById('loginSection').style.display = authed ? 'none' : 'block';
   document.getElementById('dashboardMain').style.display = authed ? 'block' : 'none';
   document.getElementById('btnExportDoc').style.display = authed ? 'inline-flex' : 'none';
-  document.getElementById('btnTopDoetRbac').style.display = authed ? 'inline-flex' : 'none';
   document.getElementById('btnLogout').style.display = authed ? 'inline-flex' : 'none';
-  const badge = document.getElementById('soUserBadge');
+  const meta = document.getElementById('soStatusMeta');
   if (authed) {
-    badge.textContent = `🛡️ ${currentUser.full_name || currentUser.email} (${currentUser.role})`;
+    meta.innerHTML = `<span class="status-dot"></span><span>Giai đoạn Thí điểm · <b>${esc(currentUser.full_name || currentUser.email)}</b></span>`;
     refreshAll();
   } else {
-    badge.textContent = '🛡️ Yêu cầu đăng nhập Sở GD&ĐT';
+    meta.innerHTML = `<span class="status-dot" style="background:#F59E0B"></span><span>Yêu cầu đăng nhập Sở GD&amp;ĐT</span>`;
   }
 }
 
@@ -595,7 +782,7 @@ function handleUnauthorized() {
   setTimeout(() => { unauthorizedHandled = false; }, 2000);
 }
 
-/* ===== PHÂN QUYỀN QUẢN TRỊ SỞ GD&ĐT (TAB 3) ===== */
+/* ===== TAB 3: PHÂN QUYỀN CẤP SỞ -> ĐẦU MỐI BAN LÃNH ĐẠO TRƯỜNG (KHÔNG CAN THIỆP NỘI BỘ) ===== */
 async function loadDoetRbacUsers() {
   const tbody = document.getElementById('doetRbacBody');
   try {
@@ -605,76 +792,71 @@ async function loadDoetRbacUsers() {
     if (res.status === 401) { handleUnauthorized(); return; }
     if (!res.ok) throw new Error('HTTP ' + res.status);
     const list = await res.json();
+    // Sở GD&ĐT CHỈ quản lý đầu mối cấp Sở (SO_GDDT) và Ban Giám hiệu trường (BGH);
+    // nội bộ giáo viên/tổ tư vấn do Ban lãnh đạo nhà trường tự phân quyền.
     doetRbacUsers = (list || []).filter(u => {
       const r = String(u.role || '').toUpperCase();
-      return r !== 'STUDENT' && r !== 'PHU_HUYNH';
+      return r === 'SO_GDDT' || r === 'BGH';
     });
-    document.getElementById('kpiStaffCount').textContent = doetRbacUsers.length;
+    document.getElementById('kpiStaffCount').textContent = `${doetRbacUsers.length} đầu mối`;
     document.getElementById('pillRbac').textContent = doetRbacUsers.length;
 
     const roleOpts = [
-      ['SO_GDDT', 'Sở GD&ĐT · Giám sát & Văn bản khẩn (SO_GDDT)'],
-      ['BGH', 'Trường · Ban Giám hiệu (BGH — Cấp 1)'],
-      ['QLHS', 'Trường · Quản lý Học sinh / Giám thị (Cấp 2)'],
-      ['TTL', 'Trường · Tổ Tư vấn Tâm lý (Cấp 3)'],
-      ['GVCN', 'Trường · Giáo viên Chủ nhiệm (GVCN)'],
-      ['GV', 'Trường · Giáo viên bộ môn (GV)'],
-      ['SUPER_ADMIN', 'Hệ thống · Quản trị viên (SUPER_ADMIN)'],
+      ['SO_GDDT', 'Cấp Sở · Lãnh đạo / Thanh tra Sở (SO_GDDT)'],
+      ['BGH', 'Cấp Trường · Ban Giám hiệu điểm trường (BGH)'],
     ];
-    const clsOpts = ['ALL', '10A1', '10A2', '11A1', '11A3', '12A1', '12A2'];
 
     if (!doetRbacUsers.length) {
-      tbody.innerHTML = '<tr><td colspan="6" style="text-align:center;color:var(--mut);padding:18px">Chưa có danh sách cán bộ.</td></tr>';
+      tbody.innerHTML = '<tr><td colspan="5" style="text-align:center;color:var(--mut);padding:18px">Chưa có đầu mối cấp Sở / Ban Giám hiệu trường.</td></tr>';
       return;
     }
 
     tbody.innerHTML = doetRbacUsers.map(u => {
       const rUp = String(u.role || '').toUpperCase();
+      const unitName = rUp === 'SO_GDDT' ? 'Sở GD&ĐT TP.HCM' : (u.school_name || 'THPT Dương Văn Thì');
       return `
         <tr>
           <td><b>${esc(u.full_name)}</b><br><small style="color:var(--mut)">${esc(u.email)}</small></td>
-          <td><b>${esc(rUp === 'SO_GDDT' ? 'Sở GD&ĐT TP.HCM' : (u.school_name || 'THPT Dương Văn Thị'))}</b></td>
           <td>
-            <select id="doet-role-${esc(u.id)}" class="sel-inp" style="max-width:290px">
-              ${roleOpts.map(([v, l]) => `<option value="${v}" ${rUp === v ? 'selected' : ''}>${l}</option>`).join('')}
-            </select>
+            <b>${esc(unitName)}</b><br>
+            <small style="color:var(--mut)">${rUp === 'SO_GDDT' ? 'Giám sát liên trường' : 'Tự chủ phân quyền nội bộ trường'}</small>
           </td>
           <td>
-            <select id="doet-cls-${esc(u.id)}" class="sel-inp">
-              ${clsOpts.map(c => `<option value="${c}" ${(u.assigned_class || 'ALL') === c ? 'selected' : ''}>${c === 'ALL' ? 'Toàn đơn vị (ALL)' : 'Lớp ' + c}</option>`).join('')}
+            <select id="doet-role-${esc(u.id)}" class="sel-inp" style="max-width:310px">
+              ${roleOpts.map(([v, l]) => `<option value="${v}" ${rUp === v ? 'selected' : ''}>${l}</option>`).join('')}
             </select>
           </td>
           <td>
             <label style="display:inline-flex;align-items:center;gap:6px;cursor:pointer;font-size:12.5px">
               <input type="checkbox" id="doet-act-${esc(u.id)}" ${u.is_active !== false ? 'checked' : ''}>
-              <span class="status-pill ${u.is_active !== false ? 'status-ok' : 'status-bad'}">${u.is_active !== false ? 'Hoạt động' : 'Tạm khóa'}</span>
+              <span class="pill ${u.is_active !== false ? 'pill-ok' : 'pill-bad'}">${u.is_active !== false ? 'Đang cấp quyền' : 'Tạm khóa'}</span>
             </label>
           </td>
           <td style="text-align:right">
-            <button type="button" class="btn btn-export" style="padding:6px 12px;font-size:12px" onclick="saveDoetUserRole('${esc(u.id)}')">💾 Lưu quyền</button>
+            <button type="button" class="btn btn-teal" style="padding:6px 12px;font-size:12px" onclick="saveDoetUserRole('${esc(u.id)}')">💾 Lưu phân quyền</button>
           </td>
         </tr>
       `;
     }).join('');
   } catch (err) {
-    tbody.innerHTML = `<tr><td colspan="6" style="color:var(--bad);padding:18px;text-align:center">Không tải được danh sách cán bộ (${esc(err.message || err)}). Bấm <b>Đăng xuất</b> rồi đăng nhập lại hoặc bấm <b>Tải lại danh sách</b>.</td></tr>`;
+    tbody.innerHTML = `<tr><td colspan="5" style="color:var(--coral);padding:18px;text-align:center">Không tải được danh sách đầu mối (${esc(err.message || err)}).</td></tr>`;
   }
 }
 
 async function saveDoetUserRole(userId) {
   const roleEl = document.getElementById('doet-role-' + userId);
-  const clsEl = document.getElementById('doet-cls-' + userId);
   const actEl = document.getElementById('doet-act-' + userId);
-  if (!roleEl || !clsEl) return;
+  if (!roleEl) return;
   try {
     const res = await fetch(`${API_URL}/api/users/${encodeURIComponent(userId)}/role`, {
       method: 'PATCH',
       headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${token}` },
-      body: JSON.stringify({ role: roleEl.value, assigned_class: clsEl.value, is_active: actEl ? actEl.checked : true })
+      body: JSON.stringify({ role: roleEl.value, assigned_class: 'ALL', is_active: actEl ? actEl.checked : true })
     });
+    if (res.status === 401) { handleUnauthorized(); return; }
     const data = await res.json().catch(() => ({}));
     if (!res.ok) throw new Error(data.detail || `HTTP ${res.status}`);
-    StegToast.show(`✅ Sở GD&ĐT đã cập nhật quyền cho ${data.user.email} → ${roleEl.value}.`, 'ok');
+    StegToast.show(`✅ Sở GD&ĐT đã cập nhật quyền cấp trường cho ${data.user.email} → ${roleEl.value}.`, 'ok');
     await loadDoetRbacUsers();
   } catch (err) {
     StegToast.show('Không lưu được phân quyền: ' + (err.message || err), 'err');
@@ -686,6 +868,10 @@ function setDocDate() {
   const now = new Date();
   document.getElementById('docDateLine').textContent =
     `Thành phố Hồ Chí Minh, ngày ${now.getDate()} tháng ${now.getMonth() + 1} năm ${now.getFullYear()}`;
+}
+
+function getActiveStats() {
+  return viewMode === 'demo' ? DEMO_CITY_STATS : (liveStats || { total: 0, sla_breached: 0, schools: [] });
 }
 
 function openDocModal(mode, customData) {
@@ -711,20 +897,21 @@ function openDocModal(mode, customData) {
       </div>
     `;
   } else {
-    const stats = lastStats || { total: 0, sla_breached: 0, schools: [] };
-    const schools = stats.schools && stats.schools.length ? stats.schools : [{ name: 'THPT Dương Văn Thị', total: stats.total || 0, resolved: 0, in_progress: stats.total || 0, by_level: stats.by_level || {}, sla_overdue: 0, sla_escalated: 0, overdue_48h: 0 }];
+    const stats = getActiveStats();
+    const schools = stats.schools && stats.schools.length ? stats.schools : [{ name: 'THPT Dương Văn Thì', total: stats.total || 0, resolved: 0, in_progress: stats.total || 0, by_level: stats.by_level || {}, sla_overdue: 0, sla_escalated: 0, overdue_48h: 0 }];
+    const scCount = stats.school_count_override || schools.length;
     barTitle.textContent = 'Báo Cáo Cấp Sở (Chuẩn Thể Thức Công Văn Số 30/2020/NĐ-CP)';
     numLine.textContent = 'Số: ...../BC-SGDĐT-CTTT';
     box.innerHTML = `
       <div class="doc-title">
-        <h1>BÁO CÁO GIÁM SÁT AN TOÀN HỌC ĐƯỜNG (GIAI ĐOẠN THÍ ĐIỂM)<br>HỆ THỐNG CẢNH BÁO SỚM STEG-SHIELD 3.0</h1>
+        <h1>BÁO CÁO GIÁM SÁT AN TOÀN HỌC ĐƯỜNG (${viewMode === 'demo' ? 'MÔ PHỎNG TOÀN TP' : 'GIAI ĐOẠN THÍ ĐIỂM'})<br>HỆ THỐNG CẢNH BÁO SỚM STEG-SHIELD 3.0</h1>
         <div style="font-style:italic">Kính gửi: Bộ Giáo dục và Đào tạo, Ủy ban nhân dân Thành phố Hồ Chí Minh</div>
       </div>
       <div class="doc-body">
         <p>Thực hiện <b>Khoản 3 Điều 6 Nghị định số 80/2017/NĐ-CP</b>, <b>Điều 31 Nghị định số 56/2017/NĐ-CP</b>, <b>Nghị định số 13/2023/NĐ-CP</b> và <b>Công văn 3147/BGDĐT-HSSV năm 2026</b>, <b>Ủy ban nhân dân Thành phố Hồ Chí Minh — Sở Giáo dục và Đào tạo</b> báo cáo kết quả giám sát Bản đồ nhiệt và tiến độ xử lý (chỉ số metadata, không thu thập nội dung/danh tính học sinh) như sau:</p>
 
-        <h3>I. CHỈ SỐ GIÁM SÁT LIÊN TRƯỜNG (TRÍCH XUẤT SQL THỜI GIAN THỰC)</h3>
-        <p>Tổng số tín hiệu ghi nhận tại <b>${schools.length} cơ sở giáo dục thí điểm</b>: <b>${stats.total || 0} tín hiệu</b> (trong đó có <b>${stats.sla_breached || 0} hồ sơ quá hạn SLA / &gt; 48 giờ</b>; đã phát hành <b>${directivesLog.length} văn bản khẩn/phiếu điều phối</b>).</p>
+        <h3>I. CHỈ SỐ GIÁM SÁT LIÊN TRƯỜNG</h3>
+        <p>Tổng số tín hiệu ghi nhận tại <b>${scCount} cơ sở giáo dục</b>: <b>${stats.total || 0} tín hiệu</b> (trong đó có <b>${stats.sla_breached || 0} hồ sơ quá hạn SLA / &gt; 48 giờ</b>; đã phát hành <b>${directivesLog.length} văn bản khẩn/phiếu điều phối</b>).</p>
         <table>
           <thead>
             <tr>
@@ -745,7 +932,7 @@ function openDocModal(mode, customData) {
         </table>
 
         <h3>II. KỶ CƯƠNG PHÂN CẤP &amp; CƠ CHẾ CHỐNG BỆNH THÀNH TÍCH</h3>
-        <p>• <b>Đúng thẩm quyền cơ sở (NĐ 80/2017):</b> 100% tin báo học đường đi thẳng về Ban Giám hiệu nhà trường xử lý ban đầu; không tạo kênh vượt cấp gây xáo trộn quản lý.</p>
+        <p>• <b>Đúng thẩm quyền cơ sở (NĐ 80/2017):</b> 100% tin báo học đường đi thẳng về Ban Giám hiệu nhà trường xử lý ban đầu; Sở chỉ phân quyền cấp đầu mối trường học, nội bộ giáo viên do Ban lãnh đạo trường tự chủ phân quyền.</p>
         <p>• <b>Giám sát Zero-Knowledge (NĐ 13/2023):</b> Sở chỉ nhận Bản đồ nhiệt và đồng hồ SLA; trường chậm xử lý quá 48 giờ tự động kích hoạt Báo động đỏ khóa mã băm và Sở phát hành Văn bản khẩn trực tiếp về Bảng Điều Phối Hiệu trưởng.</p>
         <p>• <b>Ngoại lệ Điều 18 Luật Tố cáo 2018:</b> Hồ sơ liên quan trực tiếp Ban Giám hiệu thuộc thẩm quyền Giám đốc Sở (mã hóa Hybrid RSA-OAEP-256). Số hồ sơ hiện tiếp nhận: <b>${doetReports.length}</b>.</p>
       </div>
@@ -759,13 +946,14 @@ function closeDocModal() { document.getElementById('docModal').style.display = '
 function openDirectiveComposer(unit, schoolName, schoolId) {
   document.getElementById('dirUnit').value = unit;
   const sel = document.getElementById('dirSchool');
-  const schools = (lastStats && lastStats.schools && lastStats.schools.length)
-    ? lastStats.schools
-    : [{ school_id: '', name: schoolName || 'THPT Dương Văn Thị' }];
+  const st = getActiveStats();
+  const schools = (st && st.schools && st.schools.length)
+    ? st.schools
+    : [{ school_id: '', name: schoolName || 'THPT Dương Văn Thì' }];
   sel.innerHTML = schools.map(s => `<option value="${esc(s.school_id || '')}" ${s.name === schoolName ? 'selected' : ''}>${esc(s.name)}</option>`).join('');
   if (schoolId) sel.value = schoolId;
 
-  const chosenName = sel.options[sel.selectedIndex]?.text || schoolName || 'THPT Dương Văn Thị';
+  const chosenName = sel.options[sel.selectedIndex]?.text || schoolName || 'THPT Dương Văn Thì';
   const routeBox = document.getElementById('dirRouteBox');
   const modalTitle = document.getElementById('dirModalTitle');
   const titleInp = document.getElementById('dirTitle');
@@ -795,7 +983,7 @@ function closeDirectiveModal() { document.getElementById('directiveModal').style
 function previewUrgentMemo() {
   const unit = document.getElementById('dirUnit').value;
   const sel = document.getElementById('dirSchool');
-  const sName = sel.options[sel.selectedIndex]?.text || 'THPT Dương Văn Thị';
+  const sName = sel.options[sel.selectedIndex]?.text || 'THPT Dương Văn Thì';
   const recipientLabel = unit === 'SCHOOL_BGH' ? `Hiệu trưởng Trường ${sName}` : unit === 'PA03' ? 'Phòng PA03 — Công an TP.HCM và Công an địa bàn' : 'Tổng đài Quốc gia Bảo vệ Trẻ em 111';
   const channel = unit === 'SCHOOL_BGH' ? `Chuyển trực tiếp lên Bảng Điều Phối BGH Trường ${sName} (SQL Live) + Audit Trail` : unit === 'PA03' ? 'Phiếu chuyển tuyến theo Quy chế 02/QCPH-CATP-SGDĐT' : 'Kích hoạt Tổng đài Quốc gia 111 (24/7)';
   openDocModal('urgent', { docNumber: 'CVK-2026-DỰ-THẢO', title: document.getElementById('dirTitle').value, recipientLabel, content: document.getElementById('dirContent').value, channel });
@@ -815,6 +1003,7 @@ document.getElementById('directiveForm').onsubmit = async (e) => {
       headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${token}` },
       body: JSON.stringify({ target_unit: unit, school_id: schoolId, title, content })
     });
+    if (res.status === 401) { handleUnauthorized(); return; }
     const data = await res.json().catch(() => ({}));
     if (!res.ok) throw new Error(data.detail || `HTTP ${res.status}`);
     closeDirectiveModal();
@@ -833,14 +1022,10 @@ document.addEventListener('keydown', e => {
   if (e.key === 'Escape') { closeDocModal(); closeDirectiveModal(); }
 });
 
-/* ===== CRYPTO & LSB EXTRACTOR (NGOẠI LỆ ĐIỀU 18 LUẬT TỐ CÁO 2018) ===== */
-function b64ToBytes(b64) {
-  const s = atob(b64); const out = new Uint8Array(s.length);
-  for (let i = 0; i < s.length; i++) out[i] = s.charCodeAt(i);
-  return out;
-}
+/* ===== CRYPTO & LSB EXTRACTOR (ĐIỀU 18 LUẬT TỐ CÁO 2018) ===== */
+function b64ToBytes(b64) { const s = atob(b64), o = new Uint8Array(s.length); for (let i = 0; i < s.length; i++) o[i] = s.charCodeAt(i); return o; }
 function lsbExtract(px, count) {
-  const out = new Uint8Array(count); const total = count * 8; let bit = 0, i = 0;
+  const out = new Uint8Array(count), total = count * 8; let bit = 0, i = 0;
   while (i < px.length && bit < total) {
     for (let c = 0; c < 3; c++) { if (bit >= total) break; out[bit >> 3] |= (px[i + c] & 1) << (7 - (bit & 7)); bit++; }
     i += 4;
@@ -872,8 +1057,8 @@ async function decryptDoetBlob(blob, wrappedKeyB64, privatePem) {
 function downloadDataUrl(url, filename) { const a = document.createElement('a'); a.href = url; a.download = filename; document.body.appendChild(a); a.click(); a.remove(); }
 function updateRamKeyBadge() {
   const b = document.getElementById('keyRamBadge'), btn = document.getElementById('btnClearKey');
-  if (cachedPrivatePem) { b.className = 'status-pill status-ok'; b.textContent = '🔓 Đã nạp khóa riêng trong RAM'; btn.style.display = 'inline-flex'; }
-  else { b.className = 'status-pill status-warn'; b.textContent = '🔒 Chưa nạp khóa riêng (.pem)'; btn.style.display = 'none'; }
+  if (cachedPrivatePem) { b.className = 'pill pill-ok'; b.textContent = '🔓 Đã nạp khóa riêng trong RAM'; btn.style.display = 'inline-flex'; }
+  else { b.className = 'pill pill-warn'; b.textContent = '🔒 Chưa nạp khóa riêng (.pem)'; btn.style.display = 'none'; }
 }
 function clearRamKey() { cachedPrivatePem = null; document.querySelectorAll('.doet-decoded-slot').forEach(el => { el.innerHTML = ''; }); updateRamKeyBadge(); }
 function startDecodeDoet(reportId) { if (cachedPrivatePem) { runDecodeDoet(reportId, cachedPrivatePem); return; } pendingDecodeId = reportId; const inp = document.getElementById('doetPemInput'); inp.value = ''; inp.click(); }
@@ -895,91 +1080,106 @@ function downloadDoetEvidenceTxt(reportId) {
 }
 async function runDecodeDoet(reportId, pem) {
   const slot = document.getElementById('decoded-' + reportId); if (!slot) return;
-  slot.innerHTML = '<div style="padding:10px;color:var(--brand);font-size:13px">⏳ Đang giải mã RSA-OAEP + AES-256-GCM trong RAM trình duyệt...</div>';
+  slot.innerHTML = '<div style="padding:10px;color:var(--cobalt);font-size:13px">⏳ Đang giải mã RSA-OAEP + AES-256-GCM trong RAM trình duyệt...</div>';
   try {
     const row = doetReports.find(r => r.id === reportId); if (!row || !row.wrapped_key) throw new Error('Thiếu wrapped_key.');
     const imgRes = await fetch(`${API_URL}/api/v1/doet/reports/${encodeURIComponent(reportId)}/image`, { headers: { 'Authorization': `Bearer ${token}` } });
+    if (imgRes.status === 401) { handleUnauthorized(); return; }
     if (!imgRes.ok) throw new Error('HTTP ' + imgRes.status);
     const payload = await decryptDoetBlob(await imgRes.blob(), row.wrapped_key, pem);
     decodedDoetCache[reportId] = payload;
     const msgs = Array.isArray(payload.messages) && payload.messages.length ? payload.messages.map(m => '• ' + m).join('\n') : '(Không có tin nhắn)';
     const imgsHtml = Array.isArray(payload.images) && payload.images.length
-      ? `<div style="display:flex;gap:10px;flex-wrap:wrap;margin:8px 0">${payload.images.map((u, i) => `<div style="background:#fff;border:1px solid #fdba74;border-radius:8px;padding:6px;text-align:center"><img src="${esc(u)}" style="max-width:170px;max-height:120px;border-radius:6px;display:block;margin-bottom:6px"><button type="button" class="btn btn-export" style="padding:3px 9px;font-size:11.5px" onclick="downloadDataUrl(decodedDoetCache['${esc(reportId)}'].images[${i}], 'bang_chung_so_${esc(reportId)}_${i+1}.jpg')">📥 Tải ảnh #${i+1}</button></div>`).join('')}</div>` : '';
-    slot.innerHTML = `<div class="doet-decoded"><div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:6px"><b style="color:#c2410c;font-size:13px">🔓 NỘI DUNG GIẢI MÃ ĐỘC LẬP (THUẦN RAM)</b><div style="display:flex;gap:6px"><button type="button" class="btn btn-export" style="padding:4px 10px;font-size:12px" onclick="downloadDoetEvidenceTxt('${esc(reportId)}')">📥 Tải biên bản (.TXT)</button><button type="button" class="btn btn-ghost" style="padding:4px 10px;font-size:12px" onclick="clearDecoded('${esc(reportId)}')">🧹 Xóa màn hình</button></div></div><pre>${esc(msgs)}</pre>${imgsHtml}</div>`;
+      ? `<div style="display:flex;gap:10px;flex-wrap:wrap;margin:8px 0">${payload.images.map((u, i) => `<div style="background:#fff;border:1px solid #FDBA74;border-radius:8px;padding:6px;text-align:center"><img src="${esc(u)}" style="max-width:170px;max-height:120px;border-radius:6px;display:block;margin-bottom:6px"><button type="button" class="btn btn-teal" style="padding:3px 9px;font-size:11.5px" onclick="downloadDataUrl(decodedDoetCache['${esc(reportId)}'].images[${i}], 'bang_chung_so_${esc(reportId)}_${i+1}.jpg')">📥 Tải ảnh #${i+1}</button></div>`).join('')}</div>` : '';
+    slot.innerHTML = `<div class="doet-decoded"><div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:6px"><b style="color:#C2410C;font-size:13px">🔓 NỘI DUNG GIẢI MÃ ĐỘC LẬP (THUẦN RAM)</b><div style="display:flex;gap:6px"><button type="button" class="btn btn-teal" style="padding:4px 10px;font-size:12px" onclick="downloadDoetEvidenceTxt('${esc(reportId)}')">📥 Tải biên bản (.TXT)</button><button type="button" class="btn btn-ghost" style="padding:4px 10px;font-size:12px" onclick="clearDecoded('${esc(reportId)}')">🧹 Xóa màn hình</button></div></div><pre>${esc(msgs)}</pre>${imgsHtml}</div>`;
     StegToast.show(`Đã giải mã hồ sơ ${reportId} thành công.`, 'ok');
   } catch (err) {
-    slot.innerHTML = `<div style="margin-top:8px;padding:10px;border-radius:8px;background:#fee2e2;color:#b91c1c;font-size:13px">❌ Giải mã thất bại: ${esc(err.message || err)}</div>`;
+    slot.innerHTML = `<div style="margin-top:8px;padding:10px;border-radius:8px;background:var(--coral-soft);color:var(--coral);font-size:13px">❌ Giải mã thất bại: ${esc(err.message || err)}</div>`;
   }
 }
 function clearDecoded(reportId) { delete decodedDoetCache[reportId]; const s = document.getElementById('decoded-' + reportId); if (s) s.innerHTML = ''; }
 
-/* ===== TẢI DỮ LIỆU THẬT ===== */
-async function loadSupervisorStats() {
+/* ===== RENDER & FETCH DỮ LIỆU THẬT ===== */
+function renderStatsView(stats) {
   const tbody = document.getElementById('schoolsTableBody');
   const barsEl = document.getElementById('levelBars');
+  const sData = stats || { total: 0, by_level: {'1':0,'2':0,'3':0,'4':0}, sla_breached: 0, schools: [] };
+  const schools = (sData.schools && sData.schools.length)
+    ? sData.schools
+    : [{ school_id: '', name: 'THPT Dương Văn Thì', area: 'TP. Thủ Đức (Thí điểm)', total: sData.total || 0, resolved: 0, in_progress: sData.total || 0, by_level: sData.by_level || {}, sla_overdue: 0, sla_escalated: 0, overdue_48h: 0 }];
+
+  const scCount = sData.school_count_override || schools.length;
+  document.getElementById('kpiSchools').textContent = `${scCount} trường`;
+  document.getElementById('kpiTotal').textContent = `· ${sData.total ?? 0} tín hiệu`;
+  document.getElementById('kpiSchoolsSub').textContent = viewMode === 'demo' ? 'Chế độ Mô phỏng Toàn TP · Metadata-only' : 'SQL Live · THPT Dương Văn Thì';
+
+  const breached = sData.sla_breached ?? 0;
+  document.getElementById('kpiBreached').textContent = breached;
+  document.getElementById('kpiOverdueCard').classList.toggle('has-alert', breached > 0);
+  document.getElementById('kpiPulseDot').style.display = breached > 0 ? 'inline-block' : 'none';
+  document.getElementById('heatmapSourceBadge').textContent = viewMode === 'demo' ? '🎬 Mô phỏng Toàn TP (Demo)' : '📊 SQL Live · Thí điểm';
+  document.getElementById('levelTotalPill').textContent = `${sData.total ?? 0} tín hiệu`;
+
+  tbody.innerHTML = schools.map(s => {
+    const bl = s.by_level || {};
+    const overdue = (s.sla_overdue || 0) + (s.sla_escalated || 0) + (s.overdue_48h || 0);
+    const isRed = overdue > 0;
+    const tot = s.total || 0;
+    const donePct = tot > 0 ? Math.round(((s.resolved || 0) / tot) * 100) : 100;
+    const pill = isRed
+      ? `<span class="pill pill-bad"><span class="pulse-dot" style="width:7px;height:7px"></span> QUÁ HẠN &gt; 48H (${overdue})</span>`
+      : (bl['4'] || 0) > 0
+        ? '<span class="pill pill-warn">▲ Có tín hiệu Cấp 4</span>'
+        : '<span class="pill pill-ok">● Đúng tiến độ (&lt; 48h)</span>';
+    return `
+      <tr class="${isRed ? 'row-alert' : ''}">
+        <td><b>${esc(s.name)}</b><br><small style="color:var(--mut)">${esc(s.area || 'TP. Thủ Đức · Thí điểm')}</small></td>
+        <td class="tnum">
+          <b>${tot} tin</b> <small style="color:var(--mut)">(${s.resolved || 0} xong · ${s.in_progress != null ? s.in_progress : tot} đang xử lý)</small>
+          <div class="bar-wrap" style="height:6px;max-width:155px"><div class="bar-fill" style="width:${donePct}%;background:${isRed?'var(--coral)':'var(--teal)'}"></div></div>
+        </td>
+        <td class="tnum" style="white-space:nowrap">
+          <span class="pill pill-ok">L1:${bl['1']||0}</span>
+          <span class="pill pill-info">L2:${bl['2']||0}</span>
+          <span class="pill pill-warn">L3:${bl['3']||0}</span>
+          <span class="pill pill-bad">L4:${bl['4']||0}</span>
+        </td>
+        <td>${pill}</td>
+        <td style="text-align:right">
+          <button type="button" class="btn ${isRed ? 'btn-coral-pulse' : 'btn-cobalt'}" style="padding:6px 11px;font-size:12px" onclick="openDirectiveComposer('SCHOOL_BGH', '${esc(s.name)}', '${esc(s.school_id || '')}')">
+            📄 Văn bản khẩn
+          </button>
+        </td>
+      </tr>
+    `;
+  }).join('');
+
+  const total = sData.total || 0;
+  const bl = sData.by_level || { '1': 0, '2': 0, '3': 0, '4': 0 };
+  const meta = [
+    { k: '1', label: 'Cấp 1 — Lưu ý sớm (SLA 24h)', color: '#059669' },
+    { k: '2', label: 'Cấp 2 — Tẩy chay / mâu thuẫn (SLA 12h)', color: '#1D4ED8' },
+    { k: '3', label: 'Cấp 3 — Đe dọa nghiêm trọng (SLA 2h)', color: '#D97706' },
+    { k: '4', label: 'Cấp 4 — Khẩn cấp PCCC (SLA 2h)', color: '#E11D48' },
+  ];
+  barsEl.innerHTML = meta.map(m => {
+    const cnt = bl[m.k] || 0;
+    const pct = total > 0 ? Math.round((cnt / total) * 100) : 0;
+    return `<div class="stat-row"><div style="display:flex;justify-content:space-between;font-weight:700;font-size:12.5px"><span>${m.label}</span><span class="tnum" style="color:${m.color}">${cnt} (${pct}%)</span></div><div class="bar-wrap"><div class="bar-fill" style="width:${pct}%;background:${m.color}"></div></div></div>`;
+  }).join('');
+}
+
+async function loadSupervisorStats() {
   try {
     const res = await fetch(`${API_URL}/api/v1/supervisor/stats`, { headers: { 'Authorization': `Bearer ${token}` } });
     if (res.status === 401) { handleUnauthorized(); return; }
     if (!res.ok) throw new Error('HTTP ' + res.status);
-    const stats = await res.json();
-    lastStats = stats;
-
-    const schools = (stats.schools && stats.schools.length)
-      ? stats.schools
-      : [{ school_id: '', name: 'THPT Dương Văn Thị', total: stats.total || 0, resolved: 0, in_progress: stats.total || 0, by_level: stats.by_level || {}, sla_overdue: 0, sla_escalated: 0, overdue_48h: 0 }];
-    document.getElementById('kpiSchools').textContent = `${schools.length} trường`;
-    document.getElementById('kpiTotal').textContent = `${stats.total ?? 0} tin`;
-    document.getElementById('kpiBreached').textContent = stats.sla_breached ?? 0;
-
-    tbody.innerHTML = schools.map(s => {
-      const bl = s.by_level || {};
-      const overdue = (s.sla_overdue || 0) + (s.sla_escalated || 0) + (s.overdue_48h || 0);
-      const isRed = overdue > 0;
-      const tot = s.total || 0;
-      const donePct = tot > 0 ? Math.round(((s.resolved || 0) / tot) * 100) : 100;
-      const pill = isRed
-        ? `<span class="status-pill status-bad">🚨 BÁO ĐỘNG ĐỎ (${overdue} quá hạn)</span>`
-        : (bl['4'] || 0) > 0
-          ? '<span class="status-pill status-warn">▲ Có tín hiệu Cấp 4</span>'
-          : '<span class="status-pill status-ok">● Đúng hạn (&lt; 48h)</span>';
-      return `
-        <tr style="${isRed ? 'background:#fef2f2' : ''}">
-          <td><b>${esc(s.name)}</b><br><small style="color:var(--mut)">Thí điểm · TP. Thủ Đức</small></td>
-          <td>
-            <b>${tot} tín hiệu</b> <small style="color:var(--mut)">(${s.resolved || 0} xong · ${s.in_progress != null ? s.in_progress : tot} đang xử lý)</small>
-            <div class="bar-wrap" style="height:6px;max-width:160px"><div class="bar-fill" style="width:${donePct}%;background:${isRed?'#dc2626':'#16a34a'}"></div></div>
-          </td>
-          <td>
-            <span class="status-pill status-ok">L1: ${bl['1']||0}</span>
-            <span class="status-pill status-info">L2: ${bl['2']||0}</span>
-            <span class="status-pill status-warn">L3: ${bl['3']||0}</span>
-            <span class="status-pill status-bad">L4: ${bl['4']||0}</span>
-          </td>
-          <td>${pill}</td>
-          <td style="text-align:right">
-            <button type="button" class="btn ${isRed ? 'btn-alert' : 'btn-primary'}" style="padding:6px 11px;font-size:12px" onclick="openDirectiveComposer('SCHOOL_BGH', '${esc(s.name)}', '${esc(s.school_id || '')}')">
-              📄 Văn bản khẩn
-            </button>
-          </td>
-        </tr>
-      `;
-    }).join('');
-
-    const total = stats.total || 0;
-    const bl = stats.by_level || { '1': 0, '2': 0, '3': 0, '4': 0 };
-    const meta = [
-      { k: '1', label: 'Cấp 1 — Lưu ý sớm (SLA nội bộ 24h)', color: '#16a34a' },
-      { k: '2', label: 'Cấp 2 — Tẩy chay / mâu thuẫn (SLA 12h)', color: '#0284c7' },
-      { k: '3', label: 'Cấp 3 — Đe dọa nghiêm trọng (SLA 2h)', color: '#f59e0b' },
-      { k: '4', label: 'Cấp 4 — Khẩn cấp (PCCC < 5s · SLA 2h)', color: '#dc2626' },
-    ];
-    barsEl.innerHTML = meta.map(m => {
-      const cnt = bl[m.k] || 0;
-      const pct = total > 0 ? Math.round((cnt / total) * 100) : 0;
-      return `<div class="nlp-stat"><div style="display:flex;justify-content:space-between;font-weight:700;font-size:13px"><span>${m.label}</span><span style="color:${m.color}">${cnt} (${pct}%)</span></div><div class="bar-wrap"><div class="bar-fill" style="width:${pct}%;background:${m.color}"></div></div></div>`;
-    }).join('');
+    liveStats = await res.json();
+    if (viewMode === 'live') renderStatsView(liveStats);
   } catch (err) {
-    tbody.innerHTML = `<tr><td colspan="5" style="color:var(--bad);padding:16px">Lỗi tải chỉ số giám sát: ${esc(err.message || err)}</td></tr>`;
+    if (viewMode === 'live') {
+      document.getElementById('schoolsTableBody').innerHTML = `<tr><td colspan="5" style="color:var(--coral);padding:16px">Lỗi tải chỉ số giám sát: ${esc(err.message || err)}</td></tr>`;
+    }
   }
 }
 
@@ -993,13 +1193,13 @@ async function loadDirectivesLog() {
     document.getElementById('kpiDirectives').textContent = directivesLog.length;
     document.getElementById('pillDirectives').textContent = directivesLog.length;
     if (!directivesLog.length) {
-      el.innerHTML = '<div style="padding:16px;text-align:center;color:var(--mut);border:1px dashed var(--line);border-radius:10px">Chưa có văn bản khẩn nào được ban hành trong phiên này.</div>';
+      el.innerHTML = '<div style="padding:18px;text-align:center;color:var(--mut);border:1px dashed var(--line);border-radius:10px">Chưa có văn bản khẩn nào được ban hành trong phiên này.</div>';
       return;
     }
     el.innerHTML = directivesLog.map(d => `
       <div class="report-item">
         <div class="report-item-hd">
-          <b style="color:var(--brand)">${esc(d.title)}</b>
+          <b style="color:var(--cobalt)">${esc(d.title)}</b>
           <small style="color:var(--mut)">${d.created_at ? new Date(d.created_at).toLocaleString('vi-VN') : ''}</small>
         </div>
         <div style="font-size:12.5px;color:var(--ink);white-space:pre-line">${esc(d.content)}</div>
@@ -1035,11 +1235,11 @@ async function loadDoetReports() {
           <div class="report-item-hd">
             <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
               <b>${esc(r.id)}</b>
-              <span class="status-pill status-${lvlCls}">Cấp ${lvl}</span>
-              ${r.emergency ? '<span class="status-pill status-bad">🚨 KHẨN CẤP</span>' : ''}
-              <span class="status-pill status-info">Điều 18 Luật Tố cáo 2018</span>
+              <span class="pill pill-${lvlCls}">Cấp ${lvl}</span>
+              ${r.emergency ? '<span class="pill pill-bad">🚨 KHẨN CẤP</span>' : ''}
+              <span class="pill pill-info">Điều 18 Luật Tố cáo 2018</span>
             </div>
-            <button type="button" class="btn btn-primary" style="padding:6px 12px;font-size:12.5px" onclick="startDecodeDoet('${esc(r.id)}')">🔑 Giải mã hồ sơ</button>
+            <button type="button" class="btn btn-cobalt" style="padding:6px 12px;font-size:12.5px" onclick="startDecodeDoet('${esc(r.id)}')">🔑 Giải mã hồ sơ</button>
           </div>
           <div style="font-size:12.5px;color:var(--mut);display:flex;gap:14px;flex-wrap:wrap">
             <span>🕒 Gửi: <b>${esc(created)}</b></span>

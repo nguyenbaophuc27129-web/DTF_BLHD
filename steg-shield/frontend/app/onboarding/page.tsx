@@ -14,7 +14,7 @@ import {
 } from 'lucide-react'
 
 const DEFAULT_SLUG = 'thpt-duong-van-thi'
-const DEFAULT_NAME = 'THPT Dương Văn Thị'
+const DEFAULT_NAME = 'THPT Dương Văn Thì'
 
 const STEPS = [
   {
@@ -175,7 +175,7 @@ export default function OnboardingPage() {
                   value={schoolName}
                   onChange={(e) => setSchoolName(e.target.value)}
                   className="w-full px-3 py-2 border border-slate-300 rounded-lg text-sm focus:ring-2 focus:ring-blue-500"
-                  placeholder="Ví dụ: THPT Dương Văn Thị"
+                  placeholder="Ví dụ: THPT Dương Văn Thì"
                 />
               </div>
               <div>

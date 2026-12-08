@@ -86,7 +86,7 @@ export default function MathQuizPage() {
           </div>
           <div>
             <b className="text-sm block">K12Online — Phòng Kiểm Tra Trực Tuyến</b>
-            <span className="text-xs text-[#5b6b85]">Trường THPT Dương Văn Thị · Học kỳ I 2026</span>
+            <span className="text-xs text-[#5b6b85]">Trường THPT Dương Văn Thì · Học kỳ I 2026</span>
           </div>
         </div>
 

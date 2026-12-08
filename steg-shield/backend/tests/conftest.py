@@ -105,7 +105,7 @@ class FakeDB:
         return [
             {**u, "school_name": "THPT Test"}
             for u in self.users.values()
-            if (u.get("role") or "").upper() not in ("STUDENT", "PHU_HUYNH")
+            if (u.get("role") or "").upper() in ("SO_GDDT", "BGH")
         ]
 
     def update_user_role(self, user_id, new_role, assigned_class=None, is_active=None):

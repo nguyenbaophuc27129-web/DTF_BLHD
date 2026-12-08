@@ -357,13 +357,13 @@ class DatabaseService:
     def seed_defaults(self):
         db: Session = SessionLocal()
         try:
-            # 1. Seed School THPT Dương Văn Thị
+            # 1. Seed School THPT Dương Văn Thì
             school = db.query(SchoolModel).filter(SchoolModel.slug == "thpt-duong-van-thi").first()
             if not school:
                 pub_key, enc_priv_key = generate_rsa_keypair("BGH@2026")
                 school = SchoolModel(
                     id=str(uuid.uuid4()),
-                    name="THPT Dương Văn Thị",
+                    name="THPT Dương Văn Thì",
                     slug="thpt-duong-van-thi",
                     public_key=pub_key,
                     encrypted_private_key=enc_priv_key,
@@ -372,8 +372,8 @@ class DatabaseService:
                 db.add(school)
                 db.commit()
                 db.refresh(school)
-            elif school.name == "THPT Dương Văn Thì":
-                school.name = "THPT Dương Văn Thị"
+            elif school.name == "THPT Dương Văn Thị":
+                school.name = "THPT Dương Văn Thì"
                 db.commit()
                 db.refresh(school)
 
@@ -804,8 +804,9 @@ class DatabaseService:
             db.close()
 
     def list_management_users_all(self) -> List[Dict[str, Any]]:
-        """Danh sách cán bộ quản lý & chuyên trách liên trường cho Sở GD&ĐT phân quyền
-        (loại trừ tài khoản học sinh/phụ huynh)."""
+        """Danh sách đầu mối cấp Sở (SO_GDDT) và Ban lãnh đạo điểm trường (BGH)
+        để Sở GD&ĐT phân quyền cấp trường — KHÔNG chạm nội bộ giáo viên/bộ phận
+        (QLHS, TTL, GVCN, GV do Ban Giám hiệu nhà trường tự chủ phân quyền)."""
         db = SessionLocal()
         try:
             schools = {s["id"]: s["name"] for s in self.get_all_schools()}
@@ -823,7 +824,7 @@ class DatabaseService:
                     "created_at": u.created_at.isoformat() if u.created_at else None,
                 }
                 for u in users
-                if (u.role or "").upper() not in ("STUDENT", "PHU_HUYNH")
+                if (u.role or "").upper() in ("SO_GDDT", "BGH")
             ]
         finally:
             db.close()

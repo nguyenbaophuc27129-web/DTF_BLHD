@@ -254,7 +254,8 @@ async def get_school_public_key_api(school_id: str):
 # ===== USER MANAGEMENT & RBAC DELEGATION (MODULE 1 & 4) =====
 
 BGH_ASSIGNABLE_ROLES = {"BGH", "QLHS", "TTL", "GVCN", "GV"}
-DOET_ASSIGNABLE_ROLES = {"SO_GDDT", "BGH", "QLHS", "TTL", "GVCN", "GV", "SUPER_ADMIN"}
+DOET_ASSIGNABLE_ROLES = {"SO_GDDT", "BGH"}
+ADMIN_ASSIGNABLE_ROLES = {"SO_GDDT", "BGH", "QLHS", "TTL", "GVCN", "GV", "SUPER_ADMIN"}
 
 
 @app.get("/api/users")
@@ -295,8 +296,25 @@ async def update_user_role_endpoint(
             raise HTTPException(status_code=404, detail="Không tìm thấy người dùng.")
         if target.get("school_id") != user.get("school_id") or (target.get("role") or "").upper() in ("SO_GDDT", "SUPER_ADMIN"):
             raise HTTPException(status_code=403, detail="Ban Giám Hiệu không có thẩm quyền thay đổi tài khoản cấp Sở/Hệ thống.")
-    elif actor_role in ("SO_GDDT", "SUPER_ADMIN", "ADMIN"):
+    elif actor_role == "SO_GDDT":
+        # Sở GD&ĐT chỉ phân quyền cấp Sở (SO_GDDT) và đầu mối Ban Giám hiệu điểm trường (BGH);
+        # nội bộ trường (QLHS/TTL/GVCN/GV) thuộc quyền tự chủ của Ban lãnh đạo nhà trường.
         if new_role not in DOET_ASSIGNABLE_ROLES:
+            raise HTTPException(
+                status_code=403,
+                detail="Sở GD&ĐT chỉ phân quyền cấp Sở (SO_GDDT) và Ban Giám hiệu trường (BGH). "
+                       "Nội bộ giáo viên/tổ tư vấn do Ban Giám hiệu trường tự phân quyền.",
+            )
+        target = db_service.get_user(target_user_id)
+        if not target:
+            raise HTTPException(status_code=404, detail="Không tìm thấy người dùng.")
+        if (target.get("role") or "").upper() not in ("SO_GDDT", "BGH"):
+            raise HTTPException(
+                status_code=403,
+                detail="Tài khoản nội bộ trường do Ban Giám hiệu nhà trường trực tiếp phân quyền — Sở không can thiệp nội bộ.",
+            )
+    elif actor_role in ("SUPER_ADMIN", "ADMIN"):
+        if new_role not in ADMIN_ASSIGNABLE_ROLES:
             raise HTTPException(status_code=400, detail=f"Vai trò không hợp lệ: {new_role}")
     else:
         raise HTTPException(status_code=403, detail="Chỉ Ban Giám Hiệu hoặc Sở GD&ĐT mới có thẩm quyền phân quyền hệ thống.")
@@ -1732,7 +1750,7 @@ async def create_doet_directive(
         school = db_service.get_school_by_id(body.school_id) or db_service.get_school_by_slug(body.school_id)
     if not school:
         all_schools = db_service.get_all_schools() if hasattr(db_service, "get_all_schools") else []
-        school = all_schools[0] if all_schools else {"id": user.get("school_id"), "name": "THPT Dương Văn Thị"}
+        school = all_schools[0] if all_schools else {"id": user.get("school_id"), "name": "THPT Dương Văn Thì"}
     school_id = school["id"]
     school_name = school["name"]
 

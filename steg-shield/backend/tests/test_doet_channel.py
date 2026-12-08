@@ -224,10 +224,17 @@ class TestDoetChannel:
         r_esc = client.patch(f"/api/users/{gv['id']}/role", headers=hbgh, json={"role": "SO_GDDT", "assigned_class": "ALL"})
         assert r_esc.status_code == 403
 
-        # Sở GD&ĐT liệt kê cán bộ quản lý & phân quyền cấp Sở/trường OK
+        # Sở GD&ĐT CHỈ thấy & phân quyền cấp Sở (SO_GDDT) + đầu mối BGH trường;
+        # cố can thiệp giáo viên nội bộ (GV) bị chặn 403 để tôn trọng tự chủ nhà trường!
         so = _login(client)
         hso = {"Authorization": f"Bearer {so}"}
         mgmt = client.get("/api/users", headers=hso).json()
-        assert all((u.get("role") or "").upper() != "STUDENT" for u in mgmt)
-        r_so = client.patch(f"/api/users/{gv['id']}/role", headers=hso, json={"role": "TTL", "assigned_class": "ALL", "is_active": True})
-        assert r_so.status_code == 200 and r_so.json()["user"]["role"] == "TTL"
+        assert len(mgmt) >= 2
+        assert all((u.get("role") or "").upper() in ("SO_GDDT", "BGH") for u in mgmt)
+
+        r_forbid = client.patch(f"/api/users/{gv['id']}/role", headers=hso, json={"role": "TTL", "assigned_class": "ALL"})
+        assert r_forbid.status_code == 403
+
+        bgh_row = next(u for u in mgmt if u["email"] == "bgh@test.vn")
+        r_so = client.patch(f"/api/users/{bgh_row['id']}/role", headers=hso, json={"role": "BGH", "assigned_class": "ALL", "is_active": True})
+        assert r_so.status_code == 200 and r_so.json()["user"]["role"] == "BGH"

@@ -27,7 +27,7 @@ export default function PanicOverlay() {
               <span className="text-white text-lg font-bold">D</span>
             </div>
             <div>
-              <h1 className="text-lg font-bold text-gray-800">THPT Dương Văn Thị</h1>
+              <h1 className="text-lg font-bold text-gray-800">THPT Dương Văn Thì</h1>
               <p className="text-sm text-gray-600">Cổng học trực tuyến</p>
             </div>
           </div>

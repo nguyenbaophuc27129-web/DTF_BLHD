@@ -1,7 +1,7 @@
 # ĐẶC TẢ NGHIỆP VỤ & KIẾN TRÚC HỆ THỐNG CHỐT CHẶN CUỐI CÙNG (MASTER SPECIFICATION)
 
 > **Hệ thống:** STEG-SHIELD 3.0 — Bảo vệ An toàn số & Phòng chống Bạo lực học đường  
-> **Cập nhật chốt chặn:** 07/12/2026 (Hợp nhất 100% góp ý thực chiến của Phó Hiệu trưởng THPT Dương Văn Thị + Khung pháp lý Nghị định 80/2017/NĐ-CP, Nghị định 56/2017/NĐ-CP, Nghị định 13/2023/NĐ-CP, Công văn 3147/BGDĐT-HSSV và Điều 18 Luật Tố cáo 2018).
+> **Cập nhật chốt chặn:** 07/12/2026 (Hợp nhất 100% góp ý thực chiến của Phó Hiệu trưởng THPT Dương Văn Thì + Khung pháp lý Nghị định 80/2017/NĐ-CP, Nghị định 56/2017/NĐ-CP, Nghị định 13/2023/NĐ-CP, Công văn 3147/BGDĐT-HSSV và Điều 18 Luật Tố cáo 2018).
 
 ---
 
