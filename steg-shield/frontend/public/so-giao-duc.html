@@ -581,6 +581,20 @@ document.getElementById('soLoginForm').onsubmit = async (e) => {
   }
 };
 
+let unauthorizedHandled = false;
+function handleUnauthorized() {
+  if (unauthorizedHandled) return;
+  unauthorizedHandled = true;
+  clearRamKey();
+  localStorage.removeItem('steg_token');
+  localStorage.removeItem('steg_user');
+  token = null;
+  currentUser = null;
+  updateAuthUI();
+  StegToast.show('Phiên đăng nhập đã hết hạn (máy chủ vừa cập nhật). Vui lòng bấm Đăng nhập lại.', 'warn', 6000);
+  setTimeout(() => { unauthorizedHandled = false; }, 2000);
+}
+
 /* ===== PHÂN QUYỀN QUẢN TRỊ SỞ GD&ĐT (TAB 3) ===== */
 async function loadDoetRbacUsers() {
   const tbody = document.getElementById('doetRbacBody');
@@ -588,6 +602,7 @@ async function loadDoetRbacUsers() {
     const res = await fetch(`${API_URL}/api/users`, {
       headers: { 'Authorization': `Bearer ${token}` }
     });
+    if (res.status === 401) { handleUnauthorized(); return; }
     if (!res.ok) throw new Error('HTTP ' + res.status);
     const list = await res.json();
     doetRbacUsers = (list || []).filter(u => {
@@ -642,7 +657,7 @@ async function loadDoetRbacUsers() {
       `;
     }).join('');
   } catch (err) {
-    tbody.innerHTML = `<tr><td colspan="6" style="color:var(--mut);padding:18px;text-align:center">Đang chờ backend cập nhật API phân quyền Sở (${esc(err.message || err)}).</td></tr>`;
+    tbody.innerHTML = `<tr><td colspan="6" style="color:var(--bad);padding:18px;text-align:center">Không tải được danh sách cán bộ (${esc(err.message || err)}). Bấm <b>Đăng xuất</b> rồi đăng nhập lại hoặc bấm <b>Tải lại danh sách</b>.</td></tr>`;
   }
 }
 
@@ -904,6 +919,7 @@ async function loadSupervisorStats() {
   const barsEl = document.getElementById('levelBars');
   try {
     const res = await fetch(`${API_URL}/api/v1/supervisor/stats`, { headers: { 'Authorization': `Bearer ${token}` } });
+    if (res.status === 401) { handleUnauthorized(); return; }
     if (!res.ok) throw new Error('HTTP ' + res.status);
     const stats = await res.json();
     lastStats = stats;
@@ -971,6 +987,7 @@ async function loadDirectivesLog() {
   const el = document.getElementById('directivesLogList');
   try {
     const res = await fetch(`${API_URL}/api/v1/doet/directives`, { headers: { 'Authorization': `Bearer ${token}` } });
+    if (res.status === 401) { handleUnauthorized(); return; }
     if (!res.ok) return;
     directivesLog = await res.json();
     document.getElementById('kpiDirectives').textContent = directivesLog.length;
@@ -995,6 +1012,7 @@ async function loadDoetReports() {
   const listEl = document.getElementById('doetReportsList');
   try {
     const res = await fetch(`${API_URL}/api/v1/doet/reports`, { headers: { 'Authorization': `Bearer ${token}` } });
+    if (res.status === 401) { handleUnauthorized(); return; }
     if (!res.ok) {
       doetReports = [];
       document.getElementById('pillDieu18').textContent = '0';

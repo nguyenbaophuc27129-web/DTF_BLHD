@@ -473,12 +473,30 @@ function toggleRbacView() {
   }
 }
 
+let bghUnauthHandled = false;
+function handleBghUnauthorized() {
+  if (bghUnauthHandled) return;
+  bghUnauthHandled = true;
+  lockSessionNow(false);
+  localStorage.removeItem('steg_token');
+  localStorage.removeItem('steg_user');
+  StegToast.show('Phiên đăng nhập đã hết hạn (máy chủ vừa cập nhật). Vui lòng đăng nhập lại.', 'warn', 5000);
+  document.getElementById('mainView').innerHTML = `
+    <div class="card" style="text-align:center;padding:50px 24px;border:2px dashed var(--line)">
+      <div style="font-size:42px;margin-bottom:12px">🔐</div>
+      <h2 style="font-size:18px;margin-bottom:8px">Phiên đăng nhập đã hết hạn</h2>
+      <p class="mut" style="max-width:460px;margin:0 auto 20px;font-size:13.5px">Máy chủ vừa cập nhật phiên bản mới. Vui lòng đăng nhập lại tài khoản Ban Giám hiệu / GVCN.</p>
+      <a href="trang-chu.html" class="btn" style="text-decoration:none">Đăng nhập lại</a>
+    </div>`;
+}
+
 async function loadStaffForRbac() {
   if (!token || !isBghRole()) return;
   try {
     const res = await fetch(`${API_URL}/api/users`, {
       headers: { 'Authorization': `Bearer ${token}` }
     });
+    if (res.status === 401) { handleBghUnauthorized(); return; }
     if (res.ok) {
       const list = await res.json();
       schoolStaff = (list || []).filter(u => {
@@ -1285,6 +1303,7 @@ async function loadReportsFromAPI() {
     const res = await fetch(`${API_URL}/api/reports`, {
       headers: { 'Authorization': `Bearer ${token}` }
     });
+    if (res.status === 401) { handleBghUnauthorized(); return; }
     if (res.ok) {
       const list = await res.json();
       DATA = {};

@@ -75,6 +75,11 @@ async def get_current_user(
         )
     payload = decode_access_token(credentials.credentials)
     user = db_service.get_user(payload["sub"])
+    if not user and payload.get("email"):
+        # Render free tier dùng SQLite ephemeral: khi redeploy/reset, seed_defaults
+        # sinh UUID mới cho cùng email trong khi SECRET_KEY không đổi → tra fallback
+        # theo email đã ký HS256 trong JWT để không báo 401 giữa phiên demo.
+        user = db_service.get_user_by_email(payload["email"])
     if not user or not user.get("is_active"):
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
