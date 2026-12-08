@@ -57,6 +57,12 @@ class SchoolModel(Base):
     key_version = Column(Integer, default=1)
     kdf_salt = Column(Text, nullable=True)
     secret_challenge_hash = Column(Text, nullable=True)
+    # Thông tin hành chính đơn vị & người đứng đầu (do Sở GD&ĐT quản lý phân quyền)
+    unit_code = Column(String(64), nullable=True)
+    address = Column(String(255), nullable=True)
+    head_name = Column(String(255), nullable=True)
+    head_title = Column(String(120), nullable=True)
+    head_phone = Column(String(50), nullable=True)
     is_active = Column(Boolean, default=True)
     created_at = Column(DateTime, default=datetime.datetime.utcnow)
 
@@ -197,6 +203,29 @@ class FeedbackModel(Base):
     created_at = Column(DateTime, default=datetime.datetime.utcnow, index=True)
 
 
+class PcccDeviceModel(Base):
+    """Thiết bị điện thoại/máy tính của cán bộ được phân quyền nhận chuông PCCC 1 chạm.
+    Tự động lưu khi thầy cô bấm 'Cài app PCCC (1 chạm)'."""
+    __tablename__ = "pccc_devices"
+
+    id = Column(String(64), primary_key=True, default=lambda: f"DEV-{uuid.uuid4().hex[:8].upper()}")
+    school_id = Column(String(64), nullable=False, index=True)
+    user_id = Column(String(64), nullable=True, index=True)
+    user_email = Column(String(255), nullable=False)
+    user_name = Column(String(255), nullable=False)
+    user_role = Column(String(50), nullable=False)
+    device_key = Column(String(128), nullable=False, unique=True, index=True)
+    device_label = Column(String(255), nullable=True)
+    platform = Column(String(64), nullable=True)
+    permission_state = Column(String(32), default="granted")
+    push_endpoint = Column(Text, nullable=True)
+    push_p256dh = Column(Text, nullable=True)
+    push_auth = Column(Text, nullable=True)
+    is_active = Column(Boolean, default=True)
+    created_at = Column(DateTime, default=datetime.datetime.utcnow)
+    last_seen_at = Column(DateTime, default=datetime.datetime.utcnow)
+
+
 # ==============================================================================
 # DATABASE ENGINE & SESSION FACTORY
 # ==============================================================================
@@ -312,6 +341,16 @@ class DatabaseService:
             stmts.append("ALTER TABLE schools ADD COLUMN kdf_salt TEXT")
         if "secret_challenge_hash" not in cols:
             stmts.append("ALTER TABLE schools ADD COLUMN secret_challenge_hash TEXT")
+        if "unit_code" not in cols:
+            stmts.append("ALTER TABLE schools ADD COLUMN unit_code VARCHAR(64)")
+        if "address" not in cols:
+            stmts.append("ALTER TABLE schools ADD COLUMN address VARCHAR(255)")
+        if "head_name" not in cols:
+            stmts.append("ALTER TABLE schools ADD COLUMN head_name VARCHAR(255)")
+        if "head_title" not in cols:
+            stmts.append("ALTER TABLE schools ADD COLUMN head_title VARCHAR(120)")
+        if "head_phone" not in cols:
+            stmts.append("ALTER TABLE schools ADD COLUMN head_phone VARCHAR(50)")
         if insp.has_table("reports"):
             rpt_cols = {c["name"] for c in insp.get_columns("reports")}
             if "pre_level" not in rpt_cols:
@@ -394,6 +433,27 @@ class DatabaseService:
                 school.kdf_salt = demo_salt
                 school.key_version = 1
                 school.secret_challenge_hash = pwd_context.hash(challenge)
+                db.commit()
+                db.refresh(school)
+
+            # Điền mặc định thông tin hành chính đơn vị cho trường thí điểm nếu chưa có
+            meta_changed = False
+            if not getattr(school, "unit_code", None):
+                school.unit_code = "79-THPT-DVT"
+                meta_changed = True
+            if not getattr(school, "address", None):
+                school.address = "161 Lã Xuân Oai, P. Tăng Nhơn Phú, TP. Thủ Đức, TP.HCM"
+                meta_changed = True
+            if not getattr(school, "head_name", None):
+                school.head_name = "Thầy Lê Văn Hùng"
+                meta_changed = True
+            if not getattr(school, "head_title", None):
+                school.head_title = "Hiệu trưởng"
+                meta_changed = True
+            if not getattr(school, "head_phone", None):
+                school.head_phone = "028 2250 8887"
+                meta_changed = True
+            if meta_changed:
                 db.commit()
                 db.refresh(school)
 
@@ -809,22 +869,249 @@ class DatabaseService:
         (QLHS, TTL, GVCN, GV do Ban Giám hiệu nhà trường tự chủ phân quyền)."""
         db = SessionLocal()
         try:
-            schools = {s["id"]: s["name"] for s in self.get_all_schools()}
+            school_rows = db.query(SchoolModel).all()
+            schools = {s.id: s for s in school_rows}
             users = db.query(UserModel).all()
-            return [
-                {
+            result = []
+            for u in users:
+                r_up = (u.role or "").upper()
+                if r_up not in ("SO_GDDT", "BGH"):
+                    continue
+                sc = schools.get(u.school_id)
+                is_so = r_up == "SO_GDDT"
+                result.append({
                     "id": u.id,
                     "email": u.email,
                     "full_name": u.full_name,
                     "role": u.role,
                     "school_id": u.school_id,
-                    "school_name": schools.get(u.school_id, "Sở GD&ĐT TP.HCM"),
+                    "school_name": "Sở GD&ĐT TP.HCM" if is_so else (sc.name if sc else "Đơn vị trực thuộc"),
+                    "unit_code": "SGDĐT-HCM" if is_so else (getattr(sc, "unit_code", None) or ""),
+                    "unit_address": "66-68 Lê Thánh Tôn, Q.1, TP.HCM" if is_so else (getattr(sc, "address", None) or ""),
+                    "head_name": u.full_name if is_so else (getattr(sc, "head_name", None) or u.full_name),
+                    "head_title": "Lãnh đạo / Chuyên viên Sở" if is_so else (getattr(sc, "head_title", None) or "Hiệu trưởng"),
+                    "head_phone": "028 3829 1023" if is_so else (getattr(sc, "head_phone", None) or ""),
                     "assigned_class": u.assigned_class,
                     "is_active": bool(u.is_active),
                     "created_at": u.created_at.isoformat() if u.created_at else None,
+                })
+            return result
+        finally:
+            db.close()
+
+    def create_doet_unit_and_head(
+        self,
+        unit_name: str,
+        account_email: str,
+        password: str,
+        head_name: str,
+        head_title: str = "Hiệu trưởng",
+        head_phone: str = "",
+        unit_code: str = "",
+        address: str = "",
+        role: str = "BGH",
+        school_secret: str = "MA-BAO-MAT-2026",
+    ) -> Dict[str, Any]:
+        """Sở GD&ĐT tạo mới đơn vị trường học (hoặc đầu mối cấp Sở) kèm tài khoản
+        người đứng đầu và khởi tạo khóa bảo mật Zero-Knowledge cho đơn vị đó."""
+        import base64 as _b64
+        import hashlib as _hashlib
+        import re as _re
+        import unicodedata as _ud
+        from app.core.config import settings as _settings
+
+        email_norm = account_email.strip().lower()
+        role_norm = (role or "BGH").strip().upper()
+        if role_norm not in ("BGH", "SO_GDDT"):
+            raise ValueError("Sở GD&ĐT chỉ cấp tài khoản vai trò BGH hoặc SO_GDDT.")
+
+        db = SessionLocal()
+        try:
+            if db.query(UserModel).filter(UserModel.email == email_norm).first():
+                raise ValueError(f"Tài khoản đơn vị '{email_norm}' đã tồn tại trong hệ thống.")
+
+            school = None
+            if role_norm == "SO_GDDT":
+                school = db.query(SchoolModel).first()
+            else:
+                # Tạo slug chuẩn không dấu từ tên đơn vị
+                ascii_name = _ud.normalize("NFKD", unit_name).encode("ascii", "ignore").decode("ascii").lower()
+                base_slug = _re.sub(r"[^a-z0-9]+", "-", ascii_name).strip("-") or f"unit-{uuid.uuid4().hex[:6]}"
+                school = db.query(SchoolModel).filter(SchoolModel.slug == base_slug).first()
+                if not school:
+                    pub_pem, enc_priv_pem = generate_rsa_keypair("BGH@2026")
+                    raw_salt = os.urandom(16)
+                    salt_b64 = _b64.b64encode(raw_salt).decode()
+                    key_bits = _hashlib.pbkdf2_hmac(
+                        "sha256",
+                        (school_secret or "MA-BAO-MAT-2026").encode("utf-8"),
+                        raw_salt,
+                        _settings.KDF_ITERATIONS,
+                        dklen=32,
+                    )
+                    challenge_hex = _hashlib.sha256(key_bits).hexdigest()
+                    school = SchoolModel(
+                        id=str(uuid.uuid4()),
+                        name=unit_name.strip(),
+                        slug=base_slug,
+                        public_key=pub_pem,
+                        encrypted_private_key=enc_priv_pem,
+                        key_version=1,
+                        kdf_salt=salt_b64,
+                        secret_challenge_hash=pwd_context.hash(challenge_hex),
+                        unit_code=(unit_code or f"79-{base_slug[:10].upper()}").strip(),
+                        address=address.strip(),
+                        head_name=head_name.strip(),
+                        head_title=(head_title or "Hiệu trưởng").strip(),
+                        head_phone=head_phone.strip(),
+                        is_active=True,
+                    )
+                    db.add(school)
+                    db.flush()
+                else:
+                    # Cập nhật thông tin hành chính đơn vị nếu đã có slug
+                    if unit_code.strip():
+                        school.unit_code = unit_code.strip()
+                    if address.strip():
+                        school.address = address.strip()
+                    if head_name.strip():
+                        school.head_name = head_name.strip()
+                    if head_title.strip():
+                        school.head_title = head_title.strip()
+                    if head_phone.strip():
+                        school.head_phone = head_phone.strip()
+
+            display_name = head_name.strip()
+            if head_title.strip() and head_title.strip().lower() not in display_name.lower():
+                display_name = f"{display_name} ({head_title.strip()})"
+
+            user = UserModel(
+                id=str(uuid.uuid4()),
+                email=email_norm,
+                username=email_norm.split("@")[0],
+                full_name=display_name,
+                password_hash=pwd_context.hash(password),
+                role=role_norm,
+                school_id=school.id if school else None,
+                assigned_class="ALL",
+                is_active=True,
+            )
+            db.add(user)
+            db.commit()
+            db.refresh(user)
+            if school:
+                db.refresh(school)
+
+            return {
+                "school": {
+                    "id": school.id,
+                    "name": school.name,
+                    "slug": school.slug,
+                    "unit_code": school.unit_code,
+                    "address": school.address,
+                    "head_name": school.head_name,
+                    "head_title": school.head_title,
+                    "head_phone": school.head_phone,
+                } if school else None,
+                "user": {
+                    "id": user.id,
+                    "email": user.email,
+                    "full_name": user.full_name,
+                    "role": user.role,
+                    "school_id": user.school_id,
+                    "school_name": school.name if school else "Sở GD&ĐT TP.HCM",
+                    "is_active": bool(user.is_active),
+                },
+            }
+        finally:
+            db.close()
+
+    def upsert_pccc_device(self, fields: Dict[str, Any]) -> Dict[str, Any]:
+        """Tự động lưu / cập nhật thiết bị nhận chuông PCCC của thầy cô được phân quyền."""
+        db = SessionLocal()
+        try:
+            dkey = fields["device_key"]
+            row = db.query(PcccDeviceModel).filter(PcccDeviceModel.device_key == dkey).first()
+            now = datetime.datetime.utcnow()
+            if row:
+                row.school_id = fields.get("school_id") or row.school_id
+                row.user_id = fields.get("user_id") or row.user_id
+                row.user_email = fields.get("user_email") or row.user_email
+                row.user_name = fields.get("user_name") or row.user_name
+                row.user_role = fields.get("user_role") or row.user_role
+                row.device_label = fields.get("device_label") or row.device_label
+                row.platform = fields.get("platform") or row.platform
+                row.permission_state = fields.get("permission_state") or row.permission_state
+                if fields.get("push_endpoint") is not None:
+                    row.push_endpoint = fields.get("push_endpoint")
+                if fields.get("push_p256dh") is not None:
+                    row.push_p256dh = fields.get("push_p256dh")
+                if fields.get("push_auth") is not None:
+                    row.push_auth = fields.get("push_auth")
+                row.is_active = True
+                row.last_seen_at = now
+            else:
+                row = PcccDeviceModel(
+                    id=f"DEV-{uuid.uuid4().hex[:8].upper()}",
+                    school_id=fields["school_id"],
+                    user_id=fields.get("user_id"),
+                    user_email=fields.get("user_email", "tram-truc-pccc@duongvanthi.edu.vn"),
+                    user_name=fields.get("user_name", "Trạm trực PCCC"),
+                    user_role=fields.get("user_role", "BGH"),
+                    device_key=dkey,
+                    device_label=fields.get("device_label", "Thiết bị di động"),
+                    platform=fields.get("platform", "web"),
+                    permission_state=fields.get("permission_state", "granted"),
+                    push_endpoint=fields.get("push_endpoint"),
+                    push_p256dh=fields.get("push_p256dh"),
+                    push_auth=fields.get("push_auth"),
+                    is_active=True,
+                    created_at=now,
+                    last_seen_at=now,
+                )
+                db.add(row)
+            db.commit()
+            db.refresh(row)
+            return {
+                "id": row.id,
+                "school_id": row.school_id,
+                "user_id": row.user_id,
+                "user_email": row.user_email,
+                "user_name": row.user_name,
+                "user_role": row.user_role,
+                "device_key": row.device_key,
+                "device_label": row.device_label,
+                "platform": row.platform,
+                "permission_state": row.permission_state,
+                "has_push_subscription": bool(row.push_endpoint),
+                "is_active": bool(row.is_active),
+                "last_seen_at": row.last_seen_at.isoformat() if row.last_seen_at else None,
+            }
+        finally:
+            db.close()
+
+    def list_pccc_devices(self, school_id: Optional[str] = None) -> List[Dict[str, Any]]:
+        db = SessionLocal()
+        try:
+            q = db.query(PcccDeviceModel).filter(PcccDeviceModel.is_active == True)
+            if school_id:
+                q = q.filter(PcccDeviceModel.school_id == school_id)
+            rows = q.order_by(PcccDeviceModel.last_seen_at.desc()).limit(100).all()
+            return [
+                {
+                    "id": r.id,
+                    "school_id": r.school_id,
+                    "user_id": r.user_id,
+                    "user_email": r.user_email,
+                    "user_name": r.user_name,
+                    "user_role": r.user_role,
+                    "device_label": r.device_label,
+                    "platform": r.platform,
+                    "permission_state": r.permission_state,
+                    "has_push_subscription": bool(r.push_endpoint),
+                    "last_seen_at": r.last_seen_at.isoformat() if r.last_seen_at else None,
                 }
-                for u in users
-                if (u.role or "").upper() in ("SO_GDDT", "BGH")
+                for r in rows
             ]
         finally:
             db.close()

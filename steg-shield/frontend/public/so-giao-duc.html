@@ -242,7 +242,8 @@ button,input,select,textarea{font:inherit;color:inherit}
 
 .modal-overlay{display:none;position:fixed;inset:0;background:rgba(11,19,43,0.78);backdrop-filter:blur(6px);z-index:99999;align-items:center;justify-content:center;padding:20px}
 .compose-box{background:#fff;width:100%;max-width:620px;max-height:92vh;border-radius:16px;overflow-y:auto;box-shadow:0 25px 60px rgba(0,0,0,0.45);padding:24px 26px}
-.doc-sheet{background:#fff;width:100%;max-width:794px;max-height:92vh;border-radius:10px;overflow-y:auto;box-shadow:0 25px 60px rgba(0,0,0,0.45);padding:48px 54px 52px 86px;color:#000;font-family:"Times New Roman",Times,serif;font-size:14pt;line-height:1.38}
+.doc-sheet{background:#fff;width:100%;max-width:794px;max-height:92vh;border-radius:10px;overflow-y:auto;box-shadow:0 25px 60px rgba(0,0,0,0.45);padding:48px 54px 52px 86px;color:#000;font-family:"Times New Roman",Times,serif!important;font-size:14pt;line-height:1.38}
+.doc-sheet *:not(.no-print):not(.no-print *){font-family:"Times New Roman",Times,serif!important}
 .doc-header{display:grid;grid-template-columns:43% 57%;text-align:center;margin-bottom:22px;gap:8px;align-items:start}
 .doc-agency-parent{font-size:12pt;font-weight:400;text-transform:uppercase;line-height:1.25}
 .doc-agency-main{font-size:12pt;font-weight:700;text-transform:uppercase;line-height:1.25;margin-top:2px}
@@ -534,38 +535,98 @@ button,input,select,textarea{font:inherit;color:inherit}
    <div class="tab-pane" id="pane-rbac">
     <div class="sec-hd">
      <div>
-      <h2>🔐 Phân Quyền Cấp Sở GD&amp;ĐT → Ban Lãnh Đạo Trường Học</h2>
-      <p style="margin:4px 0 0;font-size:12.5px;color:var(--mut)">Đúng nguyên tắc phân cấp quản trị: <b>Sở GD&amp;ĐT chỉ cấp/thu hồi quyền cho Chuyên viên Sở và Ban lãnh đạo điểm trường (Hiệu trưởng / PHT)</b>. Toàn bộ phân quyền nội bộ trường (QLHS, Tổ Tư vấn Tâm lý, GVCN) do <b>Ban Giám hiệu nhà trường tự chủ thực hiện</b> trên bảng BGH.</p>
+      <h2>🔐 Phân Quyền Cấp Sở GD&amp;ĐT → Đơn Vị / Trường Học</h2>
+      <p style="margin:4px 0 0;font-size:12.5px;color:var(--mut)">Sở GD&amp;ĐT quản lý danh sách đơn vị kết nối, nhập thông tin đơn vị &amp; người đứng đầu để <b>tạo và cấp tài khoản Ban Giám hiệu (BGH)</b>. Toàn bộ phân quyền nội bộ giáo viên do <b>Ban lãnh đạo nhà trường tự chủ thực hiện</b>.</p>
      </div>
-     <button class="btn btn-teal" onclick="loadDoetRbacUsers()">🔄 Tải lại danh sách</button>
+     <div style="display:flex;gap:8px;flex-wrap:wrap">
+      <button type="button" class="btn btn-cobalt" onclick="toggleCreateUnitForm()">➕ Tạo &amp; Phân Quyền Đơn Vị Mới</button>
+      <button type="button" class="btn btn-ghost" onclick="loadDoetRbacUsers()">🔄 Tải lại</button>
+     </div>
     </div>
 
-    <div class="grid-2" style="margin-bottom:18px;grid-template-columns:1fr 1fr">
-     <div style="background:var(--cobalt-soft);border:1px solid #BFDBFE;border-radius:12px;padding:13px 16px">
-      <span class="pill pill-info">Tầng 1 · Thẩm quyền Sở GD&amp;ĐT</span>
-      <div style="font-weight:800;margin-top:6px;color:var(--navy)">Cấp quyền cho Chuyên viên Sở (SO_GDDT) &amp; Đầu mối Trường (BGH)</div>
-      <small style="color:#334155">Sở kích hoạt hoặc tạm khóa tài khoản Ban Giám hiệu của các trường kết nối vào hệ thống và cấp quyền chuyên viên giám sát cấp Sở.</small>
+    <!-- FORM TẠO MỚI ĐƠN VỊ & CẤP TÀI KHOẢN NGƯỜI ĐỨNG ĐẦU -->
+    <div id="createUnitCard" style="background:#F8FAFC;border:1.5px solid #BFDBFE;border-radius:14px;padding:18px 20px;margin-bottom:18px">
+     <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:12px;flex-wrap:wrap">
+      <div>
+       <b style="font-size:14.5px;color:var(--navy)">🏫 Khởi Tạo Đơn Vị &amp; Cấp Tài Khoản Người Đứng Đầu</b>
+       <div style="font-size:12px;color:var(--mut)">Nhập đầy đủ thông tin đơn vị, người đứng đầu và tài khoản đơn vị để Sở GD&amp;ĐT cấp quyền kết nối ngay vào hệ thống.</div>
+      </div>
+      <span class="pill pill-info">Tự động khởi tạo khóa Zero-Knowledge</span>
      </div>
-     <div style="background:var(--teal-soft);border:1px solid #99F6E4;border-radius:12px;padding:13px 16px">
-      <span class="pill pill-teal">Tầng 2 · Tự chủ Nhà trường (Không can thiệp sâu)</span>
-      <div style="font-weight:800;margin-top:6px;color:var(--navy)">Ban Giám hiệu tự phân quyền nội bộ (QLHS · Tổ Tư vấn · GVCN)</div>
-      <small style="color:#334155">Sở bị chặn <code>403</code> nếu can thiệp vào danh sách giáo viên nội bộ trường — bảo đảm đúng tinh thần tự chủ cơ sở giáo dục theo NĐ 80/2017.</small>
-     </div>
+     <form id="createUnitForm">
+      <div style="display:grid;grid-template-columns:1.3fr 0.7fr 1.2fr;gap:12px">
+       <div class="field" style="margin-bottom:10px">
+        <label for="uUnitName">Tên đơn vị / Trường học *</label>
+        <input id="uUnitName" type="text" required placeholder="VD: Trường THPT Nguyễn Hữu Huân">
+       </div>
+       <div class="field" style="margin-bottom:10px">
+        <label for="uUnitCode">Mã đơn vị</label>
+        <input id="uUnitCode" type="text" placeholder="VD: 79-THPT-NHH">
+       </div>
+       <div class="field" style="margin-bottom:10px">
+        <label for="uUnitAddress">Địa chỉ / Khu vực đơn vị</label>
+        <input id="uUnitAddress" type="text" placeholder="VD: 11 Đoàn Kết, P. Bình Thọ, TP. Thủ Đức">
+       </div>
+      </div>
+      <div style="display:grid;grid-template-columns:1.1fr 0.8fr 0.8fr;gap:12px">
+       <div class="field" style="margin-bottom:10px">
+        <label for="uHeadName">Họ và tên người đứng đầu *</label>
+        <input id="uHeadName" type="text" required placeholder="VD: Nguyễn Thị Lan">
+       </div>
+       <div class="field" style="margin-bottom:10px">
+        <label for="uHeadTitle">Chức vụ người đứng đầu</label>
+        <select id="uHeadTitle">
+         <option value="Hiệu trưởng">Hiệu trưởng</option>
+         <option value="Phó Hiệu trưởng phụ trách">Phó Hiệu trưởng phụ trách</option>
+         <option value="Giám đốc / Lãnh đạo Sở">Giám đốc / Lãnh đạo Sở</option>
+         <option value="Chuyên viên / Thanh tra Sở">Chuyên viên / Thanh tra Sở</option>
+        </select>
+       </div>
+       <div class="field" style="margin-bottom:10px">
+        <label for="uHeadPhone">Số điện thoại đơn vị / Người đứng đầu</label>
+        <input id="uHeadPhone" type="text" placeholder="VD: 028 3896 1234">
+       </div>
+      </div>
+      <div style="display:grid;grid-template-columns:1.1fr 0.8fr 1fr;gap:12px;align-items:end">
+       <div class="field" style="margin-bottom:0">
+        <label for="uAccountEmail">Tài khoản đơn vị (Email đăng nhập) *</label>
+        <input id="uAccountEmail" type="email" required placeholder="VD: bgh@nguyenhuuhuan.edu.vn">
+       </div>
+       <div class="field" style="margin-bottom:0">
+        <label for="uPassword">Mật khẩu khởi tạo *</label>
+        <input id="uPassword" type="text" required value="Bgh@2026" minlength="6">
+       </div>
+       <div class="field" style="margin-bottom:0">
+        <label for="uRole">Vai trò phân quyền *</label>
+        <select id="uRole">
+         <option value="BGH">Cấp Trường · Ban Giám hiệu (BGH)</option>
+         <option value="SO_GDDT">Cấp Sở · Lãnh đạo / Chuyên viên Sở (SO_GDDT)</option>
+        </select>
+       </div>
+      </div>
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;margin-top:14px;flex-wrap:wrap">
+       <div id="createUnitErr" class="err-box" style="margin:0"></div>
+       <div style="display:flex;gap:8px">
+        <button type="reset" class="btn btn-ghost" style="padding:8px 14px">Nhập lại</button>
+        <button type="submit" class="btn btn-cobalt" id="btnCreateUnit" style="padding:8px 16px">✅ Tạo Đơn Vị &amp; Cấp Quyền Ngay</button>
+       </div>
+      </div>
+     </form>
     </div>
 
     <div style="overflow-x:auto;border:1px solid var(--line);border-radius:12px">
      <table class="tbl">
       <thead>
        <tr>
-        <th>Đầu Mối Quản Lý</th>
-        <th>Đơn Vị / Trường Học</th>
-        <th>Vai Trò Cấp Sở / Điểm Trường</th>
-        <th>Trạng Thái Quyền</th>
+        <th>Tên Đơn Vị &amp; Địa Chỉ</th>
+        <th>Người Đứng Đầu &amp; SĐT</th>
+        <th>Tài Khoản Đơn Vị</th>
+        <th>Vai Trò &amp; Trạng Thái</th>
         <th style="text-align:right">Cập Nhật</th>
        </tr>
       </thead>
       <tbody id="doetRbacBody">
-       <tr><td colspan="5" style="text-align:center;color:var(--mut);padding:20px">Đang tải danh sách đầu mối cấp Sở &amp; Ban Giám hiệu trường...</td></tr>
+       <tr><td colspan="5" style="text-align:center;color:var(--mut);padding:20px">Đang tải danh sách đơn vị &amp; đầu mối Ban Giám hiệu...</td></tr>
       </tbody>
      </table>
     </div>
@@ -840,26 +901,37 @@ async function loadDoetRbacUsers() {
     tbody.innerHTML = doetRbacUsers.map(u => {
       const rUp = String(u.role || '').toUpperCase();
       const unitName = rUp === 'SO_GDDT' ? 'Sở GD&ĐT TP.HCM' : (u.school_name || 'THPT Dương Văn Thì');
+      const unitCode = u.unit_code ? ` · Mã: ${esc(u.unit_code)}` : '';
+      const unitAddr = u.unit_address || (rUp === 'SO_GDDT' ? '66-68 Lê Thánh Tôn, Q.1, TP.HCM' : '161 Lã Xuân Oai, TP. Thủ Đức');
+      const headName = u.head_name || u.full_name;
+      const headTitle = u.head_title || (rUp === 'SO_GDDT' ? 'Chuyên viên Sở' : 'Hiệu trưởng');
+      const headPhone = u.head_phone ? ` · 📞 ${esc(u.head_phone)}` : '';
       return `
         <tr>
-          <td><b>${esc(u.full_name)}</b><br><small style="color:var(--mut)">${esc(u.email)}</small></td>
           <td>
-            <b>${esc(unitName)}</b><br>
-            <small style="color:var(--mut)">${rUp === 'SO_GDDT' ? 'Giám sát liên trường' : 'Tự chủ phân quyền nội bộ trường'}</small>
+            <b>${esc(unitName)}</b><small style="color:var(--cobalt);font-weight:700">${unitCode}</small><br>
+            <small style="color:var(--mut)">${esc(unitAddr)}</small>
           </td>
           <td>
-            <select id="doet-role-${esc(u.id)}" class="sel-inp" style="max-width:310px">
-              ${roleOpts.map(([v, l]) => `<option value="${v}" ${rUp === v ? 'selected' : ''}>${l}</option>`).join('')}
-            </select>
+            <b>${esc(headName)}</b><br>
+            <small style="color:var(--mut)">${esc(headTitle)}${headPhone}</small>
           </td>
           <td>
-            <label style="display:inline-flex;align-items:center;gap:6px;cursor:pointer;font-size:12.5px">
-              <input type="checkbox" id="doet-act-${esc(u.id)}" ${u.is_active !== false ? 'checked' : ''}>
-              <span class="pill ${u.is_active !== false ? 'pill-ok' : 'pill-bad'}">${u.is_active !== false ? 'Đang cấp quyền' : 'Tạm khóa'}</span>
-            </label>
+            <code style="font-size:12.5px;background:#F1F5F9;padding:3px 7px;border-radius:6px;font-weight:700;color:var(--navy)">${esc(u.email)}</code>
+          </td>
+          <td>
+            <div style="display:flex;flex-direction:column;gap:6px">
+             <select id="doet-role-${esc(u.id)}" class="sel-inp" style="max-width:260px">
+               ${roleOpts.map(([v, l]) => `<option value="${v}" ${rUp === v ? 'selected' : ''}>${l}</option>`).join('')}
+             </select>
+             <label style="display:inline-flex;align-items:center;gap:6px;cursor:pointer;font-size:12px">
+               <input type="checkbox" id="doet-act-${esc(u.id)}" ${u.is_active !== false ? 'checked' : ''}>
+               <span class="pill ${u.is_active !== false ? 'pill-ok' : 'pill-bad'}">${u.is_active !== false ? 'Đang cấp quyền' : 'Tạm khóa'}</span>
+             </label>
+            </div>
           </td>
           <td style="text-align:right">
-            <button type="button" class="btn btn-teal" style="padding:6px 12px;font-size:12px" onclick="saveDoetUserRole('${esc(u.id)}')">💾 Lưu phân quyền</button>
+            <button type="button" class="btn btn-teal" style="padding:6px 12px;font-size:12px" onclick="saveDoetUserRole('${esc(u.id)}')">💾 Lưu</button>
           </td>
         </tr>
       `;
@@ -868,6 +940,53 @@ async function loadDoetRbacUsers() {
     tbody.innerHTML = `<tr><td colspan="5" style="color:var(--coral);padding:18px;text-align:center">Không tải được danh sách đầu mối (${esc(err.message || err)}).</td></tr>`;
   }
 }
+
+function toggleCreateUnitForm() {
+  const card = document.getElementById('createUnitCard');
+  if (!card) return;
+  card.style.display = card.style.display === 'none' ? 'block' : 'none';
+  if (card.style.display !== 'none') {
+    const inp = document.getElementById('uUnitName');
+    if (inp) inp.focus();
+  }
+}
+
+document.getElementById('createUnitForm').onsubmit = async (e) => {
+  e.preventDefault();
+  const errEl = document.getElementById('createUnitErr');
+  errEl.textContent = '';
+  const btn = document.getElementById('btnCreateUnit');
+  btn.disabled = true; btn.textContent = 'Đang khởi tạo...';
+  try {
+    const payload = {
+      unit_name: document.getElementById('uUnitName').value.trim(),
+      unit_code: document.getElementById('uUnitCode').value.trim(),
+      address: document.getElementById('uUnitAddress').value.trim(),
+      head_name: document.getElementById('uHeadName').value.trim(),
+      head_title: document.getElementById('uHeadTitle').value,
+      head_phone: document.getElementById('uHeadPhone').value.trim(),
+      account_email: document.getElementById('uAccountEmail').value.trim(),
+      password: document.getElementById('uPassword').value,
+      role: document.getElementById('uRole').value,
+    };
+    const res = await fetch(`${API_URL}/api/v1/doet/units`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${token}` },
+      body: JSON.stringify(payload),
+    });
+    if (res.status === 401) { handleUnauthorized(); return; }
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) throw new Error(data.detail || `HTTP ${res.status}`);
+    document.getElementById('createUnitForm').reset();
+    document.getElementById('uPassword').value = 'Bgh@2026';
+    StegToast.show(`✅ Đã tạo đơn vị "${payload.unit_name}" và cấp tài khoản ${data.user.email} (${data.user.role}).`, 'ok', 6000);
+    await Promise.all([loadDoetRbacUsers(), refreshAll()]);
+  } catch (err) {
+    errEl.textContent = err.message || 'Không tạo được đơn vị.';
+  } finally {
+    btn.disabled = false; btn.textContent = '✅ Tạo Đơn Vị & Cấp Quyền Ngay';
+  }
+};
 
 async function saveDoetUserRole(userId) {
   const roleEl = document.getElementById('doet-role-' + userId);

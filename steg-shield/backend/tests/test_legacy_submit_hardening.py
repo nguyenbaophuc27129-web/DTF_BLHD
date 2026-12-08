@@ -150,3 +150,55 @@ def test_pccc_sos_instant_and_prelogin_live_alerts(client, fake_db):
     assert mine is not None
     assert mine["location"] == "Cầu thang lầu 3"
     assert "encrypted_payload" not in mine and "stego_image_path" not in mine
+
+
+def test_doet_create_unit_and_pccc_device_registration(client, fake_db):
+    # 1. Sở GD&ĐT tạo mới đơn vị trường học + thông tin người đứng đầu + tài khoản đơn vị
+    doet_token = client.post(
+        "/api/auth/login",
+        json={"username": "sogddt@test.vn", "password": "matkhau-dung"},
+    ).json()["access_token"]
+    r = client.post(
+        "/api/v1/doet/units",
+        headers={"Authorization": f"Bearer {doet_token}"},
+        json={
+            "unit_name": "THPT Nguyễn Hữu Huân",
+            "unit_code": "79-THPT-NHH",
+            "address": "11 Đoàn Kết, P. Bình Thọ, TP. Thủ Đức",
+            "head_name": "Nguyễn Thị Lan",
+            "head_title": "Hiệu trưởng",
+            "head_phone": "028 3896 1234",
+            "account_email": "bgh@nguyenhuuhuan.edu.vn",
+            "password": "Nhh@2026",
+            "role": "BGH",
+        },
+    )
+    assert r.status_code == 200, r.text
+    data = r.json()
+    assert data["school"]["name"] == "THPT Nguyễn Hữu Huân"
+    assert data["user"]["email"] == "bgh@nguyenhuuhuan.edu.vn"
+    assert data["user"]["role"] == "BGH"
+
+    # 2. BGH được phân quyền tự động lưu thiết bị khi bấm 'Cài app PCCC (1 chạm)'
+    bgh_token = client.post(
+        "/api/auth/login",
+        json={"username": "bgh@test.vn", "password": "matkhau-dung"},
+    ).json()["access_token"]
+    reg = client.post(
+        "/api/v1/pccc/devices/register",
+        headers={"Authorization": f"Bearer {bgh_token}"},
+        json={
+            "device_key": "iphone-bgh-001",
+            "device_label": "iPhone 15 Pro — Safari PWA",
+            "platform": "iOS",
+            "permission_state": "granted",
+        },
+    )
+    assert reg.status_code == 200, reg.text
+    assert reg.json()["total_devices"] >= 1
+    devs = client.get(
+        "/api/v1/pccc/devices",
+        headers={"Authorization": f"Bearer {bgh_token}"},
+    )
+    assert devs.status_code == 200
+    assert any(d["device_label"] == "iPhone 15 Pro — Safari PWA" for d in devs.json()["devices"])

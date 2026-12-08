@@ -1,7 +1,10 @@
-/* STEG-SHIELD PWA Service Worker — hỗ trợ Cài đặt 1 chạm & Thông báo đẩy PCCC */
-const CACHE_NAME = 'steg-shield-pwa-v1';
+/* STEG-SHIELD 2.0 PWA Service Worker — Cài đặt 1 chạm & Thông báo đẩy PCCC ưu tiên */
+const CACHE_NAME = 'steg-shield-pwa-v2';
 
 self.addEventListener('install', (event) => {
+  event.waitUntil(
+    caches.open(CACHE_NAME).then((c) => c.addAll(['/alarm.wav', '/assets/shield-icon.svg']).catch(() => {}))
+  );
   self.skipWaiting();
 });
 
@@ -11,8 +14,8 @@ self.addEventListener('activate', (event) => {
 
 self.addEventListener('push', (event) => {
   let payload = {
-    title: '🚨 BÁO ĐỘNG KHẨN CẤP PCCC — STEG-SHIELD',
-    body: 'Có tín hiệu khẩn cấp trong khuôn viên trường. Chạm để mở Bảng Điều Phối ngay.',
+    title: '🚨 BÁO ĐỘNG KHẨN CẤP PCCC — THPT Dương Văn Thì',
+    body: 'Có tín hiệu SOS khẩn cấp trong khuôn viên trường. Chạm để mở Bảng Điều Phối ngay.',
     url: '/giao-vien.html'
   };
   try {
@@ -26,8 +29,10 @@ self.addEventListener('push', (event) => {
       body: payload.body,
       icon: '/assets/shield-icon.svg',
       badge: '/assets/shield-icon.svg',
-      vibrate: [300, 100, 300, 100, 500],
+      vibrate: [500, 200, 500, 200, 800],
       requireInteraction: true,
+      renotify: true,
+      tag: 'steg-pccc-urgent',
       data: { url: payload.url || '/giao-vien.html' }
     })
   );

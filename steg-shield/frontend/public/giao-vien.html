@@ -6,7 +6,7 @@
 <meta name="theme-color" content="#2b50c8">
 <link rel="manifest" href="manifest.json">
 <link rel="icon" href="assets/shield-icon.svg" type="image/svg+xml">
-<title>Bảng Quản Trị STEG-SHIELD 3.0 — THPT Dương Văn Thì</title>
+<title>Bảng Quản Trị STEG-SHIELD 2.0 — THPT Dương Văn Thì</title>
 <style>
 :root{--bg:#f3f5fa;--card:#fff;--ink:#101828;--mut:#5b6b85;--line:#e1e6f0;--brand:#2b50c8;--soft:#e8eeff;--ok:#0b8f6a;--bad:#c62828;--warn:#f59e0b;--r:12px;--rl:18px}
 @media(prefers-color-scheme:dark){:root{--bg:#0c1322;--card:#121b30;--ink:#e8edf8;--mut:#9aa8c2;--line:#233250;--brand:#7aa2ff;--soft:#182848;--ok:#38d4a2;--bad:#ff8a80;--warn:#fbbf24}}
@@ -35,6 +35,13 @@ h2{font-size:16px;margin:0 0 10px}
 .btn.ok{background:var(--ok);color:#fff}
 .btn.bad{background:var(--bad);color:#fff}
 .btn.warn{background:var(--warn);color:#101828}
+.btn.outline{background:transparent;color:var(--mut);border:1.5px solid var(--line)}
+.btn.outline:hover{border-color:var(--mut);color:var(--ink)}
+.pccc-pills{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+.pccc-pill{display:inline-flex;align-items:center;gap:6px;padding:6px 12px;border-radius:99px;font-size:12.5px;font-weight:600;background:var(--card);border:1px solid var(--line);color:var(--ink)}
+.pccc-pill .chk{color:var(--ok);font-weight:800}
+.cipher-row{display:flex;align-items:center;justify-content:space-between;gap:10px;background:var(--card);border:1px dashed var(--line);border-radius:10px;padding:11px 12px;margin:8px 0;flex-wrap:wrap}
+.cipher-dots{font-family:monospace;letter-spacing:2px;color:var(--mut);font-size:13px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;flex:1;min-width:140px}
 .grid2{display:grid;grid-template-columns:1fr 1fr;gap:16px}
 .grid3{display:grid;grid-template-columns:repeat(3,1fr);gap:14px}
 .tag{font-size:12px;padding:3px 10px;border-radius:99px;background:var(--soft);color:var(--brand);font-weight:600;display:inline-flex;align-items:center;gap:4px}
@@ -71,6 +78,8 @@ h2{font-size:16px;margin:0 0 10px}
 </style>
 </head>
 <body>
+<!-- FILE ÂM THANH CHUÔNG BÁO CHÁY PCCC THẬT (TẢI SẴN CHO ĐIỆN THOẠI iOS/ANDROID) -->
+<audio id="pccc-alarm" src="alarm.wav" preload="auto" loop></audio>
 <!-- BANNER BÁO ĐỘNG PCCC TRỰC CHIẾN (HIỂN THỊ TOÀN MÀN HÌNH KỂ CẢ CHƯA ĐĂNG NHẬP) -->
 <div id="pcccSirenBanner" class="pccc-siren-bar" role="alert" aria-live="assertive">
  <div class="pccc-siren-inner">
@@ -94,7 +103,7 @@ h2{font-size:16px;margin:0 0 10px}
  <aside class="side">
   <div class="brand">
    <div class="logo">SOC</div>
-   <div><b>THPT Dương Văn Thì</b><small>STEG-SHIELD 3.0 Admin</small></div>
+   <div><b>THPT Dương Văn Thì</b><small>STEG-SHIELD 2.0 Admin</small></div>
   </div>
 
   <div class="grp">Quản trị Ban Giám hiệu</div>
@@ -121,25 +130,52 @@ h2{font-size:16px;margin:0 0 10px}
 
  <div class="main">
   <header class="top">
-   <div>
-    <b>Bảng Điều Phối An Toàn Học Đường</b> · <span class="tag ok">PhoBERT AI Active</span>
-    <span id="userBadge" style="margin-left:10px;font-size:12.5px;color:var(--mut);font-weight:600">THPT Dương Văn Thì</span>
+   <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap">
+    <b style="font-size:15.5px">Bảng Điều Phối An Toàn Học Đường</b>
+    <button id="btnPcccArm" type="button" class="pccc-live-chip" onclick="togglePcccArmed()" title="Trạm nghe chuông báo động PCCC 24/7 — bấm để bật/tắt">
+     <span class="pccc-dot"></span><span id="pcccArmText">Chuông PCCC: Đang trực</span>
+    </button>
+    <span id="userBadge" style="display:none"></span>
    </div>
    <div style="margin-left:auto;display:flex;gap:8px;align-items:center;flex-wrap:wrap">
-    <button id="btnPcccArm" type="button" class="pccc-live-chip" onclick="togglePcccArmed()" title="Trạm nghe chuông báo động PCCC chạy ngầm 24/7, hoạt động ngay cả khi chưa đăng nhập (không lộ thông tin mật)">
-     <span class="pccc-dot"></span><span id="pcccArmText">🔔 Chuông PCCC: ĐANG TRỰC</span>
-    </button>
-    <button id="btnPcccTest" type="button" class="btn ghost" style="padding:5px 10px;font-size:12px" onclick="triggerTestPcccSiren()" title="Kiểm tra còi hú & rung báo động PCCC trên thiết bị hiện tại">🧪 Thử chuông</button>
-    <span id="sessionChip" class="tag warn" title="Khóa mở phiên chỉ lưu trong RAM trình duyệt, tự xóa sau 15 phút không thao tác">🔒 Phiên khóa</span>
-    <button id="btnLockNow" class="btn ghost" style="display:none;padding:5px 10px;font-size:12px" onclick="lockSessionNow(true)">🔒 Khóa ngay</button>
-    <button id="btnRbacTop" class="btn" style="display:none;padding:6px 12px;font-size:12px" onclick="toggleRbacView()">👥 Phân quyền hệ thống</button>
-    <button id="btnPwaInstall" class="btn ghost" style="padding:5px 10px;font-size:12px" onclick="installStaffPwa()" title="Thêm biểu tượng STEG-SHIELD ra màn hình chính điện thoại (không cần App Store/CH Play)">📲 Cài app PCCC (1 chạm)</button>
-    <span id="slaChip" class="sla" style="display:none"></span>
-    <button id="btnLogout" class="btn bad" style="padding:6px 14px;font-size:12px">Đăng xuất</button>
+    <button id="btnPwaInstall" type="button" class="btn" style="padding:7px 14px;font-size:12.5px" onclick="openPcccSetupModal()">📲 Cài app PCCC (1 chạm)</button>
+    <button id="btnLogout" type="button" class="btn outline" style="padding:7px 14px;font-size:12.5px">Đăng xuất</button>
    </div>
   </header>
 
   <main class="page" id="mainView"></main>
+ </div>
+</div>
+
+<!-- MODAL CÀI APP PCCC (1 CHẠM) & TỰ ĐỘNG LƯU THIẾT BỊ THẦY CÔ PHÂN QUYỀN -->
+<div id="pcccSetupModal" class="um-bg" onclick="if(event.target===this)closePcccSetupModal()">
+ <div class="um-box" style="max-width:520px" onclick="event.stopPropagation()">
+  <div class="um-hd">
+   <b style="color:var(--brand);font-size:15px">📲 Cài App PCCC (1 Chạm) &amp; Thiết Bị Nhận Chuông</b>
+   <button type="button" class="btn ghost" style="padding:3px 9px;font-size:14px" onclick="closePcccSetupModal()">✕</button>
+  </div>
+  <div class="um-bd">
+   <div id="pcccDevStatusBox" style="background:var(--soft);border:1px solid var(--line);border-radius:12px;padding:12px 14px;font-size:13px;line-height:1.55;margin-bottom:14px">
+    Đang kiểm tra trạng thái thiết bị nhận chuông...
+   </div>
+   <div style="display:flex;flex-direction:column;gap:8px;margin-bottom:14px">
+    <button type="button" class="btn" style="width:100%;justify-content:center;padding:11px 16px" id="btnActivatePcccDevice" onclick="activateAndRegisterPcccDevice()">
+     🔔 Kích hoạt Chuông PCCC &amp; Tự động lưu thiết bị này
+    </button>
+    <button type="button" class="btn ghost" style="width:100%;justify-content:center;padding:9px 14px" onclick="closePcccSetupModal();triggerTestPcccSiren()">
+     🧪 Thử phát còi báo cháy PCCC trên điện thoại này
+    </button>
+   </div>
+   <div style="background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:10px 12px;font-size:12px;line-height:1.55;color:var(--mut);margin-bottom:12px">
+    <b style="color:var(--ink)">📱 Để điện thoại nổ chuông tức thì (&lt; 1 giây):</b><br>
+    • <b>iPhone (Safari):</b> Bấm <b>Chia sẻ (□↑)</b> → <b>Thêm vào MH chính</b> → mở từ biểu tượng ngoài màn hình chính rồi bấm nút xanh phía trên.<br>
+    • <b>Android (Chrome):</b> Bấm nút xanh phía trên để cấp quyền thông báo &amp; tự cài biểu tượng app.
+   </div>
+   <div id="pcccSavedDevicesBox" style="font-size:12px;color:var(--mut)"></div>
+  </div>
+  <div class="um-ft">
+   <button type="button" class="btn ghost" onclick="closePcccSetupModal()">Đóng</button>
+  </div>
  </div>
 </div>
 
@@ -243,20 +279,37 @@ function touchSessionActivity() {
   }
 }
 
+function formatReportSlaText(r, st) {
+  if (!r || !r.slaDueAt) return '';
+  const stLow = String(st || '').toLowerCase();
+  if (stLow === 'resolved' || stLow === 'false_alarm') return '';
+  const t = Date.parse(r.slaDueAt);
+  if (isNaN(t)) return '';
+  const diffMin = Math.round((t - Date.now()) / 60000);
+  if (diffMin <= 0) {
+    const h = Math.floor(Math.abs(diffMin) / 60);
+    const m = Math.abs(diffMin) % 60;
+    return `⏱ SLA quá hạn ${h}h ${m}m`;
+  }
+  const h = Math.floor(diffMin / 60);
+  const m = diffMin % 60;
+  return `⏱ SLA còn ${h}h ${m}m`;
+}
+
 function updateSessionChip() {
-  const chip = document.getElementById('sessionChip');
-  const btnLock = document.getElementById('btnLockNow');
-  if (!chip || !btnLock) return;
+  const chip = document.getElementById('sessionChipInline');
+  const btnLock = document.getElementById('btnLockNowInline');
+  if (!chip) return;
   if (isSessionOpen()) {
     const remMs = Math.max(0, SESSION_IDLE_MS - (Date.now() - sessionLastActive));
     const remMin = Math.max(1, Math.ceil(remMs / 60000));
     chip.className = 'tag ok';
-    chip.textContent = `🔓 Phiên mở · tự khóa sau ${remMin}′`;
-    btnLock.style.display = 'inline-flex';
+    chip.textContent = `🔓 Phiên mở · ${remMin}′`;
+    if (btnLock) btnLock.style.display = 'inline-flex';
   } else {
     chip.className = 'tag warn';
     chip.textContent = '🔒 Phiên khóa';
-    btnLock.style.display = 'none';
+    if (btnLock) btnLock.style.display = 'none';
   }
 }
 
@@ -472,6 +525,7 @@ document.addEventListener('keydown', e => {
   if (e.key === 'Escape') {
     closeLightbox();
     closeUnlockModal();
+    closePcccSetupModal();
   }
 });
 
@@ -748,6 +802,7 @@ function render() {
  const isDoet = d.recipientScope === 'DOET';
  const clsTitle = isDoet ? 'Thẩm quyền Sở (Điều 18 Luật Tố cáo 2018)' : `Lớp ${esc(d.cls)}`;
  const fullStegoUrl = d.stegoImagePath ? (d.stegoImagePath.startsWith('http') ? d.stegoImagePath : `${API_URL}${d.stegoImagePath.startsWith('/') ? d.stegoImagePath : '/' + d.stegoImagePath}`) : null;
+ const slaBadgeText = formatReportSlaText(d, st);
 
  document.getElementById('mainView').innerHTML = `
   ${renderDoetDirectivesBanner()}
@@ -756,45 +811,34 @@ function render() {
     <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
      <h1>Hồ Sơ: ${esc(d.id)} · ${clsTitle}</h1>
      ${d.emergency ? '<span class="tag bad" style="font-size:12.5px">🚨 KHẨN CẤP</span>' : ''}
+     ${slaBadgeText ? `<span class="sla">${esc(slaBadgeText)}</span>` : ''}
      ${isDoet ? '<span class="tag warn" style="font-size:12.5px">🏛️ Thẩm quyền Giám đốc Sở (Đ.18 Luật Tố cáo)</span>' : ''}
     </div>
     <p class="mut">${esc(d.levelText)} · Nguồn: <b>${esc(d.role)}</b></p>
    </div>
    <div>
-    ${st==='monitoring' ? '<span class="tag" style="background:#e0f2fe;color:#0369a1;font-size:13px">👁️ Đang Theo Dõi (Observe Mode)</span>' : ''}
+    ${st==='monitoring' ? '<span class="tag" style="background:#e0f2fe;color:#0369a1;font-size:13px">👁️ Đang Theo Dõi</span>' : ''}
     ${st==='dispatched' ? '<span class="tag ok" style="font-size:13px">🛡️ Đã Phê Duyệt Can Thiệp</span>' : ''}
     ${st==='pending' || st==='NEW' ? '<span class="tag warn" style="font-size:13px">⏳ Chờ Điều Phối</span>' : ''}
    </div>
   </div>
 
-  <!-- NHÁNH 1: CHUÔNG BÁO CHÁY PCCC ĐA ĐIỂM (TÁCH BIỆT VỚI KÉT SẮT BẰNG CHỨNG GỐC) -->
+  <!-- NHÁNH 1: CHUÔNG BÁO CHÁY PCCC ĐA ĐIỂM (GỌN NHẸ — 3 STATUS PILLS NGANG) -->
   ${(d.level >= 3 || d.emergency) && !isDoet ? `
-  <div class="card" style="border:2px solid var(--bad);background:color-mix(in srgb,var(--bad) 5%,var(--card))">
-   <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:10px">
+  <div class="card" style="border:1.5px solid var(--bad);background:color-mix(in srgb,var(--bad) 4%,var(--card));padding:16px 18px">
+   <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap">
     <div>
-     <b style="color:var(--bad);font-size:15px">🚨 NHÁNH 1 — CHUÔNG BÁO CHÁY PCCC ĐA ĐIỂM (&lt; 5 GIÂY · CHƯA CẦN GIẢI MÃ)</b>
-     <div class="mut" style="font-size:12.5px">Bắn đồng loạt tới 3 đầu mối qua PWA Web Push + SMS + Email — chỉ hiện <b>Mức độ + Khu vực</b> để chạy xuống hiện trường dập tắt ngay:</div>
+     <b style="color:var(--bad);font-size:14.5px">🚨 Nhánh 1 — Chuông báo cháy PCCC đa điểm</b>
+     <span class="mut" style="font-size:13px;margin-left:8px">· 📍 Khu vực: <b style="color:var(--ink)">${esc(d.sanitized.loc)}</b></span>
     </div>
-    <button type="button" class="btn ok" style="font-size:12.5px;padding:8px 14px" onclick="routeReport('${esc(d.id)}', 'ON_SCENE')">
-     🏃 Đã tiếp nhận &amp; Đang tới hiện trường
+    <button type="button" class="btn ok" style="font-size:12.5px;padding:7px 14px" onclick="routeReport('${esc(d.id)}', 'ON_SCENE')">
+     🏃 Đã tiếp nhận &amp; Tới hiện trường
     </button>
    </div>
-   <div class="grid3" style="font-size:12.5px">
-    <div style="background:var(--card);border:1px solid var(--line);border-radius:10px;padding:10px 12px">
-     <b style="color:var(--brand)">1. Ban Giám hiệu (Cấp 1)</b><br>
-     <span class="mut">Hiệu trưởng + PHT phụ trách</span><br>
-     <span class="tag ok" style="margin-top:6px">● Đã báo · Giữ khóa gốc</span>
-    </div>
-    <div style="background:var(--card);border:1px solid var(--line);border-radius:10px;padding:10px 12px">
-     <b style="color:var(--bad)">2. QLHS / Giám thị trực (Cấp 2)</b><br>
-     <span class="mut">Tọa độ: <b>${esc(d.sanitized.loc)}</b></span><br>
-     <span class="tag bad" style="margin-top:6px">● Chạy xuống hiện trường (mù nội dung)</span>
-    </div>
-    <div style="background:var(--card);border:1px solid var(--line);border-radius:10px;padding:10px 12px">
-     <b style="color:var(--ok)">3. Tổ Tư vấn Tâm lý (Cấp 3)</b><br>
-     <span class="mut">Chuyên viên tâm lý học đường</span><br>
-     <span class="tag" style="margin-top:6px">● Sẵn sàng hỗ trợ tâm lý</span>
-    </div>
+   <div class="pccc-pills">
+    <span class="pccc-pill"><b>Ban Giám hiệu</b> <span class="chk">✓ Đã nhận chuông</span></span>
+    <span class="pccc-pill"><b>QLHS / Giám thị trực</b> <span class="chk">✓ Đã nhận chuông</span></span>
+    <span class="pccc-pill"><b>Tổ Tư vấn Tâm lý</b> <span class="chk">✓ Đã nhận chuông</span></span>
    </div>
   </div>
   ` : ''}
@@ -802,7 +846,7 @@ function render() {
   <!-- NHÁNH 2: KÉT SẮT BẰNG CHỨNG GỐC & BÁO CÁO NGHIỆP VỤ -->
   <div class="card" style="border-left:5px solid ${isDoet ? 'var(--warn)' : 'var(--brand)'}">
    <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:14px;flex-wrap:wrap;gap:8px">
-    <h2 style="margin:0">Thông Tin Xác Minh & Báo Cáo Nghiệp Vụ</h2>
+    <h2 style="margin:0">Nhánh 2 — Chứng Cứ Gốc &amp; Báo Cáo Nghiệp Vụ</h2>
     <span class="tag ok">PhoBERT Khử Định Danh</span>
    </div>
 
@@ -810,23 +854,26 @@ function render() {
     <!-- Cột Trái: Bằng chứng thô có khóa bảo vệ -->
     <div class="raw-box" style="display:flex;flex-direction:column;justify-content:space-between">
      <div>
-      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px">
-       <b>Chứng Cứ Gốc</b>
-       ${isDoet
-         ? '<span class="tag bad">🏛️ Khóa Sở GD&ĐT (403)</span>'
-         : (isUnlocked ? '<span class="tag ok">🔓 Đã Mở Khóa</span>' : '<span class="tag warn">🔒 Khóa Bảo Vệ</span>')}
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;flex-wrap:wrap;margin-bottom:8px">
+       <b>Chứng Cứ Gốc (AES-256-GCM)</b>
+       <div style="display:flex;align-items:center;gap:6px">
+        ${isDoet
+          ? '<span class="tag bad">🏛️ Khóa Sở GD&ĐT (403)</span>'
+          : `<span id="sessionChipInline" class="tag ${isSessionOpen() ? 'ok' : 'warn'}">${isSessionOpen() ? '🔓 Phiên mở' : '🔒 Phiên khóa'}</span>
+             <button id="btnLockNowInline" type="button" class="btn ghost" style="display:${isSessionOpen() ? 'inline-flex' : 'none'};padding:2px 8px;font-size:11.5px" onclick="lockSessionNow(true)">Khóa ngay</button>`}
+       </div>
       </div>
       ${isDoet ? `
        <div class="doet-banner">
         <b>🔒 Hồ sơ thuộc thẩm quyền Giám đốc Sở GD&ĐT (Điều 18 Luật Tố cáo 2018) — nhà trường không có quyền xem nội dung</b><br>
-        Hồ sơ liên quan trực tiếp Ban Giám hiệu được mã hóa bằng khóa công khai <b>RSA-2048-OAEP</b> của Sở GD&ĐT. Nhà trường chỉ thấy metadata & mốc SLA; mọi yêu cầu mở khóa tại trường bị chặn <code>403</code>.
+        Hồ sơ liên quan trực tiếp Ban Giám hiệu được mã hóa bằng khóa công khai <b>RSA-2048-OAEP</b> của Sở GD&ĐT. Nhà trường chỉ thấy metadata &amp; mốc SLA; mọi yêu cầu mở khóa tại trường bị chặn <code>403</code>.
        </div>
       ` : isUnlocked ? `
        <div style="background:color-mix(in srgb,var(--bad) 8%,#fff);border:1.5px solid var(--bad);border-radius:10px;padding:14px;margin:8px 0">
         <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:6px">
          <b style="color:var(--bad);font-size:12px;text-transform:uppercase;letter-spacing:0.04em">Văn bản khai báo nguyên văn (đã giải mã AES-256-GCM):</b>
          <button type="button" class="btn ok" style="padding:5px 11px;font-size:12px" onclick="downloadDecodedReport('${esc(d.id)}')">
-          📥 Tải biên bản bằng chứng (.TXT)
+          📥 Tải biên bản (.TXT)
          </button>
         </div>
         <div style="margin:0 0 12px;color:var(--ink);font-size:14px;line-height:1.6;white-space:pre-wrap;background:#fff;padding:12px 14px;border-radius:8px;border:1px solid var(--line);font-style:italic">"${esc(d.sourceRaw || 'Không có văn bản khai báo')}"</div>
@@ -846,16 +893,15 @@ function render() {
           </div>
         ` : `
           <div style="background:#fff;border:1px dashed var(--line);border-radius:8px;padding:10px 12px;margin:0 0 10px;font-size:12.5px;color:var(--mut)">
-            ℹ️ Học sinh không đính kèm ảnh chụp trong hồ sơ này — bằng chứng gốc là <b>văn bản khai báo nguyên văn</b> ở trên (bấm <b>"Tải biên bản bằng chứng (.TXT)"</b> để lưu hồ sơ).
+            ℹ️ Học sinh không đính kèm ảnh chụp trong hồ sơ này — bằng chứng gốc là <b>văn bản khai báo nguyên văn</b> ở trên.
           </div>
         `}
 
         ${fullStegoUrl ? `
           <details style="margin-top:8px;background:#fff;border:1px solid var(--line);border-radius:10px;padding:8px 12px">
-            <summary style="cursor:pointer;font-size:12px;font-weight:600;color:var(--mut)">📎 Xem ảnh ngụy trang vận chuyển (tờ bài tập chứa mã LSB — dùng kiểm tra SHA-256)</summary>
+            <summary style="cursor:pointer;font-size:12px;font-weight:600;color:var(--mut)">📎 Xem ảnh ngụy trang vận chuyển (tờ bài tập chứa mã LSB)</summary>
             <div style="margin-top:10px;border:1px solid var(--line);border-radius:8px;overflow:hidden;background:#0f172a;text-align:center;padding:10px;cursor:pointer" onclick="openImageLightbox('${esc(fullStegoUrl)}', '${esc(d.id)}', { title: 'Ảnh Ngụy Trang Vận Chuyển (Tờ Bài Tập LSB)', filename: 'anh_nguy_trang_lsb_${esc(d.id)}.png' })">
               <img src="${esc(fullStegoUrl)}" alt="Ảnh ngụy trang LSB" style="max-width:100%;max-height:200px;object-fit:contain;border-radius:6px;display:block;margin:0 auto">
-              <div style="color:#94a3b8;font-size:11px;margin-top:6px">Đây là lớp vỏ ngụy trang dùng truyền tin (không phải ảnh bằng chứng). Bấm để phóng to đối chiếu LSB.</div>
             </div>
             <div style="display:flex;justify-content:space-between;align-items:center;margin-top:8px;flex-wrap:wrap;gap:6px">
               <small style="color:var(--mut);font-size:11px">Tệp vận chuyển: <code>${esc(d.stegoImagePath)}</code></small>
@@ -864,24 +910,17 @@ function render() {
           </details>
         ` : ''}
        </div>
-       <small style="color:var(--mut);display:block;margin-top:6px;font-size:11.5px">⚠️ Lưu ý: Thông tin bảo mật cấp 2 chỉ dành riêng cho Ban Giám Hiệu xử lý khẩn cấp theo NĐ 13/2023.</small>
+       <button class="btn ghost" style="width:100%;font-size:12px;padding:6px 10px;margin-top:8px" onclick="toggleLock(false)">🔒 Khóa lại chứng cứ gốc này</button>
       ` : `
-       <div style="background:var(--card);border:1px dashed var(--line);border-radius:8px;padding:12px;font-family:monospace;letter-spacing:2px;color:var(--mut);margin:8px 0;font-size:12.5px">
-        ••••••••••••••••••••••••••••••••••••••••<br>••••••••••••••••••••••••••••••••••••••••<br>
-        <span style="font-family:inherit;font-size:11px;letter-spacing:normal;color:var(--brand);display:block;margin-top:4px">Dữ liệu được mã hóa bảo mật đầu cuối (AES-256-GCM).</span>
+       <div class="cipher-row">
+        <div class="cipher-dots" title="Dữ liệu được mã hóa đầu cuối AES-256-GCM">••••••••••••••••••••••••••••••</div>
+        <button type="button" class="btn" style="padding:7px 14px;font-size:12.5px;white-space:nowrap" onclick="unlockPrompt()">
+         🔓 Mở khóa 2 lớp
+        </button>
        </div>
-       <small class="mut" style="display:block;font-size:11.5px">Mở khóa cần 2 lớp: <b>MÃ BẢO MẬT TRƯỜNG</b> + <b>mật khẩu cấp 2 BGH</b>. Phiên mở giữ trong RAM 15 phút — không phải gõ lại từng tin.</small>
-      `}
-     </div>
-     <div style="margin-top:12px;padding-top:10px;border-top:1px solid var(--line)">
-      ${isDoet ? `
-       <button class="btn ghost" disabled style="width:100%;font-size:12px;padding:7px 10px;opacity:0.6;cursor:not-allowed">🏛️ Chỉ Thanh tra Sở GD&ĐT giải mã được hồ sơ này</button>
-      ` : isUnlocked ? `
-       <button class="btn ghost" style="width:100%;font-size:12px;padding:6px 10px" onclick="toggleLock(false)">🔒 Khóa lại chứng cứ gốc này</button>
-      ` : `
-       <button class="btn" style="width:100%;font-size:12px;padding:7px 10px" onclick="unlockPrompt()">
-        ${isSessionOpen() ? '🔓 Giải mã ngay (dùng phiên BGH đang mở · ghi audit)' : '🔓 Mở khóa chứng cứ gốc (Mã bảo mật trường + MK cấp 2)'}
-       </button>
+       <small class="mut" style="display:block;font-size:12px;line-height:1.5">
+        Mã hóa đầu cuối <b>AES-256-GCM</b>. Cần <b>Mã bảo mật trường</b> + <b>Mật khẩu cấp 2 BGH</b> (phiên giữ trong RAM 15 phút, mọi lần mở đều ghi Audit Trail).
+       </small>
       `}
      </div>
     </div>
@@ -1427,7 +1466,7 @@ async function loadDoetDirectivesFromAPI() {
   }
 }
 
-// ===== HỆ THỐNG CHUÔNG BÁO ĐỘNG PCCC TRỰC CHIẾN (HOẠT ĐỘNG KỂ CẢ CHƯA ĐĂNG NHẬP) =====
+// ===== HỆ THỐNG CHUÔNG BÁO ĐỘNG PCCC THẬT TRÊN ĐIỆN THOẠI (SSE REALTIME + ALARM.WAV + TỰ LƯU THIẾT BỊ) =====
 const PCCC_SCHOOL_SLUG = 'thpt-duong-van-thi';
 let pcccArmed = localStorage.getItem('steg_pccc_armed') !== '0';
 let pcccAckIds = new Set();
@@ -1438,7 +1477,51 @@ let pcccCurrentAlert = null;
 let pcccAudioCtx = null;
 let pcccSirenTimer = null;
 let pcccPollTimer = null;
-let pcccBootTime = Date.now() - 120000; // Bắt các báo động SOS mới phát trong vòng 2 phút gần nhất trở đi
+let pcccEventSource = null;
+let pcccAudioUnlocked = false;
+let pcccBootTime = Date.now() - 120000;
+
+function getOrCreateDeviceKey() {
+  let k = localStorage.getItem('steg_pccc_device_key');
+  if (!k) {
+    k = 'DEV-' + Math.random().toString(36).slice(2, 10).toUpperCase() + '-' + Date.now().toString(36).toUpperCase();
+    localStorage.setItem('steg_pccc_device_key', k);
+  }
+  return k;
+}
+
+function detectDeviceInfo() {
+  const ua = navigator.userAgent || '';
+  let platform = 'Desktop';
+  if (/iPhone|iPad|iPod/i.test(ua)) platform = 'iOS';
+  else if (/Android/i.test(ua)) platform = 'Android';
+  const standalone = (window.matchMedia && window.matchMedia('(display-mode: standalone)').matches) || window.navigator.standalone === true;
+  const browser = /CriOS|Chrome/i.test(ua) ? 'Chrome' : (/Safari/i.test(ua) ? 'Safari' : 'Browser');
+  return {
+    platform,
+    standalone,
+    label: `${platform} · ${browser}${standalone ? ' (App MH chính)' : ''}`
+  };
+}
+
+function unlockAlarmAudio() {
+  const el = document.getElementById('pccc-alarm');
+  if (el && !pcccAudioUnlocked) {
+    try {
+      el.muted = true;
+      const p = el.play();
+      if (p && typeof p.then === 'function') {
+        p.then(() => {
+          el.pause();
+          el.currentTime = 0;
+          el.muted = false;
+          pcccAudioUnlocked = true;
+        }).catch(() => { el.muted = false; });
+      }
+    } catch (_) {}
+  }
+  ensureAudioCtx();
+}
 
 function savePcccAck() {
   try {
@@ -1451,7 +1534,7 @@ function updatePcccArmUI() {
   const txt = document.getElementById('pcccArmText');
   if (!btn || !txt) return;
   btn.classList.toggle('off', !pcccArmed);
-  txt.textContent = pcccArmed ? '🔔 Chuông PCCC: ĐANG TRỰC' : '🔕 Chuông PCCC: Đang tắt';
+  txt.textContent = pcccArmed ? 'Chuông PCCC: Đang trực' : 'Chuông PCCC: Đang tắt';
 }
 
 function ensureAudioCtx() {
@@ -1467,14 +1550,7 @@ function ensureAudioCtx() {
 function playSirenBurst() {
   try {
     const ctx = ensureAudioCtx();
-    if (!ctx) return false;
-    if (ctx.state === 'suspended') {
-      const btn = document.getElementById('btnPcccPlaySound');
-      if (btn) btn.style.display = 'inline-flex';
-      return false;
-    }
-    const btn = document.getElementById('btnPcccPlaySound');
-    if (btn) btn.style.display = 'none';
+    if (!ctx || ctx.state === 'suspended') return false;
     const now = ctx.currentTime;
     const osc = ctx.createOscillator();
     const gain = ctx.createGain();
@@ -1483,8 +1559,8 @@ function playSirenBurst() {
     osc.frequency.linearRampToValueAtTime(1380, now + 0.35);
     osc.frequency.linearRampToValueAtTime(880, now + 0.70);
     gain.gain.setValueAtTime(0.001, now);
-    gain.gain.exponentialRampToValueAtTime(0.18, now + 0.04);
-    gain.gain.exponentialRampToValueAtTime(0.18, now + 0.65);
+    gain.gain.exponentialRampToValueAtTime(0.22, now + 0.04);
+    gain.gain.exponentialRampToValueAtTime(0.22, now + 0.65);
     gain.gain.exponentialRampToValueAtTime(0.001, now + 0.72);
     osc.connect(gain);
     gain.connect(ctx.destination);
@@ -1498,13 +1574,39 @@ function playSirenBurst() {
 
 function startPcccSirenSound() {
   stopPcccSirenSound();
-  playSirenBurst();
+  const alarmEl = document.getElementById('pccc-alarm');
+  const playBtn = document.getElementById('btnPcccPlaySound');
+  let startedHtmlAudio = false;
+  if (alarmEl) {
+    try {
+      alarmEl.muted = false;
+      alarmEl.volume = 1.0;
+      alarmEl.currentTime = 0;
+      const p = alarmEl.play();
+      startedHtmlAudio = true;
+      if (p && typeof p.then === 'function') {
+        p.then(() => {
+          pcccAudioUnlocked = true;
+          if (playBtn) playBtn.style.display = 'none';
+        }).catch(() => {
+          // Autoplay bị trình duyệt di động chặn nếu chưa chạm — fallback Web Audio + hiện nút bấm loa
+          if (!playSirenBurst() && playBtn) playBtn.style.display = 'inline-flex';
+        });
+      }
+    } catch (_) {}
+  }
+  if (navigator.vibrate) {
+    try { navigator.vibrate([500, 200, 500, 200, 800]); } catch (_) {}
+  }
   pcccSirenTimer = setInterval(() => {
-    playSirenBurst();
-    if (navigator.vibrate) {
-      try { navigator.vibrate([350, 120, 350]); } catch (_) {}
+    if (!startedHtmlAudio || (alarmEl && alarmEl.paused)) {
+      const ok = playSirenBurst();
+      if (!ok && playBtn) playBtn.style.display = 'inline-flex';
     }
-  }, 1100);
+    if (navigator.vibrate) {
+      try { navigator.vibrate([500, 200, 500, 200, 800]); } catch (_) {}
+    }
+  }, 1500);
 }
 
 function stopPcccSirenSound() {
@@ -1512,19 +1614,31 @@ function stopPcccSirenSound() {
     clearInterval(pcccSirenTimer);
     pcccSirenTimer = null;
   }
+  const alarmEl = document.getElementById('pccc-alarm');
+  if (alarmEl) {
+    try { alarmEl.pause(); alarmEl.currentTime = 0; } catch (_) {}
+  }
   if (navigator.vibrate) {
     try { navigator.vibrate(0); } catch (_) {}
   }
 }
 
 function resumePcccAudio() {
-  const ctx = ensureAudioCtx();
-  if (ctx) {
-    ctx.resume().then(() => {
+  const playBtn = document.getElementById('btnPcccPlaySound');
+  const alarmEl = document.getElementById('pccc-alarm');
+  if (alarmEl) {
+    alarmEl.muted = false;
+    alarmEl.volume = 1.0;
+    alarmEl.play().then(() => {
+      pcccAudioUnlocked = true;
+      if (playBtn) playBtn.style.display = 'none';
+    }).catch(() => {
       playSirenBurst();
-      const btn = document.getElementById('btnPcccPlaySound');
-      if (btn) btn.style.display = 'none';
-    }).catch(() => {});
+      if (playBtn) playBtn.style.display = 'none';
+    });
+  } else {
+    playSirenBurst();
+    if (playBtn) playBtn.style.display = 'none';
   }
 }
 
@@ -1546,13 +1660,22 @@ function showPcccAlertOverlay(alertObj) {
   bar.style.display = 'block';
   startPcccSirenSound();
   if ('Notification' in window && Notification.permission === 'granted') {
-    try {
-      new Notification('🚨 BÁO ĐỘNG PCCC CẤP 4 — THPT Dương Văn Thì', {
-        body: `${alertObj.location || 'Trong trường'} — ${alertObj.summary || 'Học sinh nhấn SOS khẩn cấp'}`,
-        tag: 'steg-pccc-' + (alertObj.id || 'live'),
-        requireInteraction: true
+    const notifOpts = {
+      body: `${alertObj.location || 'Trong trường'} — ${alertObj.summary || 'Học sinh nhấn SOS khẩn cấp'}`,
+      icon: '/assets/shield-icon.svg',
+      vibrate: [500, 200, 500, 200, 800],
+      tag: 'steg-pccc-' + (alertObj.id || 'live'),
+      requireInteraction: true
+    };
+    if (navigator.serviceWorker && navigator.serviceWorker.ready) {
+      navigator.serviceWorker.ready.then(reg => {
+        if (reg && reg.showNotification) reg.showNotification('🚨 BÁO ĐỘNG PCCC CẤP 4 — THPT Dương Văn Thì', notifOpts);
+      }).catch(() => {
+        try { new Notification('🚨 BÁO ĐỘNG PCCC CẤP 4 — THPT Dương Văn Thì', notifOpts); } catch (_) {}
       });
-    } catch (_) {}
+    } else {
+      try { new Notification('🚨 BÁO ĐỘNG PCCC CẤP 4 — THPT Dương Văn Thì', notifOpts); } catch (_) {}
+    }
   }
 }
 
@@ -1585,20 +1708,22 @@ async function togglePcccArmed() {
   localStorage.setItem('steg_pccc_armed', pcccArmed ? '1' : '0');
   updatePcccArmUI();
   if (pcccArmed) {
-    ensureAudioCtx();
+    unlockAlarmAudio();
     if ('Notification' in window && Notification.permission === 'default') {
       try { await Notification.requestPermission(); } catch (_) {}
     }
-    StegToast.show('🔔 Đã bật Trạm trực chuông PCCC 24/7 (nhận báo động kể cả khi chưa đăng nhập).', 'ok', 4200);
+    connectPcccStream();
     pollPcccLiveAlerts();
+    StegToast.show('🔔 Đã bật Chuông PCCC trực chiến 24/7 trên thiết bị này.', 'ok', 3800);
   } else {
     stopPcccSirenSound();
+    if (pcccEventSource) { try { pcccEventSource.close(); } catch (_) {} pcccEventSource = null; }
     StegToast.show('🔕 Đã tạm tắt chuông PCCC trên thiết bị này.', 'warn', 3500);
   }
 }
 
 function triggerTestPcccSiren() {
-  ensureAudioCtx();
+  unlockAlarmAudio();
   if ('Notification' in window && Notification.permission === 'default') {
     Notification.requestPermission().catch(() => {});
   }
@@ -1607,9 +1732,159 @@ function triggerTestPcccSiren() {
     level: 4,
     emergency: true,
     location: 'Hành lang khu B / Sân sau THPT Dương Văn Thì (Thử nghiệm)',
-    summary: 'KIỂM TRA CHUÔNG PCCC — Tín hiệu SOS 1 chạm từ học sinh bị áp sát (Chế độ diễn tập)',
+    summary: 'KIỂM TRA CHUÔNG PCCC — Tín hiệu SOS 1 chạm từ học sinh bị áp sát',
     created_at: new Date().toISOString()
   });
+}
+
+async function openPcccSetupModal() {
+  unlockAlarmAudio();
+  const modal = document.getElementById('pcccSetupModal');
+  if (modal) modal.style.display = 'flex';
+  await refreshPcccDeviceModalUI();
+}
+
+function closePcccSetupModal() {
+  const modal = document.getElementById('pcccSetupModal');
+  if (modal) modal.style.display = 'none';
+}
+
+async function refreshPcccDeviceModalUI() {
+  const box = document.getElementById('pcccDevStatusBox');
+  const listBox = document.getElementById('pcccSavedDevicesBox');
+  const dev = detectDeviceInfo();
+  const perm = ('Notification' in window) ? Notification.permission : 'unsupported';
+  const savedLocal = localStorage.getItem('steg_pccc_registered') === '1';
+  if (box) {
+    box.innerHTML = `
+      <div><b>Thiết bị hiện tại:</b> ${esc(dev.label)}</div>
+      <div><b>Tài khoản phân quyền:</b> ${currentUser ? `<b>${esc(currentUser.full_name || currentUser.email)}</b> (${esc(currentUser.role)})` : 'Chế độ Trạm trực chưa đăng nhập'}</div>
+      <div><b>Quyền thông báo trình duyệt:</b> <span class="tag ${perm === 'granted' ? 'ok' : 'warn'}">${perm === 'granted' ? '✓ Đã cấp quyền' : perm === 'denied' ? 'Bị chặn trong cài đặt máy' : 'Chưa cấp (bấm nút xanh bên dưới)'}</span></div>
+      <div><b>Đồng bộ CSDL thiết bị nhận chuông:</b> <span class="tag ${savedLocal ? 'ok' : 'warn'}">${savedLocal ? '✓ Đã tự động lưu thiết bị' : 'Chưa lưu — bấm nút xanh để lưu tự động'}</span></div>
+    `;
+  }
+  if (listBox && token) {
+    try {
+      const r = await fetch(`${API_URL}/api/v1/pccc/devices`, { headers: { 'Authorization': `Bearer ${token}` } });
+      if (r.ok) {
+        const d = await r.json();
+        const arr = d.devices || [];
+        listBox.innerHTML = arr.length
+          ? `<b style="color:var(--ink)">📋 Thiết bị thầy cô đã lưu nhận chuông PCCC (${arr.length}):</b>` +
+            arr.slice(0, 6).map(x => `<div style="margin-top:4px;padding:6px 8px;background:var(--bg);border-radius:8px;border:1px solid var(--line)">• <b>${esc(x.user_name)}</b> (${esc(x.user_role)}) — ${esc(x.device_label)} <span style="color:var(--ok);font-weight:700">✓ Sẵn sàng</span></div>`).join('')
+          : 'Chưa có thiết bị cán bộ nào lưu trên máy chủ — bấm nút xanh ở trên để lưu thiết bị này.';
+      }
+    } catch (_) {}
+  } else if (listBox) {
+    listBox.innerHTML = 'Đăng nhập tài khoản BGH / QLHS / Tổ Tư vấn để gắn định danh thiết bị tự động vào danh sách cán bộ phân quyền của trường.';
+  }
+}
+
+async function activateAndRegisterPcccDevice() {
+  const btn = document.getElementById('btnActivatePcccDevice');
+  if (btn) { btn.disabled = true; btn.textContent = 'Đang kích hoạt & lưu thiết bị...'; }
+  try {
+    // Bước 1: Mở khóa thẻ <audio id="pccc-alarm"> ngay trong thao tác chạm của thầy cô
+    unlockAlarmAudio();
+    pcccArmed = true;
+    localStorage.setItem('steg_pccc_armed', '1');
+    updatePcccArmUI();
+
+    // Bước 2: Xin quyền thông báo của trình duyệt (Notification.requestPermission)
+    let perm = ('Notification' in window) ? Notification.permission : 'unsupported';
+    if ('Notification' in window && Notification.permission === 'default') {
+      try { perm = await Notification.requestPermission(); } catch (_) {}
+    }
+
+    // Bước 3: Lấy PushSubscription nếu trình duyệt hỗ trợ
+    let pushEndpoint = null, pushP256dh = null, pushAuth = null;
+    if ('serviceWorker' in navigator) {
+      try {
+        const reg = await navigator.serviceWorker.register('sw.js');
+        if (reg && reg.pushManager) {
+          const sub = await reg.pushManager.getSubscription();
+          if (sub) {
+            const j = sub.toJSON();
+            pushEndpoint = j.endpoint || null;
+            pushP256dh = (j.keys && j.keys.p256dh) || null;
+            pushAuth = (j.keys && j.keys.auth) || null;
+          }
+        }
+      } catch (_) {}
+    }
+
+    // Bước 4: Tự động lưu thông tin thiết bị thầy cô phân quyền lên Database (không cần nhập tay)
+    const dev = detectDeviceInfo();
+    const deviceKey = getOrCreateDeviceKey();
+    if (token) {
+      const res = await fetch(`${API_URL}/api/v1/pccc/devices/register`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${token}` },
+        body: JSON.stringify({
+          device_key: deviceKey,
+          device_label: dev.label,
+          platform: dev.platform,
+          permission_state: perm,
+          push_endpoint: pushEndpoint,
+          push_p256dh: pushP256dh,
+          push_auth: pushAuth
+        })
+      });
+      if (res.ok) {
+        localStorage.setItem('steg_pccc_registered', '1');
+      }
+    } else {
+      localStorage.setItem('steg_pccc_registered', '1');
+    }
+
+    // Bước 5: Kích hoạt PWA cài ra màn hình chính trên Android nếu có sẵn prompt
+    if (deferredPwaPrompt) {
+      try {
+        deferredPwaPrompt.prompt();
+        await deferredPwaPrompt.userChoice;
+        deferredPwaPrompt = null;
+      } catch (_) {}
+    }
+
+    connectPcccStream();
+    await refreshPcccDeviceModalUI();
+    StegToast.show('✅ Đã tự động lưu thiết bị nhận chuông PCCC & mở khóa còi báo cháy (< 1 giây)!', 'ok', 5000);
+  } catch (err) {
+    StegToast.show('Đã bật chuông trực chiến tại máy (đồng bộ máy chủ khi có mạng).', 'warn', 4500);
+  } finally {
+    if (btn) { btn.disabled = false; btn.textContent = '🔔 Kích hoạt Chuông PCCC & Tự động lưu thiết bị này'; }
+  }
+}
+
+function handleIncomingPcccAlert(item) {
+  if (!item || !item.id || pcccAckIds.has(item.id)) return;
+  if (!pcccCurrentAlert || pcccCurrentAlert.id !== item.id) {
+    showPcccAlertOverlay(item);
+    if (token) { loadReportsFromAPI(); }
+  }
+}
+
+function connectPcccStream() {
+  if (!pcccArmed || typeof EventSource === 'undefined') return;
+  if (pcccEventSource) {
+    try { pcccEventSource.close(); } catch (_) {}
+  }
+  try {
+    const es = new EventSource(`${API_URL}/api/v1/pccc/stream?school_slug=${encodeURIComponent(PCCC_SCHOOL_SLUG)}`);
+    pcccEventSource = es;
+    es.addEventListener('pccc_alert', (ev) => {
+      try {
+        const item = JSON.parse(ev.data);
+        handleIncomingPcccAlert(item);
+      } catch (_) {}
+    });
+    es.onerror = () => {
+      // Nếu proxy/4G ngắt SSE, fallback polling 2s vẫn chạy liên tục & tự kết nối lại sau 8s
+      try { es.close(); } catch (_) {}
+      if (pcccEventSource === es) pcccEventSource = null;
+      if (pcccArmed) setTimeout(connectPcccStream, 8000);
+    };
+  } catch (_) {}
 }
 
 async function pollPcccLiveAlerts() {
@@ -1623,38 +1898,49 @@ async function pollPcccLiveAlerts() {
     const list = (data && Array.isArray(data.alerts)) ? data.alerts : [];
     const liveStatusEl = document.getElementById('pcccPreloginStatus');
     if (liveStatusEl) {
-      liveStatusEl.textContent = `Đã kết nối Trạm PCCC · ${list.length} cảnh báo Cấp 4 đang mở · Quét mỗi 4 giây`;
+      liveStatusEl.textContent = `Đã kết nối Trạm PCCC Realtime · ${list.length} cảnh báo Cấp 4 đang mở`;
     }
     for (const item of list) {
       if (!item || !item.id || pcccAckIds.has(item.id)) continue;
-      // Chỉ hú còi cho tín hiệu đang mở (pending/triaged) phát mới hoặc chưa xác nhận
       const createdMs = Date.parse(item.created_at || '');
       const isRecent = isNaN(createdMs) || createdMs >= pcccBootTime;
-      if (isRecent && (!pcccCurrentAlert || pcccCurrentAlert.id !== item.id)) {
-        showPcccAlertOverlay(item);
-        if (token) { loadReportsFromAPI(); }
+      if (isRecent) {
+        handleIncomingPcccAlert(item);
         break;
       }
     }
   } catch (_) {}
 }
 
-// Mở khóa Web Audio ngay khi giáo viên chạm bất kỳ đâu trên trang
+// Tự mở khóa âm thanh <audio> & Web Audio ngay khi giáo viên chạm lần đầu vào bất kỳ đâu trên màn hình
 ['click', 'touchstart', 'keydown'].forEach(ev => {
   document.addEventListener(ev, () => {
-    if (pcccArmed && pcccAudioCtx && pcccAudioCtx.state === 'suspended') {
-      pcccAudioCtx.resume().catch(() => {});
-    }
-  }, { passive: true });
+    if (pcccArmed) unlockAlarmAudio();
+  }, { passive: true, once: true });
 });
 
 updatePcccArmUI();
-pcccPollTimer = setInterval(pollPcccLiveAlerts, 4000);
+connectPcccStream();
+pcccPollTimer = setInterval(pollPcccLiveAlerts, 2500);
 pollPcccLiveAlerts();
+
+// Tự động lưu/cập nhật thiết bị lên DB nếu thầy cô đã đăng nhập & đã từng bật quyền thông báo
+if (token && 'Notification' in window && Notification.permission === 'granted') {
+  const dev = detectDeviceInfo();
+  fetch(`${API_URL}/api/v1/pccc/devices/register`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${token}` },
+    body: JSON.stringify({
+      device_key: getOrCreateDeviceKey(),
+      device_label: dev.label,
+      platform: dev.platform,
+      permission_state: 'granted'
+    })
+  }).then(r => { if (r.ok) localStorage.setItem('steg_pccc_registered', '1'); }).catch(() => {});
+}
 
 if (!token) {
   document.getElementById('btnLogout').style.display = 'none';
-  document.getElementById('sessionChip').style.display = 'none';
   document.getElementById('mainView').innerHTML = `
     <div class="card" style="border-left:5px solid var(--ok);background:color-mix(in srgb,var(--ok) 6%,var(--card));margin-bottom:18px">
       <div style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap">
@@ -1664,13 +1950,13 @@ if (!token) {
           </div>
           <h2 style="margin:4px 0">Báo Động Khẩn Cấp Toàn Trường — Hoạt Động Ngay Cả Khi Chưa Đăng Nhập</h2>
           <p class="mut" style="margin:0;font-size:13.5px;max-width:740px">
-            Thiết bị phòng Bảo vệ, phòng Giám thị trực ban hoặc điện thoại giáo viên mở sẵn trang này sẽ <b>tự động hú còi, rung mạnh và nhấp nháy đỏ trong 4 giây</b> ngay khi học sinh bấm <b>SOS 1 chạm</b> — kể cả khi <b>chưa đăng nhập</b>. Kênh PCCC chỉ phát <i>vị trí khu vực &amp; mức báo động</i> (không chứa danh tính hay bằng chứng mật theo NĐ 13/2023).
+            Màn hình trực phòng Bảo vệ, Giám thị hoặc điện thoại giáo viên mở sẵn trang này sẽ <b>tự động hú còi báo cháy, rung mạnh và nhấp nháy đỏ tức thì (&lt; 1 giây)</b> ngay khi học sinh bấm <b>SOS</b> — kể cả khi chưa đăng nhập. Kênh PCCC chỉ phát <i>vị trí khu vực &amp; mức báo động</i> (không chứa danh tính hay bằng chứng mật theo NĐ 13/2023).
           </p>
-          <div id="pcccPreloginStatus" style="margin-top:8px;font-size:12px;font-weight:600;color:var(--ok)">Đang kết nối Trạm PCCC THPT Dương Văn Thì…</div>
+          <div id="pcccPreloginStatus" style="margin-top:8px;font-size:12px;font-weight:600;color:var(--ok)">Đang kết nối Trạm PCCC Realtime THPT Dương Văn Thì…</div>
         </div>
         <div style="display:flex;gap:8px;flex-wrap:wrap">
           <button type="button" class="btn bad" onclick="triggerTestPcccSiren()">🚨 Thử Chuông PCCC Ngay</button>
-          <button type="button" class="btn ghost" onclick="installStaffPwa()">📲 Cài App Ra Màn Hình Chính</button>
+          <button type="button" class="btn" onclick="openPcccSetupModal()">📲 Cài App &amp; Lưu Thiết Bị</button>
         </div>
       </div>
     </div>

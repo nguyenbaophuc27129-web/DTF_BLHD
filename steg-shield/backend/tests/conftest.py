@@ -119,6 +119,71 @@ class FakeDB:
                 return dict(u)
         return None
 
+    def create_doet_unit_and_head(
+        self,
+        unit_name,
+        account_email,
+        password,
+        head_name,
+        head_title="Hiệu trưởng",
+        head_phone="",
+        unit_code="",
+        address="",
+        role="BGH",
+        school_secret="MA-BAO-MAT-2026",
+    ):
+        from app.services.auth_service import hash_password
+        email_norm = account_email.strip().lower()
+        if email_norm in self.users:
+            raise ValueError(f"Tài khoản đơn vị '{email_norm}' đã tồn tại trong hệ thống.")
+        sid = f"school-{len(self.schools)+1}"
+        slug = unit_name.lower().replace(" ", "-")
+        sc = {
+            "id": sid,
+            "name": unit_name.strip(),
+            "slug": slug,
+            "unit_code": unit_code or "79-UNIT",
+            "address": address,
+            "head_name": head_name,
+            "head_title": head_title,
+            "head_phone": head_phone,
+            "is_active": True,
+        }
+        self.schools[slug] = sc
+        uid = f"user-{len(self.users)+1}"
+        u = {
+            "id": uid,
+            "email": email_norm,
+            "full_name": f"{head_name} ({head_title})",
+            "role": role.upper(),
+            "school_id": sid,
+            "school_name": sc["name"],
+            "assigned_class": "ALL",
+            "password_hash": hash_password(password),
+            "is_active": True,
+            "created_at": datetime.utcnow().isoformat(),
+        }
+        self.users[email_norm] = u
+        return {"school": sc, "user": u}
+
+    def upsert_pccc_device(self, fields):
+        if not hasattr(self, "pccc_devices"):
+            self.pccc_devices = {}
+        row = {
+            "id": f"DEV-{len(self.pccc_devices)+1:04d}",
+            **fields,
+            "is_active": True,
+            "last_seen_at": datetime.utcnow().isoformat(),
+        }
+        self.pccc_devices[fields["device_key"]] = row
+        return row
+
+    def list_pccc_devices(self, school_id=None):
+        devs = list(getattr(self, "pccc_devices", {}).values())
+        if school_id:
+            devs = [d for d in devs if d.get("school_id") == school_id]
+        return devs
+
     # reports
     def create_report(self, fields):
         fields = {**fields, "created_at": datetime.utcnow().isoformat()}

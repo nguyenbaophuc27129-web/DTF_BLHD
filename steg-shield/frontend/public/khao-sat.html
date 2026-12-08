@@ -267,13 +267,12 @@ function renderGate(){
         <input id="coverPhoto" type="file" accept="image/*" capture="environment" style="display:none">
         <div class="note" id="coverNote">Ảnh bài tập mẫu được tạo ngay trên máy em và xáo trộn mỗi lần nộp. Hoặc chọn ảnh bài làm thật — mọi thứ xử lý ngay trên máy, không ai xem được.</div>
 
-        <label class="lb">Đơn vị tiếp nhận (đúng thẩm quyền pháp lý)</label>
+        <label class="lb">Đơn vị tiếp nhận tại trường</label>
         <div class="chips" id="chipsRcpt">
-          <button type="button" class="o" data-rcpt="both" aria-pressed="${G.rcpt==='both'}">Ban Giám hiệu &amp; Tổ Tư vấn tâm lý trường (đúng tuyến NĐ 80/2017)</button>
+          <button type="button" class="o" data-rcpt="both" aria-pressed="${G.rcpt==='both'}">Ban Giám hiệu &amp; Tổ Tư vấn tâm lý nhà trường</button>
           <button type="button" class="o" data-rcpt="tv" aria-pressed="${G.rcpt==='tv'}">Chỉ Tổ Tư vấn tâm lý nhà trường</button>
-          <button type="button" class="o" data-rcpt="doet" aria-pressed="${G.rcpt==='doet'}">Liên quan trực tiếp Ban Giám hiệu (Thẩm quyền Giám đốc Sở — Điều 18 Luật Tố cáo)</button>
         </div>
-        <div class="note" id="rcptNote">100% tin báo bạo lực học đường thông thường đi đúng tuyến về Nhà trường theo Khoản 3 Điều 6 NĐ 80/2017/NĐ-CP; nếu quá 48h trường không xử lý, hệ thống tự động báo động đỏ tới Sở GD&ĐT.</div>
+        <div class="note" id="rcptNote">Tin báo được chuyển trực tiếp và bảo mật tới nhà trường để bảo vệ em sớm nhất; mọi thông tin cá nhân đều được mã hóa trên máy em.</div>
 
         <div class="zk">🔒 <b>Mã hóa zero-knowledge:</b> AES-256-GCM khóa từ mã bảo mật (PBKDF2 150.000 vòng) → giấu vào ảnh bài tập bằng LSB. Server chỉ nhận ảnh + cấp độ, <b>không nhận nội dung</b>.</div>
       </div>
@@ -445,10 +444,6 @@ function bindGateEvents(){
       G.rcpt = btn.dataset.rcpt;
       document.querySelectorAll('#chipsRcpt button').forEach(b=>b.setAttribute('aria-pressed','false'));
       btn.setAttribute('aria-pressed','true');
-      const note=$('#rcptNote');
-      if(note)note.textContent = G.rcpt==='doet'
-        ? 'Ngoại lệ duy nhất theo Điều 18 Luật Tố cáo 2018 (khi người bị phản ánh là chính Hiệu trưởng/Ban Giám hiệu): hồ sơ được mã hóa bằng KHÓA CÔNG KHAI của Sở GD&ĐT — trường không thể đọc. Mã bảo mật trường chỉ dùng chứng minh em học sinh trường này.'
-        : '100% tin báo bạo lực học đường thông thường đi đúng tuyến về Nhà trường theo Khoản 3 Điều 6 NĐ 80/2017/NĐ-CP; nếu quá 48h trường không xử lý, hệ thống tự động báo động đỏ tới Sở GD&ĐT.';
     };
   });
 

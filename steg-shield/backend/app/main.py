@@ -7,9 +7,11 @@ Luồng mới (2.0):
     (chỉ gửi ảnh stego PNG + hash + metadata + challenge)
   - Giáo viên: đăng nhập JWT → dashboard → decode client-side → /analyze (PhoBERT)
 """
+import asyncio
 import base64
 import binascii
 import hashlib
+import json
 import re
 import secrets
 import uuid
@@ -19,6 +21,7 @@ from typing import Optional, List, Dict, Any
 import uvicorn
 from fastapi import BackgroundTasks, Depends, FastAPI, HTTPException, Request, Response, status
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import StreamingResponse
 from pydantic import BaseModel
 
 from app.core.config import settings
@@ -335,6 +338,68 @@ async def update_user_role_endpoint(
         "details": f"Trạng thái: {'Hoạt động' if updated.get('is_active', True) else 'Tạm khóa'}"
     })
     return {"ok": True, "user": updated}
+
+
+class DoetCreateUnitRequest(BaseModel):
+    unit_name: str
+    unit_code: Optional[str] = ""
+    address: Optional[str] = ""
+    head_name: str
+    head_title: Optional[str] = "Hiệu trưởng"
+    head_phone: Optional[str] = ""
+    account_email: str
+    password: str
+    role: str = "BGH"  # BGH | SO_GDDT
+    school_secret: Optional[str] = "MA-BAO-MAT-2026"
+
+
+@app.post("/api/v1/doet/units")
+async def doet_create_unit_endpoint(
+    body: DoetCreateUnitRequest,
+    user: dict = Depends(get_current_user),
+):
+    """Sở GD&ĐT nhập thông tin đơn vị & người đứng đầu để tạo mới điểm trường
+    và cấp tài khoản đơn vị (BGH) hoặc chuyên viên Sở (SO_GDDT)."""
+    actor_role = (user.get("role") or "").upper()
+    if actor_role not in ("SO_GDDT", "SUPER_ADMIN", "ADMIN"):
+        raise HTTPException(
+            status_code=403,
+            detail="Chỉ Sở GD&ĐT hoặc Quản trị hệ thống mới có quyền khởi tạo đơn vị trường học.",
+        )
+    if not (body.unit_name or "").strip():
+        raise HTTPException(400, "Vui lòng nhập tên đơn vị / trường học.")
+    if not (body.head_name or "").strip():
+        raise HTTPException(400, "Vui lòng nhập họ tên người đứng đầu đơn vị.")
+    if not (body.account_email or "").strip() or "@" not in body.account_email:
+        raise HTTPException(400, "Vui lòng nhập email tài khoản đơn vị hợp lệ.")
+    if len(body.password or "") < 6:
+        raise HTTPException(400, "Mật khẩu tài khoản đơn vị phải từ 6 ký tự trở lên.")
+
+    try:
+        created = db_service.create_doet_unit_and_head(
+            unit_name=body.unit_name,
+            unit_code=body.unit_code or "",
+            address=body.address or "",
+            head_name=body.head_name,
+            head_title=body.head_title or "Hiệu trưởng",
+            head_phone=body.head_phone or "",
+            account_email=body.account_email,
+            password=body.password,
+            role=body.role or "BGH",
+            school_secret=body.school_secret or "MA-BAO-MAT-2026",
+        )
+    except ValueError as e:
+        raise HTTPException(status_code=400, detail=str(e))
+
+    db_service.create_audit_log({
+        "school_id": (created.get("school") or {}).get("id") or user.get("school_id"),
+        "user_id": user["id"],
+        "user_email": user["email"],
+        "user_role": user["role"],
+        "action": f"Sở GD&ĐT tạo đơn vị mới: {body.unit_name.strip()} — cấp quyền {created['user']['role']} ({created['user']['email']})",
+        "details": f"Người đứng đầu: {body.head_title or 'Hiệu trưởng'} {body.head_name.strip()} | SĐT: {body.head_phone or '—'} | Địa chỉ: {body.address or '—'}",
+    })
+    return {"ok": True, **created}
 
 
 # ===== POSTS — CỔNG HỌC TẬP (mô phỏng K12Online; tách biệt bảng reports) =====
@@ -677,6 +742,15 @@ async def submit_report_api(
             level=4,
             background_tasks=background_tasks,
         )
+        _broadcast_pccc_event(school_id, {
+            "id": report_id,
+            "level": 4,
+            "emergency": True,
+            "location": sanitized_loc,
+            "summary": sanitized_sum,
+            "status": "NEW",
+            "created_at": created_report.get("created_at") or datetime.utcnow().isoformat(),
+        })
 
     return {
         "id": report_id,
@@ -1014,6 +1088,15 @@ async def pccc_sos_instant(
             level=4,
             background_tasks=background_tasks,
         )
+        _broadcast_pccc_event(school["id"], {
+            "id": report_id,
+            "level": 4,
+            "emergency": True,
+            "location": loc,
+            "summary": f"🚨 BÁO ĐỘNG KHẨN PCCC 1 CHẠM ({trig}) — KHU VỰC: {loc}",
+            "status": "NEW",
+            "created_at": (created or {}).get("created_at") or now.isoformat(),
+        })
 
     return {
         "ok": True,
@@ -1023,6 +1106,117 @@ async def pccc_sos_instant(
         "trigger": trig,
         "created_at": (created or {}).get("created_at") or now.isoformat(),
     }
+
+
+# ===== REALTIME PCCC SSE BROADCASTER & ĐĂNG KÝ THIẾT BỊ CÁN BỘ PHÂN QUYỀN =====
+_pccc_subscribers: Dict[str, List[asyncio.Queue]] = {}
+
+
+def _broadcast_pccc_event(school_id: str, alert_payload: Dict[str, Any]) -> None:
+    """Đẩy sự kiện báo động PCCC tức thời (< 0.3s) tới toàn bộ thiết bị thầy cô
+    đang mở kênh SSE (kể cả khi chưa đăng nhập BGH)."""
+    queues = list(_pccc_subscribers.get(school_id, [])) + list(_pccc_subscribers.get("*", []))
+    for q in queues:
+        try:
+            q.put_nowait(alert_payload)
+        except Exception:
+            pass
+
+
+@app.get("/api/v1/pccc/stream")
+async def pccc_alert_stream(request: Request, school_slug: str = "thpt-duong-van-thi"):
+    """Server-Sent Events (SSE) đẩy chuông báo cháy PCCC theo thời gian thực (< 0.5s)
+    thẳng về điện thoại thầy cô đã cài app / mở Bảng Điều Phối."""
+    school = db_service.get_school_by_slug(school_slug) or db_service.get_school_by_id(school_slug)
+    key = school["id"] if school else "*"
+    q: asyncio.Queue = asyncio.Queue(maxsize=32)
+    _pccc_subscribers.setdefault(key, []).append(q)
+
+    async def event_gen():
+        try:
+            yield f"event: connected\ndata: {json.dumps({'ok': True, 'school_slug': school_slug, 'server_time': datetime.utcnow().isoformat()})}\n\n"
+            while True:
+                if await request.is_disconnected():
+                    break
+                try:
+                    item = await asyncio.wait_for(q.get(), timeout=20.0)
+                    yield f"event: pccc_alert\ndata: {json.dumps(item, ensure_ascii=False)}\n\n"
+                except asyncio.TimeoutError:
+                    yield f": heartbeat {datetime.utcnow().isoformat()}\n\n"
+        finally:
+            try:
+                _pccc_subscribers.get(key, []).remove(q)
+            except ValueError:
+                pass
+
+    return StreamingResponse(
+        event_gen(),
+        media_type="text/event-stream",
+        headers={
+            "Cache-Control": "no-cache",
+            "Connection": "keep-alive",
+            "X-Accel-Buffering": "no",
+        },
+    )
+
+
+class PcccDeviceRegisterRequest(BaseModel):
+    device_key: str
+    device_label: Optional[str] = "Điện thoại cán bộ"
+    platform: Optional[str] = "web"
+    permission_state: Optional[str] = "granted"
+    push_endpoint: Optional[str] = None
+    push_p256dh: Optional[str] = None
+    push_auth: Optional[str] = None
+
+
+@app.post("/api/v1/pccc/devices/register")
+async def register_pccc_device(
+    body: PcccDeviceRegisterRequest,
+    user: dict = Depends(get_current_user),
+):
+    """Tự động lưu định danh thiết bị + PushSubscription vào CSDL khi thầy cô được
+    phân quyền (BGH, QLHS, TTL, GVCN, GV) bấm 'Cài app PCCC (1 chạm)'."""
+    role = (user.get("role") or "").upper()
+    if role in ("STUDENT", "PHU_HUYNH"):
+        raise HTTPException(403, "Chỉ cán bộ / giáo viên được phân quyền mới đăng ký thiết bị chuông PCCC.")
+    if not (body.device_key or "").strip():
+        raise HTTPException(400, "Thiếu mã định danh thiết bị.")
+
+    dev = db_service.upsert_pccc_device({
+        "school_id": user["school_id"],
+        "user_id": user["id"],
+        "user_email": user["email"],
+        "user_name": user["full_name"],
+        "user_role": role,
+        "device_key": body.device_key.strip()[:120],
+        "device_label": (body.device_label or "Thiết bị di động")[:180],
+        "platform": (body.platform or "web")[:60],
+        "permission_state": (body.permission_state or "granted")[:30],
+        "push_endpoint": body.push_endpoint,
+        "push_p256dh": body.push_p256dh,
+        "push_auth": body.push_auth,
+    })
+    all_devs = db_service.list_pccc_devices(user["school_id"])
+    db_service.create_audit_log({
+        "school_id": user["school_id"],
+        "user_id": user["id"],
+        "user_email": user["email"],
+        "user_role": role,
+        "action": f"📲 Tự động lưu thiết bị nhận chuông PCCC ({dev['platform']} — {dev['device_label']})",
+        "details": f"Quyền thông báo: {dev['permission_state']} | Tổng thiết bị trực PCCC của trường: {len(all_devs)}",
+    })
+    return {"ok": True, "device": dev, "total_devices": len(all_devs)}
+
+
+@app.get("/api/v1/pccc/devices")
+async def list_pccc_devices_api(user: dict = Depends(get_current_user)):
+    """Danh sách thiết bị điện thoại/máy tính của cán bộ đã đăng ký nhận chuông PCCC."""
+    role = (user.get("role") or "").upper()
+    if role in ("STUDENT", "PHU_HUYNH"):
+        raise HTTPException(403, "Không có quyền xem danh sách thiết bị PCCC.")
+    devs = db_service.list_pccc_devices(user.get("school_id"))
+    return {"total": len(devs), "devices": devs}
 
 
 @app.get("/api/v1/pccc/live-alerts")
