@@ -803,7 +803,38 @@ class DatabaseService:
         finally:
             db.close()
 
-    def update_user_role(self, user_id: str, new_role: str, assigned_class: Optional[str] = None) -> Optional[Dict[str, Any]]:
+    def list_management_users_all(self) -> List[Dict[str, Any]]:
+        """Danh sách cán bộ quản lý & chuyên trách liên trường cho Sở GD&ĐT phân quyền
+        (loại trừ tài khoản học sinh/phụ huynh)."""
+        db = SessionLocal()
+        try:
+            schools = {s["id"]: s["name"] for s in self.get_all_schools()}
+            users = db.query(UserModel).all()
+            return [
+                {
+                    "id": u.id,
+                    "email": u.email,
+                    "full_name": u.full_name,
+                    "role": u.role,
+                    "school_id": u.school_id,
+                    "school_name": schools.get(u.school_id, "Sở GD&ĐT TP.HCM"),
+                    "assigned_class": u.assigned_class,
+                    "is_active": bool(u.is_active),
+                    "created_at": u.created_at.isoformat() if u.created_at else None,
+                }
+                for u in users
+                if (u.role or "").upper() not in ("STUDENT", "PHU_HUYNH")
+            ]
+        finally:
+            db.close()
+
+    def update_user_role(
+        self,
+        user_id: str,
+        new_role: str,
+        assigned_class: Optional[str] = None,
+        is_active: Optional[bool] = None,
+    ) -> Optional[Dict[str, Any]]:
         db = SessionLocal()
         try:
             u = db.query(UserModel).filter(UserModel.id == user_id).first()
@@ -812,6 +843,8 @@ class DatabaseService:
             u.role = new_role
             if assigned_class is not None:
                 u.assigned_class = assigned_class
+            if is_active is not None:
+                u.is_active = bool(is_active)
             db.commit()
             db.refresh(u)
             return {
@@ -819,7 +852,9 @@ class DatabaseService:
                 "email": u.email,
                 "full_name": u.full_name,
                 "role": u.role,
-                "assigned_class": u.assigned_class
+                "school_id": u.school_id,
+                "assigned_class": u.assigned_class,
+                "is_active": bool(u.is_active),
             }
         finally:
             db.close()

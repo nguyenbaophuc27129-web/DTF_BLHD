@@ -211,3 +211,23 @@ class TestDoetChannel:
         bgh = _login(client, "bgh@test.vn")
         inbox = client.get("/api/v1/doet/directives", headers={"Authorization": f"Bearer {bgh}"}).json()
         assert any(body["doc_number"] in x["title"] for x in inbox)
+
+    def test_bgh_and_doet_rbac_delegation(self, client):
+        # BGH phân quyền trong trường (GV -> QLHS) OK, nhưng KHÔNG được gán SO_GDDT (403)
+        bgh = _login(client, "bgh@test.vn")
+        hbgh = {"Authorization": f"Bearer {bgh}"}
+        users = client.get("/api/users", headers=hbgh).json()
+        gv = next(u for u in users if u["email"] == "gv@test.vn")
+        r_ok = client.patch(f"/api/users/{gv['id']}/role", headers=hbgh, json={"role": "QLHS", "assigned_class": "ALL"})
+        assert r_ok.status_code == 200 and r_ok.json()["user"]["role"] == "QLHS"
+
+        r_esc = client.patch(f"/api/users/{gv['id']}/role", headers=hbgh, json={"role": "SO_GDDT", "assigned_class": "ALL"})
+        assert r_esc.status_code == 403
+
+        # Sở GD&ĐT liệt kê cán bộ quản lý & phân quyền cấp Sở/trường OK
+        so = _login(client)
+        hso = {"Authorization": f"Bearer {so}"}
+        mgmt = client.get("/api/users", headers=hso).json()
+        assert all((u.get("role") or "").upper() != "STUDENT" for u in mgmt)
+        r_so = client.patch(f"/api/users/{gv['id']}/role", headers=hso, json={"role": "TTL", "assigned_class": "ALL", "is_active": True})
+        assert r_so.status_code == 200 and r_so.json()["user"]["role"] == "TTL"

@@ -98,6 +98,27 @@ class FakeDB:
             and u.get("is_active")
         ]
 
+    def get_users_by_school(self, school_id):
+        return [u for u in self.users.values() if u.get("school_id") == school_id]
+
+    def list_management_users_all(self):
+        return [
+            {**u, "school_name": "THPT Test"}
+            for u in self.users.values()
+            if (u.get("role") or "").upper() not in ("STUDENT", "PHU_HUYNH")
+        ]
+
+    def update_user_role(self, user_id, new_role, assigned_class=None, is_active=None):
+        for u in self.users.values():
+            if u["id"] == user_id:
+                u["role"] = new_role
+                if assigned_class is not None:
+                    u["assigned_class"] = assigned_class
+                if is_active is not None:
+                    u["is_active"] = bool(is_active)
+                return dict(u)
+        return None
+
     # reports
     def create_report(self, fields):
         fields = {**fields, "created_at": datetime.utcnow().isoformat()}

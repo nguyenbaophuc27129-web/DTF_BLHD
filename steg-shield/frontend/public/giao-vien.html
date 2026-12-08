@@ -68,6 +68,12 @@ h2{font-size:16px;margin:0 0 10px}
    <div><b>THPT Dương Văn Thị</b><small>STEG-SHIELD 3.0 Admin</small></div>
   </div>
 
+  <div class="grp">Quản trị Ban Giám hiệu</div>
+  <button id="sideRbacBtn" class="nv" style="display:none" onclick="openRbacView()">
+   <div><b>🔐 Phân quyền hệ thống</b><br><small class="mut">BGH → QLHS · Tổ Tư vấn · GVCN</small></div>
+   <span id="sideRbacCount" class="pill ok">0</span>
+  </button>
+
   <div class="grp">Điều phối khẩn cấp</div>
   <div id="sidebarList">
    <div style="padding:12px 10px;font-size:12.5px;color:var(--mut)">Đang tải dữ liệu SQL...</div>
@@ -93,6 +99,7 @@ h2{font-size:16px;margin:0 0 10px}
    <div style="margin-left:auto;display:flex;gap:8px;align-items:center;flex-wrap:wrap">
     <span id="sessionChip" class="tag warn" title="Khóa mở phiên chỉ lưu trong RAM trình duyệt, tự xóa sau 15 phút không thao tác">🔒 Phiên khóa</span>
     <button id="btnLockNow" class="btn ghost" style="display:none;padding:5px 10px;font-size:12px" onclick="lockSessionNow(true)">🔒 Khóa ngay</button>
+    <button id="btnRbacTop" class="btn" style="display:none;padding:6px 12px;font-size:12px" onclick="toggleRbacView()">👥 Phân quyền hệ thống</button>
     <button id="btnPwaInstall" class="btn ghost" style="padding:5px 10px;font-size:12px" onclick="installStaffPwa()" title="Thêm biểu tượng STEG-SHIELD ra màn hình chính điện thoại (không cần App Store/CH Play)">📲 Cài app PCCC (1 chạm)</button>
     <span id="slaChip" class="sla" style="display:none"></span>
     <button id="btnLogout" class="btn bad" style="padding:6px 14px;font-size:12px">Đăng xuất</button>
@@ -181,6 +188,8 @@ let exposureStore = {};
 let unlockedReports = {};
 let auditLogs = [];
 let doetDirectives = [];
+let schoolStaff = [];
+let activeView = 'reports'; // 'reports' | 'rbac'
 let curId = null;
 
 // ===== PHIÊN MỞ KHÓA THUẦN RAM CHO BGH (ITEM 3) =====
@@ -440,7 +449,189 @@ function triggerRedAlert() {
   );
 }
 
+function isBghRole() {
+  const r = String((currentUser && currentUser.role) || '').toUpperCase();
+  return r === 'BGH' || r === 'SUPER_ADMIN' || r === 'ADMIN';
+}
+
+function openRbacView() {
+  if (!isBghRole()) {
+    StegToast.show('Chỉ Ban Giám hiệu mới có thẩm quyền phân quyền hệ thống.', 'warn');
+    return;
+  }
+  activeView = 'rbac';
+  loadStaffForRbac();
+  render();
+}
+
+function toggleRbacView() {
+  if (activeView === 'rbac') {
+    activeView = 'reports';
+    render();
+  } else {
+    openRbacView();
+  }
+}
+
+async function loadStaffForRbac() {
+  if (!token || !isBghRole()) return;
+  try {
+    const res = await fetch(`${API_URL}/api/users`, {
+      headers: { 'Authorization': `Bearer ${token}` }
+    });
+    if (res.ok) {
+      const list = await res.json();
+      schoolStaff = (list || []).filter(u => {
+        const r = String(u.role || '').toUpperCase();
+        return r !== 'STUDENT' && r !== 'PHU_HUYNH' && r !== 'SO_GDDT';
+      });
+      const c = document.getElementById('sideRbacCount');
+      if (c) c.textContent = schoolStaff.length;
+      if (activeView === 'rbac') render();
+    }
+  } catch (e) {
+    console.warn('Load staff error:', e);
+  }
+}
+
+async function saveStaffRole(userId) {
+  const roleEl = document.getElementById('rbac-role-' + userId);
+  const clsEl = document.getElementById('rbac-cls-' + userId);
+  const actEl = document.getElementById('rbac-act-' + userId);
+  if (!roleEl || !clsEl) return;
+  const newRole = roleEl.value;
+  const newCls = clsEl.value;
+  const isActive = actEl ? actEl.checked : true;
+  try {
+    const res = await fetch(`${API_URL}/api/users/${encodeURIComponent(userId)}/role`, {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${token}` },
+      body: JSON.stringify({ role: newRole, assigned_class: newCls, is_active: isActive })
+    });
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok) throw new Error(data.detail || `HTTP ${res.status}`);
+    StegToast.show(`✅ Đã cập nhật phân quyền: ${data.user.email} → ${newRole} (${newCls}).`, 'ok');
+    await Promise.all([loadStaffForRbac(), loadAuditLogsFromAPI()]);
+  } catch (err) {
+    StegToast.show('Không lưu được phân quyền: ' + (err.message || err), 'err');
+  }
+}
+
+function renderRbacPanel() {
+  const roleOptions = [
+    ['BGH', 'Cấp 1 · Ban Giám hiệu (BGH — Khóa gốc & Toàn quyền)'],
+    ['QLHS', 'Cấp 2 · Quản lý Học sinh / Giám thị (Chuông PCCC & Kỷ luật)'],
+    ['TTL', 'Cấp 3 · Tổ Tư vấn Tâm lý (Hỗ trợ tâm lý độc lập)'],
+    ['GVCN', 'Cấp 2 · Giáo viên Chủ nhiệm (Theo lớp phụ trách)'],
+    ['GV', 'Giáo viên bộ môn (Chỉ Cổng học tập)'],
+  ];
+  const clsOptions = ['ALL', '10A1', '10A2', '10A3', '10A4', '11A1', '11A2', '11A3', '11A4', '12A1', '12A2', '12A3', '12A4'];
+  document.getElementById('mainView').innerHTML = `
+    <div style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:16px">
+      <div>
+        <h1>🔐 Phân Quyền Hệ Thống 3 Cấp (Ban Giám Hiệu)</h1>
+        <p class="mut" style="margin:4px 0 0">BGH nắm quyền cao nhất tại trường THPT Dương Văn Thị — cấp quyền đúng chức năng cho Tổ Tư vấn Tâm lý, Quản lý Học sinh (QLHS) và GVCN.</p>
+      </div>
+      <div style="display:flex;gap:8px">
+        <button class="btn ghost" onclick="loadStaffForRbac()">🔄 Làm mới danh sách</button>
+        <button class="btn" onclick="activeView='reports';render()">← Quay lại Hồ sơ xử lý</button>
+      </div>
+    </div>
+
+    <div class="grid3" style="margin-bottom:18px">
+      <div class="card" style="margin:0;border-top:4px solid var(--brand)">
+        <span class="tag" style="margin-bottom:8px">Cấp 1 · Trung tâm</span>
+        <h2 style="margin:4px 0">Ban Giám hiệu (BGH)</h2>
+        <p class="mut" style="font-size:12.5px;margin:0">Giữ khóa giải mã bằng chứng gốc (AES-256-GCM + MK cấp 2), nhận toàn bộ chuông PCCC và cấp quyền cho các bộ phận.</p>
+      </div>
+      <div class="card" style="margin:0;border-top:4px solid var(--warn)">
+        <span class="tag warn" style="margin-bottom:8px">Cấp 2 · Hiện trường &amp; Kỷ luật</span>
+        <h2 style="margin:4px 0">QLHS / Giám thị / GVCN</h2>
+        <p class="mut" style="font-size:12.5px;margin:0">Nhận tọa độ chuông PCCC tức thời để dập tắt tại chỗ; chỉ xem hồ sơ thuộc phạm vi lớp/nhiệm vụ, KHÔNG mở khóa gốc.</p>
+      </div>
+      <div class="card" style="margin:0;border-top:4px solid var(--ok)">
+        <span class="tag ok" style="margin-bottom:8px">Cấp 3 · Chuyên sâu</span>
+        <h2 style="margin:4px 0">Tổ Tư vấn Tâm lý (TTL)</h2>
+        <p class="mut" style="font-size:12.5px;margin:0">Tiếp nhận độc lập các ca bạo lực tinh thần, sang chấn tâm lý và nguy cơ tự hại trong không gian bảo mật riêng.</p>
+      </div>
+    </div>
+
+    <div class="card">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;flex-wrap:wrap;gap:8px">
+        <h2 style="margin:0">Danh Sách Cán Bộ &amp; Bộ Phận Được Phân Quyền (${schoolStaff.length})</h2>
+        <span class="tag ok">Mọi thay đổi ghi Audit Trail bất biến</span>
+      </div>
+      <div style="overflow-x:auto">
+        <table style="width:100%;border-collapse:collapse;font-size:13px">
+          <thead>
+            <tr style="border-bottom:2px solid var(--line);color:var(--mut);text-align:left">
+              <th style="padding:10px 8px">Cán bộ / Giáo viên</th>
+              <th style="padding:10px 8px">Bộ phận &amp; Quyền hạn</th>
+              <th style="padding:10px 8px">Phạm vi / Lớp</th>
+              <th style="padding:10px 8px">Trạng thái</th>
+              <th style="padding:10px 8px;text-align:right">Thao tác</th>
+            </tr>
+          </thead>
+          <tbody>
+            ${schoolStaff.length ? schoolStaff.map(u => {
+              const rUpper = String(u.role || '').toUpperCase();
+              const isSys = rUpper === 'SUPER_ADMIN';
+              return `
+                <tr style="border-bottom:1px solid var(--line)">
+                  <td style="padding:10px 8px"><b>${esc(u.full_name)}</b><br><small class="mut">${esc(u.email)}</small></td>
+                  <td style="padding:10px 8px">
+                    ${isSys ? '<span class="tag">SUPER_ADMIN (Hệ thống)</span>' : `
+                      <select id="rbac-role-${esc(u.id)}" style="padding:6px 8px;border:1px solid var(--line);border-radius:8px;background:var(--bg);max-width:290px">
+                        ${roleOptions.map(([val, lbl]) => `<option value="${val}" ${rUpper === val ? 'selected' : ''}>${lbl}</option>`).join('')}
+                      </select>
+                    `}
+                  </td>
+                  <td style="padding:10px 8px">
+                    ${isSys ? 'ALL' : `
+                      <select id="rbac-cls-${esc(u.id)}" style="padding:6px 8px;border:1px solid var(--line);border-radius:8px;background:var(--bg)">
+                        ${clsOptions.map(c => `<option value="${c}" ${(u.assigned_class || 'ALL') === c ? 'selected' : ''}>${c === 'ALL' ? 'Toàn trường (ALL)' : 'Lớp ' + c}</option>`).join('')}
+                      </select>
+                    `}
+                  </td>
+                  <td style="padding:10px 8px">
+                    ${isSys ? '<span class="tag ok">Hoạt động</span>' : `
+                      <label style="display:inline-flex;align-items:center;gap:6px;cursor:pointer;font-size:12.5px">
+                        <input type="checkbox" id="rbac-act-${esc(u.id)}" ${u.is_active !== false ? 'checked' : ''}>
+                        <span>${u.is_active !== false ? 'Hoạt động' : 'Tạm khóa'}</span>
+                      </label>
+                    `}
+                  </td>
+                  <td style="padding:10px 8px;text-align:right">
+                    ${isSys ? '<span class="mut" style="font-size:12px">Cố định</span>' : `
+                      <button type="button" class="btn ok" style="padding:6px 12px;font-size:12px" onclick="saveStaffRole('${esc(u.id)}')">💾 Lưu quyền</button>
+                    `}
+                  </td>
+                </tr>
+              `;
+            }).join('') : '<tr><td colspan="5" style="padding:20px;text-align:center;color:var(--mut)">Đang tải danh sách cán bộ từ SQL...</td></tr>'}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  `;
+}
+
 function render() {
+ const topBtn = document.getElementById('btnRbacTop');
+ const sideBtn = document.getElementById('sideRbacBtn');
+ if (topBtn) {
+   topBtn.style.display = isBghRole() ? 'inline-flex' : 'none';
+   topBtn.textContent = activeView === 'rbac' ? '📋 Quay lại Hồ sơ' : '👥 Phân quyền hệ thống';
+ }
+ if (sideBtn) {
+   sideBtn.style.display = isBghRole() ? 'flex' : 'none';
+   sideBtn.classList.toggle('on', activeView === 'rbac');
+ }
+ if (activeView === 'rbac') {
+   document.querySelectorAll('#sidebarList .nv').forEach(b => b.classList.remove('on'));
+   renderRbacPanel();
+   return;
+ }
  const d = curId ? DATA[curId] : null;
  const st = curId ? statusStore[curId] : 'pending';
  const exp = curId ? (exposureStore[curId] || 0) : 0;
@@ -807,6 +998,7 @@ function updateSidebarList() {
 
   document.querySelectorAll('#sidebarList .nv').forEach(btn => {
     btn.onclick = () => {
+      activeView = 'reports';
       curId = btn.dataset.id;
       updateSidebarList();
       render();
@@ -1197,6 +1389,7 @@ if (!token) {
   loadReportsFromAPI();
   loadAuditLogsFromAPI();
   loadDoetDirectivesFromAPI();
+  loadStaffForRbac();
 }
 
 </script>

@@ -253,17 +253,27 @@ async def get_school_public_key_api(school_id: str):
 
 # ===== USER MANAGEMENT & RBAC DELEGATION (MODULE 1 & 4) =====
 
+BGH_ASSIGNABLE_ROLES = {"BGH", "QLHS", "TTL", "GVCN", "GV"}
+DOET_ASSIGNABLE_ROLES = {"SO_GDDT", "BGH", "QLHS", "TTL", "GVCN", "GV", "SUPER_ADMIN"}
+
+
 @app.get("/api/users")
 async def list_school_users(user: dict = Depends(get_current_user)):
-    """Ban Giám Hiệu xem danh sách giáo viên của trường để phân quyền"""
-    if user["role"] not in ["BGH", "SUPER_ADMIN"]:
-        raise HTTPException(status_code=403, detail="Chỉ Ban Giám Hiệu mới có quyền xem danh sách cán bộ giáo viên.")
+    """Danh sách cán bộ/giáo viên để phân quyền:
+    - BGH / SUPER_ADMIN: danh sách cán bộ thuộc trường mình (BGH phân quyền 3 cấp).
+    - SO_GDDT: danh sách cán bộ Sở & lãnh đạo/chuyên trách các trường kết nối."""
+    role = (user.get("role") or "").upper()
+    if role == "SO_GDDT":
+        return db_service.list_management_users_all()
+    if role not in ("BGH", "SUPER_ADMIN", "ADMIN"):
+        raise HTTPException(status_code=403, detail="Chỉ Ban Giám Hiệu hoặc Sở GD&ĐT mới có quyền xem danh sách phân quyền.")
     return db_service.get_users_by_school(user["school_id"])
 
 
 class UpdateRoleRequest(BaseModel):
     role: str
     assigned_class: Optional[str] = None
+    is_active: Optional[bool] = None
 
 
 @app.patch("/api/users/{target_user_id}/role")
@@ -272,21 +282,39 @@ async def update_user_role_endpoint(
     body: UpdateRoleRequest,
     user: dict = Depends(get_current_user)
 ):
-    """Ban Giám Hiệu phân quyền vai trò và lớp phụ trách cho giáo viên"""
-    if user["role"] not in ["BGH", "SUPER_ADMIN"]:
-        raise HTTPException(status_code=403, detail="Chỉ Ban Giám Hiệu mới có quyền phân quyền giáo viên.")
+    """Phân quyền hệ thống theo đúng thứ bậc:
+    - BGH: chỉ phân quyền trong phạm vi trường mình (BGH / QLHS / TTL / GVCN / GV), không được gán SO_GDDT/SUPER_ADMIN.
+    - SO_GDDT / SUPER_ADMIN: phân quyền cấp Sở & Ban Giám hiệu các trường kết nối + bật/tắt trạng thái hoạt động."""
+    actor_role = (user.get("role") or "").upper()
+    new_role = (body.role or "").strip().upper()
+    if actor_role == "BGH":
+        if new_role not in BGH_ASSIGNABLE_ROLES:
+            raise HTTPException(status_code=403, detail="Ban Giám Hiệu chỉ phân quyền trong 3 cấp nhà trường (BGH, QLHS, TTL, GVCN, GV).")
+        target = db_service.get_user(target_user_id)
+        if not target:
+            raise HTTPException(status_code=404, detail="Không tìm thấy người dùng.")
+        if target.get("school_id") != user.get("school_id") or (target.get("role") or "").upper() in ("SO_GDDT", "SUPER_ADMIN"):
+            raise HTTPException(status_code=403, detail="Ban Giám Hiệu không có thẩm quyền thay đổi tài khoản cấp Sở/Hệ thống.")
+    elif actor_role in ("SO_GDDT", "SUPER_ADMIN", "ADMIN"):
+        if new_role not in DOET_ASSIGNABLE_ROLES:
+            raise HTTPException(status_code=400, detail=f"Vai trò không hợp lệ: {new_role}")
+    else:
+        raise HTTPException(status_code=403, detail="Chỉ Ban Giám Hiệu hoặc Sở GD&ĐT mới có thẩm quyền phân quyền hệ thống.")
 
-    updated = db_service.update_user_role(target_user_id, body.role, body.assigned_class)
+    updated = db_service.update_user_role(
+        target_user_id, new_role, body.assigned_class, is_active=body.is_active
+    )
     if not updated:
         raise HTTPException(status_code=404, detail="Không tìm thấy người dùng.")
 
+    actor_label = "Sở GD&ĐT" if actor_role == "SO_GDDT" else "Ban Giám Hiệu"
     db_service.create_audit_log({
-        "school_id": user["school_id"],
+        "school_id": updated.get("school_id") or user.get("school_id"),
         "user_id": user["id"],
         "user_email": user["email"],
         "user_role": user["role"],
-        "action": f"Cập nhật phân quyền cho {updated['email']}: vai trò {body.role}, lớp {body.assigned_class}",
-        "details": f"Ban Giám Hiệu thực hiện phân quyền trực tiếp"
+        "action": f"{actor_label} phân quyền cho {updated['email']}: vai trò {new_role}, phụ trách {updated.get('assigned_class') or 'ALL'}",
+        "details": f"Trạng thái: {'Hoạt động' if updated.get('is_active', True) else 'Tạm khóa'}"
     })
     return {"ok": True, "user": updated}
 
